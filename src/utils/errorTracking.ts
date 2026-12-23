@@ -1,11 +1,13 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 
-export enum MarketplaceOperation {
-  BUY_PACK = "buyPack",
-  LIST_CARD = "listCard",
-  CANCEL_LISTING = "cancelListing",
-  BUY_MARKET_LISTING = "buyMarketListing",
-}
+export const MarketplaceOperation = {
+  BUY_PACK: "buyPack",
+  LIST_CARD: "listCard",
+  CANCEL_LISTING: "cancelListing",
+  BUY_MARKET_LISTING: "buyMarketListing",
+} as const;
+export type MarketplaceOperation =
+  (typeof MarketplaceOperation)[keyof typeof MarketplaceOperation];
 
 export interface MarketplaceErrorLog {
   operation: MarketplaceOperation;
@@ -198,6 +200,8 @@ export async function getMarketplaceErrorStats(
   totalErrors: number;
   errorsByType: Record<string, number>;
   criticalErrors: number;
+  rollbackCount: number;
+  timeRange: string;
 }> {
   try {
     const functions = getFunctions();
@@ -206,6 +210,12 @@ export async function getMarketplaceErrorStats(
     return result.data as any;
   } catch (error) {
     console.error("Failed to fetch error stats:", error);
-    return { totalErrors: 0, errorsByType: {}, criticalErrors: 0 };
+    return {
+      totalErrors: 0,
+      errorsByType: {},
+      criticalErrors: 0,
+      rollbackCount: 0,
+      timeRange: `${hoursBack} hours`,
+    };
   }
 }

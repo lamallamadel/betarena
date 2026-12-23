@@ -1,5 +1,6 @@
 import React from 'react';
-import { X, Trash2, Shield, LayoutDashboard, Database, RefreshCw } from 'lucide-react';
+import { X, Trash2, Shield, LayoutDashboard, Database, RefreshCw, LogOut, Link2, CheckCircle2 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { db, auth, APP_ID } from '../../config/firebase';
@@ -19,7 +20,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     isDebugMode,
     onToggleDebug
 }) => {
+    const { isAnonymous, continueWithGoogle } = useAuth();
     if (!isOpen) return null;
+
+    const handleLinkGoogle = async () => {
+        try {
+            const result = await continueWithGoogle();
+            alert(result === 'linked'
+                ? "✅ Compte lié à Google : tu pourras le retrouver sur n'importe quel appareil."
+                : "Ce compte Google avait déjà un profil BetArena : tu y es maintenant connecté.");
+            if (result === 'switched') window.location.reload();
+        } catch (e) {
+            const code = (e as { code?: string }).code;
+            if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+                alert("Connexion Google impossible : " + (e as Error).message);
+            }
+        }
+    };
 
     const handleDeleteProfile = async () => {
         if (window.confirm("⚠️ ATTENTION : Cette action est irréversible.\n\nVoulez-vous vraiment supprimer votre profil et recommencer l'Onboarding ?")) {
@@ -31,6 +48,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             } catch (e) {
                 console.error("Erreur lors de la suppression du profil:", e);
                 alert("Erreur lors de la suppression du profil.");
+            }
+        }
+    };
+
+    // Auth anonyme : se déconnecter abandonne ce compte (pas d'identifiant pour y revenir).
+    const handleLogout = async () => {
+        const message = isAnonymous
+            ? "Se déconnecter ?\n\nTon compte est anonyme : après la déconnexion, tu ne pourras plus y revenir (pièces, XP et paris restent sur l'ancien compte). Lie-le d'abord à Google pour le garder."
+            : "Se déconnecter ?\n\nTu pourras retrouver ton compte avec « Continuer avec Google ».";
+        if (window.confirm(message)) {
+            try {
+                await signOut(auth);
+                window.location.reload();
+            } catch (e) {
+                console.error("Erreur lors de la déconnexion:", e);
+                alert("Erreur lors de la déconnexion.");
             }
         }
     };
@@ -108,9 +141,47 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </div>
                     </div>
 
+                    {/* SECTION COMPTE */}
+                    <div>
+                        <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3 px-2">Compte</h3>
+                        {isAnonymous ? (
+                            <button onClick={handleLinkGoogle} className="w-full bg-slate-950/50 border border-emerald-500/30 p-4 rounded-2xl flex items-center gap-4 hover:bg-emerald-500/5 transition-all">
+                                <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                                    <Link2 size={18} />
+                                </div>
+                                <div className="text-left">
+                                    <h4 className="text-sm font-bold text-white">Lier mon compte Google</h4>
+                                    <p className="text-[10px] text-slate-500">Garde tes pièces et paris, retrouve-les sur tout appareil</p>
+                                </div>
+                            </button>
+                        ) : (
+                            <div className="w-full bg-slate-950/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-4">
+                                <div className="p-2 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                                    <CheckCircle2 size={18} />
+                                </div>
+                                <div className="text-left">
+                                    <h4 className="text-sm font-bold text-white">Compte lié à Google</h4>
+                                    <p className="text-[10px] text-slate-500">Récupérable sur n'importe quel appareil</p>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
                     {/* SECTION DANGER */}
                     <div>
                         <h3 className="text-[10px] font-black text-red-500/50 uppercase tracking-widest mb-3 px-2">Zone de Danger</h3>
+                        <button
+                            onClick={handleLogout}
+                            className="w-full mb-3 bg-slate-950/50 border border-slate-800 p-4 rounded-2xl flex items-center gap-4 hover:bg-white/5 transition-all group"
+                        >
+                            <div className="p-2 bg-slate-800 text-slate-300 rounded-xl group-hover:scale-110 transition-transform">
+                                <LogOut size={18} />
+                            </div>
+                            <div className="text-left">
+                                <h4 className="text-sm font-bold text-white">Se déconnecter</h4>
+                                <p className="text-[10px] text-slate-500">{isAnonymous ? 'Compte anonyme : il ne pourra pas être récupéré' : 'Reconnexion possible avec Google'}</p>
+                            </div>
+                        </button>
                         <button 
                             onClick={handleDeleteProfile}
                             className="w-full bg-red-500/10 border border-red-500/20 p-4 rounded-2xl flex items-center gap-4 hover:bg-red-500/20 hover:border-red-500/30 transition-all group"

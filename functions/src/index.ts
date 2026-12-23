@@ -35,6 +35,8 @@ export { resolveBlitz } from "./resolveBlitz";
 
 // Export Social (Module Partage) functions
 export { rewardShare } from "./social";
+export { createProfile, placeBet, buyShopItem, claimDailyBonus, equipShopItem } from "./economy";
+export { joinBlitz, submitBlitzLineup } from "./blitz";
 
 // Export Marketplace (Module L) functions
 export { buyMarketListing, listCard, cancelListing, buyPack } from "./marketplace";

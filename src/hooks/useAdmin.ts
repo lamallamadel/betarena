@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, getDocs, doc, updateDoc, addDoc, where, orderBy, limit, serverTimestamp, increment, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, query, getDocs, doc, updateDoc, addDoc, where, orderBy, limit, serverTimestamp, onSnapshot, setDoc } from 'firebase/firestore';
 import { db, APP_ID } from '../config/firebase';
 import type { Environment, FeatureFlagsConfig, EnvironmentConfig } from '../types/types';
 
@@ -67,14 +67,25 @@ export const useAdmin = (adminUser: { uid: string; name: string; role: string } 
         try {
             const matchesQuery = query(
                 collection(db, 'artifacts', APP_ID, 'public', 'data', 'matches'),
-                orderBy('date', 'desc'),
+                // Les docs (synchro API et matchs de test) ont kickoff_at, pas de champ date
+                orderBy('kickoff_at', 'desc'),
                 limit(50)
             );
             const snapshot = await getDocs(matchesQuery);
-            const matchData = snapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data()
-            })) as AdminMatch[];
+            const matchData = snapshot.docs.map(docSnap => {
+                const d = docSnap.data();
+                const kickoff = d.kickoff_at?.toDate?.() as Date | undefined;
+                return {
+                    ...d,
+                    id: docSnap.id,
+                    homeTeam: d.homeTeam ?? d.home,
+                    awayTeam: d.awayTeam ?? d.away,
+                    score: d.score && 'h' in d.score
+                        ? { home: d.score.h, away: d.score.a }
+                        : d.score,
+                    date: d.date ?? (kickoff ? kickoff.toLocaleString('fr-FR') : ''),
+                };
+            }) as AdminMatch[];
             setMatches(matchData);
         } catch (err) {
             console.error('[Admin] Error fetching matches:', err);
@@ -141,8 +152,9 @@ export const useAdmin = (adminUser: { uid: string; name: string; role: string } 
 
             // Update match
             await updateDoc(matchRef, {
-                'score.home': data.newScore.home,
-                'score.away': data.newScore.away,
+                // score.h / score.a : les champs lus par la résolution (onMatchFinished)
+                'score.h': data.newScore.home,
+                'score.a': data.newScore.away,
                 'isLocked': data.lockFromApi,
                 'source': 'MANUAL',
                 'status': 'FINISHED',
@@ -158,47 +170,12 @@ export const useAdmin = (adminUser: { uid: string; name: string; role: string } 
                 locked: data.lockFromApi
             });
 
-            // RG-G03: Process bets based on strategy
-            const usersSnap = await getDocs(collection(db, 'artifacts', APP_ID, 'users'));
-
-            for (const userDoc of usersSnap.docs) {
-                const predictionsRef = collection(db, 'artifacts', APP_ID, 'users', userDoc.id, 'predictions');
-                const betsQuery = query(predictionsRef, where('matchId', '==', data.matchId));
-                const betsSnap = await getDocs(betsQuery);
-
-                for (const betDoc of betsSnap.docs) {
-                    const bet = betDoc.data();
-                    const newScore = `${data.newScore.home}-${data.newScore.away}`;
-                    const newWinner = data.newScore.home > data.newScore.away ? '1' : data.newScore.home < data.newScore.away ? '2' : 'N';
-
-                    const isWinnerNow = (bet.type === '1N2' && bet.selection === newWinner) ||
-                                        (bet.type === 'EXACT_SCORE' && bet.selection === newScore);
-
-                    const profileRef = doc(db, 'artifacts', APP_ID, 'users', userDoc.id, 'data', 'profile');
-
-                    if (data.strategy === 'ROLLBACK') {
-                      // ROLLBACK: annuler anciens gains, recalculer sur nouveau score
-                      if (bet.status === 'WON') {
-                        // Débiter l'ancien gain
-                        await updateDoc(profileRef, { coins: increment(-(bet.gain || 0)) });
-                      }
-                      if (isWinnerNow) {
-                        const gain = bet.potentialGain || bet.amount * 2;
-                        await updateDoc(betDoc.ref, { status: 'WON', gain, resolvedAt: Date.now() });
-                        await updateDoc(profileRef, { coins: increment(gain) });
-                      } else if (bet.status === 'WON') {
-                        await updateDoc(betDoc.ref, { status: 'LOST', gain: 0, resolvedAt: Date.now() });
-                      }
-                    } else {
-                      // HOUSE_LOSS: garder anciens gagnants, créditer nouveaux aussi
-                      if (isWinnerNow && bet.status !== 'WON') {
-                        const gain = bet.potentialGain || bet.amount * 2;
-                        await updateDoc(betDoc.ref, { status: 'WON', gain, resolvedAt: Date.now() });
-                        await updateDoc(profileRef, { coins: increment(gain) });
-                      }
-                    }
-                }
-            }
+            // RG-G03 : les paris PENDING sont résolus par le serveur (onMatchFinished) quand
+            // le match passe à FINISHED. L'ancienne boucle client parcourait la collection
+            // `users` (vide : seules ses sous-collections existent) et ne faisait rien ;
+            // elle ne pourrait de toute façon plus écrire, les règles réservant ces
+            // écritures au serveur. Recalculer des paris déjà résolus (ROLLBACK /
+            // HOUSE_LOSS) demande une fonction serveur dédiée, pas encore écrite.
 
             // Refresh matches
             fetchMatches();

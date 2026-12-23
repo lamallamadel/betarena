@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
 import { db, APP_ID } from '../../../config/firebase';
 import type { Match, DataStaleness } from '../../../types/types';
+import { isMockEnvironment } from '../../../utils/seedMockMatches';
 
 const calculateStaleness = (matches: Match[]): DataStaleness => {
     if (matches.length === 0) {
@@ -94,9 +95,10 @@ export const useMatchFeed = (dateStr: string) => {
         // Query matches for the given date (formatted as ISO string or date string)
         // Note: Our syncFixtures saves kickoff_at as a Timestamp
 
-        // Let's assume dateStr is YYYY-MM-DD
-        const startOfDay = new Date(`${dateStr}T00:00:00Z`);
-        const endOfDay = new Date(`${dateStr}T23:59:59Z`);
+        // dateStr est un jour local YYYY-MM-DD : bornes en heure locale (sans 'Z')
+        const startOfDay = new Date(`${dateStr}T00:00:00`);
+        const endOfDay = new Date(`${dateStr}T23:59:59.999`);
+        const showMocks = isMockEnvironment();
 
         const matchesRef = collection(db, 'artifacts', APP_ID, 'public', 'data', 'matches');
         const q = query(
@@ -109,7 +111,10 @@ export const useMatchFeed = (dateStr: string) => {
         const unsub = onSnapshot(q, (snapshot) => {
             const matchList: Match[] = [];
             snapshot.forEach((docSnap) => {
-                matchList.push({ id: docSnap.id, ...docSnap.data() } as Match);
+                const data = docSnap.data();
+                // Matchs de test : visibles uniquement en dev (même Firestore pour tous les environnements)
+                if (data.is_mock && !showMocks) return;
+                matchList.push({ id: docSnap.id, ...data } as Match);
             });
             setMatches(matchList);
             setLoading(false);

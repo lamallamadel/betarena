@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react';
-import { doc, runTransaction, updateDoc, increment, setDoc, collection, getDocs, query, orderBy } from 'firebase/firestore';
-import { db, APP_ID } from '../config/firebase';
+import { doc, setDoc, collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { db, APP_ID, functions } from '../config/firebase';
+import { httpsCallable } from 'firebase/functions';
 import type { Bottom50RetentionData, UserActivitySnapshot } from '../types/types';
 
-const MAX_DAILY_SHARES = 3;
-const SHARE_REWARD = 10;
 // RG-E02: XP exponentielle: seuil = 100 × Level^1.5
 const getXpForLevel = (level: number): number => Math.floor(100 * Math.pow(level, 1.5));
-const BONUS_COOLDOWN = 10000; // 10 secondes pour le test (mets 86400000 pour 24h)
+// Doit rester aligné sur DAILY_BONUS_COOLDOWN_MS (functions/src/economy.ts), qui fait foi
+const BONUS_COOLDOWN = 24 * 60 * 60 * 1000;
 
 export const useGamification = (userId: string | undefined, profile: any) => {
   // 1. État local pour l'heure actuelle (se met à jour chaque seconde)
@@ -45,26 +45,20 @@ export const useGamification = (userId: string | undefined, profile: any) => {
     return (xpInCurrentLevel / xpForNextLevel) * 100;
   };
 
-  // Action : Acheter
-  const buyItem = async (cost: number, itemId: string) => {
+  // Action : Acheter (le prix et le débit sont gérés par le serveur : buyShopItem)
+  const buyItem = async (itemId: number | string) => {
     if (!userId || !profile) return;
-    if (profile.coins < cost) throw new Error("Pas assez de coins !");
-    if (profile.inventory?.includes(itemId)) throw new Error("Déjà possédé !");
-
-    const userRef = doc(db, 'artifacts', APP_ID, 'users', userId, 'data', 'profile');
-    await updateDoc(userRef, {
-      coins: increment(-cost),
-      inventory: [...(profile.inventory || []), itemId]
-    });
+    // Les IDs du catalogue (MOCK_SHOP) sont des nombres, l'inventaire stocke ces nombres
+    const id = Number(itemId);
+    if (profile.inventory?.includes(id)) throw new Error("Déjà possédé !");
+    await httpsCallable(functions, 'buyShopItem')({ itemId: id });
   };
 
   // Action : Équiper
+  // Le serveur vérifie que l'article est dans l'inventaire (equipShopItem)
   const equipItem = async (type: 'AVATAR' | 'FRAME', asset: string) => {
     if (!userId) return;
-    const userRef = doc(db, 'artifacts', APP_ID, 'users', userId, 'data', 'profile');
-
-    const updateData = type === 'AVATAR' ? { avatar: asset } : { frame: asset };
-    await updateDoc(userRef, updateData);
+    await httpsCallable(functions, 'equipShopItem')({ type, asset });
   };
 
   // Action : Réclamer Bonus
@@ -77,40 +71,16 @@ export const useGamification = (userId: string | undefined, profile: any) => {
       throw new Error(`Patience ! Encore ${secondsLeft} secondes.`);
     }
 
-    // RG-E01: Bonus 200 coins si solde < 50 (mécanique comeback), sinon 100
-    const bonusAmount = (profile.coins || 0) < 50 ? 200 : 100;
-
-    const userRef = doc(db, 'artifacts', APP_ID, 'users', userId, 'data', 'profile');
-    await updateDoc(userRef, {
-      coins: increment(bonusAmount),
-      xp: increment(50),
-      lastDailyBonus: Date.now() // On enregistre l'heure du clic
-    });
+    // RG-E01 : montant, cooldown et XP calculés par le serveur (claimDailyBonus)
+    await httpsCallable(functions, 'claimDailyBonus')();
     // On met à jour 'now' immédiatement pour que le bouton se grise tout de suite
     setNow(Date.now());
   };
 
-  // Action : Partage
+  // Action : Partage (RG-F01/F02 vérifiés côté serveur par rewardShare)
   const claimShareReward = async () => {
     if (!userId) return;
-    const today = new Date().toISOString().split('T')[0];
-    const userRef = doc(db, 'artifacts', APP_ID, 'users', userId, 'data', 'profile');
-
-    await runTransaction(db, async (t) => {
-      const docSnap = await t.get(userRef);
-      if (!docSnap.exists()) return;
-      const data = docSnap.data();
-      let newCount = data.dailyShareCount || 0;
-      if (data.lastShareDate !== today) newCount = 0;
-
-      if (newCount < MAX_DAILY_SHARES) {
-        t.update(userRef, {
-          coins: increment(SHARE_REWARD),
-          dailyShareCount: newCount + 1,
-          lastShareDate: today
-        });
-      }
-    });
+    await httpsCallable(functions, 'rewardShare')();
   };
 
   // ============================================

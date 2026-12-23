@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { doc, runTransaction, collection, onSnapshot, setDoc, getDocs, query, where } from 'firebase/firestore';
-import { db, APP_ID } from '../config/firebase';
-import type { MatchStatus, PredictionType, ChampionVarianceData, Prediction } from "../types/types";
+import { doc, collection, onSnapshot, setDoc, getDocs, query, where } from 'firebase/firestore';
+import { db, APP_ID, functions } from '../../../config/firebase';
+import { httpsCallable } from 'firebase/functions';
+import type { MatchStatus, PredictionType, ChampionVarianceData, Prediction } from "../../../types/types";
 
 // RG-A03 & RG-B02 : Coûts et gains (Mode Forfait pour l'instant)
 const RULES = {
@@ -21,7 +22,8 @@ export const useBetting = (userId: string | undefined, matchId: string | undefin
   // RG-A01: Verrouillage 1N2 à la seconde du coup d'envoi
   const is1N2Locked = (): boolean => {
     if (!matchStatus) return false;
-    return matchStatus !== 'PRE_MATCH';
+    // SCHEDULED (synchro API et matchs de test) = avant le coup d'envoi, comme PRE_MATCH
+    return matchStatus !== 'PRE_MATCH' && matchStatus !== 'SCHEDULED';
   };
 
   // RG-A02: Score Exact modifiable jusqu'au coup d'envoi MT2
@@ -89,47 +91,11 @@ export const useBetting = (userId: string | undefined, matchId: string | undefin
       throw new Error("Paris Score fermés (2ème MT commencée)");
     }
 
-    const predictionId = `${matchId}_${type}`;
-    const userRef = doc(db, 'artifacts', APP_ID, 'users', userId, 'data', 'profile');
-    const predRef = doc(db, 'artifacts', APP_ID, 'users', userId, 'predictions', predictionId);
-
-    await runTransaction(db, async (t) => {
-      const userDoc = await t.get(userRef);
-      const predDoc = await t.get(predRef);
-
-      const currentCoins = userDoc.data()?.coins || 0;
-      const isUpdate = predDoc.exists();
-      const previousStake = isUpdate ? (predDoc.data()?.amount || 0) : 0;
-
-      // SFD Flux B: Transaction Atomique
-      // 1. Calcul du solde après remboursement éventuel
-      const balanceAfterRefund = currentCoins + previousStake;
-
-      // 2. Vérification du solde total disponible
-      if (balanceAfterRefund < amount) {
-        throw new Error(`Solde insuffisant pour cette mise (disponible: ${balanceAfterRefund}, requis: ${amount})`);
-      }
-
-      // 3. Calcul du nouveau solde: Remboursement - Nouvelle mise
-      const newBalance = balanceAfterRefund - amount;
-      t.update(userRef, { coins: newBalance });
-
-      // Calcul du gain potentiel
-      const potentialGain = odd
-        ? Math.floor(amount * odd.val)
-        : Math.floor(amount * (RULES.GAINS[type] / RULES.COST));
-
-      t.set(predRef, {
-        type,
-        selection,
-        amount, // Mise variable
-        potentialGain,
-        odd: odd?.val || null,
-        timestamp: Date.now(),
-        matchId,
-        status: 'PENDING'
-      });
-    });
+    // RG-A03 : débit, remboursement de l'ancienne mise et cote sont gérés par le serveur
+    // (placeBet). Les contrôles ci-dessus ne servent qu'à répondre vite à l'utilisateur.
+    // La cote envoyée par l'écran est ignorée : le serveur lit celle du match.
+    void odd;
+    await httpsCallable(functions, 'placeBet')({ matchId, type, selection, amount });
   };
 
   // ============================================

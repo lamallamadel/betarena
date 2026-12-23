@@ -46,10 +46,10 @@ export const HomeView: React.FC<HomeViewProps> = ({ user, onNavigate, onMatchCli
 
     const dateNav = useMemo(() => generateDateNav(), []);
 
-    // Convert selected offset to date string YYYY-MM-DD
+    // Convert selected offset to a local date string YYYY-MM-DD (pas toISOString : UTC décale le jour)
     const dateObj = new Date();
     dateObj.setDate(dateObj.getDate() + selectedDate);
-    const dateStr = dateObj.toISOString().split('T')[0];
+    const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
 
     const { matches, loading, staleness } = useMatchFeed(dateStr);
     const { apiHealth, queueJob, processQueue } = useSyncQueue(showToast);
@@ -184,7 +184,15 @@ export const HomeView: React.FC<HomeViewProps> = ({ user, onNavigate, onMatchCli
                         <span className="text-xs text-slate-500 ml-2">Chargement...</span>
                     </div>
                 )}
+                {!loading && matches.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                        <Calendar size={32} className="text-slate-700 mb-3" />
+                        <p className="text-sm font-bold text-slate-400">Aucun match ce jour</p>
+                        <p className="text-xs text-slate-600 mt-1">Choisis un autre jour ou synchronise les matchs.</p>
+                    </div>
+                )}
                 {/* Matchs Favoris (Carousel Horizontal) */}
+                {favoriteMatches.length > 0 && (
                 <div className="mb-6">
                     <div className="flex justify-between items-end mb-3 px-1">
                         <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
@@ -229,6 +237,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ user, onNavigate, onMatchCli
                         })}
                     </div>
                 </div>
+                )}
 
                 {/* Ligues Groupées */}
                 <div className="space-y-6">

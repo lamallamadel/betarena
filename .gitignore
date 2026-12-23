@@ -48,3 +48,11 @@ dump.rdb
 *.rdb
 redis.conf
 functions/.env
+
+# design-sync
+.ds-sync/
+ds-bundle/
+ds-types/
+.design-sync/.cache/
+.design-sync/learnings/
+.design-sync/node_modules

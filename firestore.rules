@@ -53,26 +53,20 @@ service cloud.firestore {
       // User profile - users can read/write their own, admins can read all
       match /data/profile {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId) && 
-                         request.resource.data.uid == userId &&
-                         (!request.resource.data.keys().hasAny(['isAdmin']) || request.resource.data.isAdmin == false);
-        allow update: if isOwner(userId) && 
-                         request.resource.data.uid == userId &&
-                         // Prevent users from making themselves admin
-                         (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAdmin']) || 
-                          isAdmin()); // Admins can modify admin status
+        // Le serveur fait foi : création (createProfile), pièces, XP, inventaire,
+        // bonus et parrainage passent par les Cloud Functions (Admin SDK).
+        allow create: if false;
+        // Équipement compris (equipShopItem vérifie l'inventaire) : aucune écriture client.
+        allow update: if false;
         allow delete: if false; // Profiles cannot be deleted
       }
       
       // User predictions - users can read/write their own, admins can read all
       match /predictions/{predictionId} {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId) && 
-                         request.resource.data.userId == userId;
-        allow update: if isOwner(userId) && 
-                         resource.data.userId == userId &&
-                         request.resource.data.userId == userId;
-        allow delete: if isOwner(userId) || isAdmin();
+        // Mises via la fonction placeBet, résolution via onMatchFinished : jamais le client.
+        allow create, update: if false;
+        allow delete: if isAdmin();
       }
       
       // User cards (marketplace) - users can read their own, others can read for verification
@@ -240,6 +234,14 @@ service cloud.firestore {
     // LEADERBOARD - TOP-LEVEL COLLECTION
     // ============================================
     
+    // Requête collection group sur les pronostics (admin) : vérifier les paris en
+    // attente avant de supprimer les matchs de test. {appId} n'est pas lié ici,
+    // d'où le chemin du profil admin écrit en dur.
+    match /{path=**}/predictions/{predictionId} {
+      allow read: if isAuthenticated() &&
+                     get(/databases/$(database)/documents/artifacts/botola-v1/users/$(request.auth.uid)/data/profile).data.isAdmin == true;
+    }
+
     match /leaderboard/{userId} {
       allow read: if isAuthenticated(); // Public read for leaderboard display
       allow write: if false; // Only Cloud Functions can update leaderboard
