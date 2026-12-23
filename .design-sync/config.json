@@ -1,0 +1,78 @@
+{
+  "shape": "package",
+  "pkg": "funkora",
+  "globalName": "BetArena",
+  "buildCmd": "node .design-sync/build.mjs",
+  "cssEntry": ".design-sync/.cache/tailwind.css",
+  "tsconfig": "tsconfig.app.json",
+  "componentSrcMap": {
+    "AvatarDisplay": "src/components/ui/AvatarDisplay.tsx",
+    "ProgressBar": "src/components/ui/ProgressBar.tsx",
+    "TeamLogo": "src/components/ui/TeamLogo.tsx",
+    "ToastNotification": "src/components/ui/ToastNotification.tsx",
+    "NotificationsOverlay": "src/components/ui/NotificationsOverlay.tsx",
+    "OfflineBanner": "src/components/ui/OfflineBanner.tsx",
+    "MaintenanceMode": "src/components/ui/MaintenanceMode.tsx",
+    "FormIndicator": "src/components/standings/FormIndicator.tsx",
+    "StandingsTable": "src/components/standings/StandingsTable.tsx",
+    "MatchCard": "src/features/match/components/MatchCard.tsx",
+    "MatchHeader": "src/features/match/components/matchHeader.tsx",
+    "MatchTimeline": "src/features/match/components/matchTimeline.tsx",
+    "TimelineEvent": "src/features/match/components/TimelineEvent.tsx",
+    "SoccerPitch": "src/features/match/components/SoccerPitch.tsx",
+    "PredictionTrends": "src/features/match/components/PredictionTrends.tsx",
+    "Header": "src/components/layout/Header.tsx",
+    "Leaderboard": "src/components/social/leaderboard.tsx",
+    "Shop": "src/components/shop/Shop.tsx"
+  },
+  "guidelinesGlob": [],
+  "overrides": {
+    "StandingsTable": {
+      "cardMode": "column"
+    },
+    "ToastNotification": {
+      "cardMode": "single",
+      "primaryStory": "Success"
+    },
+    "MaintenanceMode": {
+      "cardMode": "single",
+      "viewport": "520x760"
+    },
+    "Header": {
+      "cardMode": "single",
+      "primaryStory": "SignedIn"
+    },
+    "Shop": {
+      "cardMode": "column"
+    },
+    "MatchCard": {
+      "cardMode": "column"
+    },
+    "MatchHeader": {
+      "cardMode": "column"
+    },
+    "MatchTimeline": {
+      "cardMode": "column"
+    },
+    "PredictionTrends": {
+      "cardMode": "column"
+    },
+    "SoccerPitch": {
+      "cardMode": "column"
+    },
+    "TimelineEvent": {
+      "cardMode": "column"
+    },
+    "Leaderboard": {
+      "cardMode": "column"
+    },
+    "OfflineBanner": {
+      "cardMode": "single",
+      "primaryStory": "Offline"
+    }
+  },
+  "runtimeFontPrefixes": [
+    "Avenir"
+  ],
+  "readmeHeader": ".design-sync/conventions.md"
+}
