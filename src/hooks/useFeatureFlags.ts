@@ -33,7 +33,7 @@ const DEFAULT_FLAGS: FeatureFlagsConfig = {
     updated_by: 'system',
 };
 
-const getEnvironment = (): Environment => {
+export const getEnvironment = (): Environment => {
     const hostname = window.location.hostname;
     
     if (hostname === 'localhost' || hostname === '127.0.0.1') {

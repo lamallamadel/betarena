@@ -49,7 +49,7 @@ const SUPPORTED_LEAGUES: Record<number, string> = {
     135: "Serie A",
 };
 
-const CURRENT_SEASON = 2025;
+const CURRENT_SEASON = 2026;
 
 // ============================================
 // API-FOOTBALL RESPONSE INTERFACES
@@ -727,10 +727,10 @@ export const syncFixtures = onCall(async (request) => {
 
     for (const leagueId of leagues) {
         try {
-            // Try CURRENT_SEASON (2025) first with caching
+            // Try CURRENT_SEASON (2026) first with caching
             let fixtures = await fetchFixturesCached(date, leagueId, CURRENT_SEASON);
 
-            // Fallback: If no results, try previous season (2024)
+            // Fallback: If no results, try previous season (2025)
             // This handles cases where the API considers the current date part of the previous season
             if (!fixtures || fixtures.length === 0) {
                 logger.info(`No fixtures found for league ${leagueId} in season ${CURRENT_SEASON}. Trying ${CURRENT_SEASON - 1}...`);

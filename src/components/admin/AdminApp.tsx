@@ -6,6 +6,7 @@ import { AdminUserManagement } from './AdminUserManagement';
 import { MatchOverrideModal } from './MatchOverrideModal';
 import { useAdmin } from '../../hooks/useAdmin';
 import { useAuth } from '../../context/AuthContext';
+import { seedMockMatches, clearMockMatches, isMockEnvironment } from '../../utils/seedMockMatches';
 
 export const AdminApp: React.FC = () => {
     const { user: authUser, profile, isAdmin } = useAuth();
@@ -25,7 +26,8 @@ export const AdminApp: React.FC = () => {
         logs,
         loading,
         error,
-        overrideMatch
+        overrideMatch,
+        refreshMatches
     } = useAdmin(adminUser);
 
     const handleOverrideClick = (matchId: string) => {
@@ -47,6 +49,27 @@ export const AdminApp: React.FC = () => {
             alert('✅ Score forcé avec succès ! Les paris seront recalculés.');
         } else {
             alert('❌ Erreur lors de la modification du score.');
+        }
+    };
+
+    const [seeding, setSeeding] = useState(false);
+
+    const handleSeed = async (mode: 'seed' | 'clear') => {
+        if (!adminUser) return;
+        setSeeding(true);
+        try {
+            const count = mode === 'seed'
+                ? await seedMockMatches(adminUser)
+                : await clearMockMatches(adminUser);
+            await refreshMatches();
+            alert(mode === 'seed'
+                ? `✅ ${count} matchs de test créés (J-2 à J+4, les matchs existants sont conservés).`
+                : `🗑️ ${count} matchs de test supprimés.`);
+        } catch (err) {
+            console.error('[Admin] Mock matches error:', err);
+            alert(`❌ ${err instanceof Error ? err.message : 'Erreur inconnue'}`);
+        } finally {
+            setSeeding(false);
         }
     };
 
@@ -78,11 +101,34 @@ export const AdminApp: React.FC = () => {
                 return <AdminDashboard />;
             case 'matches':
                 return (
-                    <AdminMatchList
-                        onOverrideClick={handleOverrideClick}
-                        matches={matches}
-                        loading={loading}
-                    />
+                    <>
+                        {isMockEnvironment() && (
+                        <div className="mb-4 p-4 bg-slate-900 border border-slate-800 rounded-2xl flex flex-wrap items-center gap-3">
+                            <p className="text-sm text-slate-400 flex-1">
+                                Matchs de test (développement) : l'API gratuite ne couvre pas la saison en cours.
+                            </p>
+                            <button
+                                onClick={() => handleSeed('seed')}
+                                disabled={seeding}
+                                className="px-4 py-2 bg-emerald-500 text-black font-bold rounded-xl disabled:opacity-50"
+                            >
+                                {seeding ? '...' : 'Générer des matchs de test'}
+                            </button>
+                            <button
+                                onClick={() => handleSeed('clear')}
+                                disabled={seeding}
+                                className="px-4 py-2 bg-slate-800 text-slate-300 font-bold rounded-xl border border-slate-700 disabled:opacity-50"
+                            >
+                                Supprimer les matchs de test
+                            </button>
+                        </div>
+                        )}
+                        <AdminMatchList
+                            onOverrideClick={handleOverrideClick}
+                            matches={matches}
+                            loading={loading}
+                        />
+                    </>
                 );
             case 'users':
                 return <AdminUserManagement />;

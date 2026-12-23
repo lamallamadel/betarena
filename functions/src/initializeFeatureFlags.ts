@@ -1,11 +1,11 @@
 import { onRequest } from 'firebase-functions/v2/https';
-import { setGlobalOptions } from 'firebase-functions/v2';
 import { getFirestore } from 'firebase-admin/firestore';
-import { initializeApp } from 'firebase-admin/app';
+import { initializeApp, getApps } from 'firebase-admin/app';
 
-setGlobalOptions({ region: 'europe-west1' });
-
-initializeApp();
+// Pas de setGlobalOptions ici : ce réglage s'appliquait à TOUTES les fonctions chargées
+// après ce module (ex. adminManagement passait en europe-west1, alors que le client
+// appelle us-central1). Les options globales sont dans index.ts.
+if (!getApps().length) initializeApp();
 const db = getFirestore();
 const APP_ID = 'botola-v1';
 

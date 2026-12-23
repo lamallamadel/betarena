@@ -3,7 +3,25 @@ import { Trophy, User, Gift, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const Onboarding = () => {
-  const { completeOnboarding } = useAuth();
+  const { completeOnboarding, continueWithGoogle } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  // Compte Google existant : on s'y reconnecte. Nouveau compte Google : il est lié,
+  // puis on reste sur cet écran pour choisir un pseudo.
+  const handleGoogle = async () => {
+    setError(null);
+    setGoogleLoading(true);
+    try {
+      await continueWithGoogle();
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setError("Connexion Google impossible : " + (e as Error).message);
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
   const [pseudo, setPseudo] = useState("");
   const [referral, setReferral] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +95,7 @@ export const Onboarding = () => {
               </div>
               {referral.length > 3 && (
                 <p className="text-[10px] text-emerald-400 mt-2 flex items-center gap-1.5 animate-in fade-in">
-                  <CheckCircle2 size={10} /> Code valide : Bonus activé !
+                  <CheckCircle2 size={10} /> Le code sera vérifié à la validation (+200 coins)
                 </p>
               )}
             </div>
@@ -100,7 +118,14 @@ export const Onboarding = () => {
           </div>
 
           <div className="flex gap-3 mt-4 justify-center">
-            <button className="p-3 bg-slate-800 rounded-xl hover:bg-slate-700 transition-colors"><img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-5 h-5 opacity-80 hover:opacity-100" alt="Google" /></button>
+            <button
+              onClick={handleGoogle}
+              disabled={googleLoading}
+              title="Continuer avec Google (retrouver mon compte)"
+              className="p-3 bg-slate-800 rounded-xl hover:bg-slate-700 transition-colors disabled:opacity-50"
+            >
+              <img src="https://www.svgrepo.com/show/475656/google-color.svg" className="w-5 h-5 opacity-80 hover:opacity-100" alt="Google" />
+            </button>
             <button className="p-3 bg-slate-800 rounded-xl hover:bg-slate-700 transition-colors"><img src="https://www.svgrepo.com/show/475647/apple-color.svg" className="w-5 h-5 invert opacity-80 hover:opacity-100" alt="Apple" /></button>
           </div>
 

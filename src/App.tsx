@@ -30,7 +30,7 @@ import { NotificationsOverlay } from './components/ui/NotificationsOverlay';
 import { MaintenanceMode } from './components/ui/MaintenanceMode';
 
 // Types
-import type { RichUserProfile, Match, PredictionType, Prediction } from './types/types';
+import type { RichUserProfile, Match, PredictionType } from './types/types';
 
 export default function App() {
     const { user: authUser, profile, loading, isOnboarding } = useAuth();
@@ -98,7 +98,7 @@ export default function App() {
 
     const handleBuyItem = async (item: { id: string, name: string, price: number }) => {
         try {
-            await buyItem(item.price, item.id);
+            await buyItem(item.id);
             showToastMessage(`Achat réussi : ${item.name}`);
         } catch (e) {
             const err = e as Error;

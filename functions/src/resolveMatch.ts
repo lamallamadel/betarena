@@ -29,6 +29,8 @@ interface Prediction {
     selection: string;
     amount: number;
     odd: number | null;
+    potentialGain?: number;
+    source?: string;
     status: PredictionStatus;
 }
 
@@ -82,9 +84,15 @@ const determineWinner = (
  * RG-B02: Calcule le gain selon le mode
  */
 const calculateGain = (
-    prediction: { type: PredictionType; amount: number; odd: number | null },
+    prediction: { type: PredictionType; amount: number; odd: number | null; potentialGain?: number; source?: string },
     rules: CompetitionRules
 ): number => {
+    // Gain calculé par le serveur au moment de la mise (placeBet) : il fait foi.
+    // Les anciens paris écrits par le client (sans source "server") sont recalculés :
+    // leur potentialGain a pu être forgé.
+    if (prediction.source === "server" && typeof prediction.potentialGain === "number" && prediction.potentialGain > 0) {
+        return prediction.potentialGain;
+    }
     if (rules.calculation_mode === "FIXED") {
         if (prediction.type === "1N2") return rules.points_correct_1n2;
         if (prediction.type === "EXACT_SCORE") return rules.points_correct_score;
@@ -197,6 +205,18 @@ const resolveBet = (
 // ============================================
 
 /**
+ * Paris PENDING d'un match, tous joueurs confondus (collection group `predictions`).
+ * Index composite collection group (matchId, status) dans firestore.indexes.json.
+ */
+const getPendingBets = async (matchId: string) => {
+    const snap = await db.collectionGroup("predictions")
+        .where("matchId", "==", matchId)
+        .where("status", "==", "PENDING")
+        .get();
+    return snap.docs;
+};
+
+/**
  * Résout tous les paris d'un match et met à jour le leaderboard
  */
 const resolveMatchBets = async (matchResult: MatchResult): Promise<{
@@ -207,28 +227,15 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
 }> => {
     const stats = { resolved: 0, won: 0, lost: 0, voided: 0 };
 
-    // 1. Récupérer tous les paris PENDING pour ce match
-    const usersSnapshot = await db
-        .collection("artifacts")
-        .doc(APP_ID)
-        .collection("users")
-        .get();
+    // 1. Récupérer tous les paris PENDING pour ce match.
+    // Collection group : les docs users/{uid} n'existent pas (seules leurs sous-collections),
+    // un .get() sur `users` ne renvoie donc aucun utilisateur.
+    const pendingBets = await getPendingBets(matchResult.matchId);
 
-    for (const userDoc of usersSnapshot.docs) {
-        const userId = userDoc.id;
-        const predictionsRef = db
-            .collection("artifacts")
-            .doc(APP_ID)
-            .collection("users")
-            .doc(userId)
-            .collection("predictions");
-
-        const pendingBets = await predictionsRef
-            .where("matchId", "==", matchResult.matchId)
-            .where("status", "==", "PENDING")
-            .get();
-
-        for (const betDoc of pendingBets.docs) {
+    {
+        for (const betDoc of pendingBets) {
+            const userId = betDoc.ref.parent.parent?.id;
+            if (!userId) continue;
             const prediction = { id: betDoc.id, userId, ...betDoc.data() } as Prediction;
 
             // 2. Résoudre le pari
@@ -245,6 +252,9 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
                     .doc("profile");
 
                 const profileDoc = await t.get(userProfileRef);
+                const freshBet = await t.get(betDoc.ref);
+                // Idempotence : un trigger rejoué ne doit pas payer deux fois
+                if (freshBet.data()?.status !== "PENDING") return;
                 const currentCoins = profileDoc.data()?.coins || 0;
 
                 // Update prediction status
@@ -349,27 +359,12 @@ export const resolveMatch = onRequest(async (req, res) => {
 const refundMatchBets = async (matchId: string, reason: string): Promise<number> => {
     let refunded = 0;
 
-    const usersSnapshot = await db
-        .collection("artifacts")
-        .doc(APP_ID)
-        .collection("users")
-        .get();
+    const pendingBets = await getPendingBets(matchId);
 
-    for (const userDoc of usersSnapshot.docs) {
-        const userId = userDoc.id;
-        const predictionsRef = db
-            .collection("artifacts")
-            .doc(APP_ID)
-            .collection("users")
-            .doc(userId)
-            .collection("predictions");
-
-        const pendingBets = await predictionsRef
-            .where("matchId", "==", matchId)
-            .where("status", "==", "PENDING")
-            .get();
-
-        for (const betDoc of pendingBets.docs) {
+    {
+        for (const betDoc of pendingBets) {
+            const userId = betDoc.ref.parent.parent?.id;
+            if (!userId) continue;
             const prediction = betDoc.data();
 
             await db.runTransaction(async (t: admin.firestore.Transaction) => {
@@ -382,6 +377,8 @@ const refundMatchBets = async (matchId: string, reason: string): Promise<number>
                     .doc("profile");
 
                 const profileDoc = await t.get(userProfileRef);
+                const freshBet = await t.get(betDoc.ref);
+                if (freshBet.data()?.status !== "PENDING") return;
                 const currentCoins = profileDoc.data()?.coins || 0;
 
                 t.update(betDoc.ref, {
@@ -406,7 +403,8 @@ const refundMatchBets = async (matchId: string, reason: string): Promise<number>
  * or refund all bets if CANCELLED/POSTPONED (RG-A06)
  */
 export const onMatchFinished = onDocumentUpdated(
-    "matches/{matchId}",
+    // Chemin réel des matchs (synchro API, admin, matchs de test)
+    `artifacts/${APP_ID}/public/data/matches/{matchId}`,
     async (event) => {
         const before = event.data?.before.data();
         const after = event.data?.after.data();
