@@ -43,12 +43,13 @@ Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.en
 `APP_ID = "botola-v1"` everywhere; each functions file declares its own `const APP_ID`. Most data sits under `artifacts/botola-v1/`:
 - `users/{uid}/data/profile` (coins, xp, `isAdmin`), `users/{uid}/data/favorites`, `users/{uid}/predictions/{matchId}_{type}`, `users/{uid}/blitz_entries/…`, `users/{uid}/cards/…`
 - `public/data/{matches,match_events,messages,presence,admin_logs,gameweeks}`: shared data
+- `private_leagues/{id}`: friends' leagues, one doc with the members map and their points (written only by `functions/src/leagues.ts` and match resolution), readable by members; its chat is the `messages` subcollection.
 - `config/feature_flags/environments/{dev|staging|prod}` and `config/feature_flags/logs`
 - `admin/…` (api_health, sync_queue, API quota stats), `analytics/…`
 - `leaderboard/{userId}` is a **top-level** collection, outside `artifacts/`. It is the public copy of a profile (pseudo, avatar, level, coins), written only by the `onProfileWritten` trigger.
 - `public/data/standings/league_{id}` holds team standings (written by `syncStandings`); `mock_{id}` are test ones, shown on localhost only.
 
-**Path mismatch to watch for:** `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers on top-level `matches/{matchId}`, but the frontend and the sync functions use `artifacts/botola-v1/public/data/matches/{id}`. Check which path is authoritative before touching match resolution. `onGameweekLive` already uses the `artifacts/…` path.
+Match resolution: `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers on `artifacts/botola-v1/public/data/matches/{id}`. The `resolveMatch` HTTP endpoint is public, so it only takes a `matchId` and reads the score from Firestore.
 
 `firestore.rules` enforces owner and admin checks. Admin = `isAdmin == true` on the user's profile doc, and users cannot set it themselves (`grantAdminAccess`/`revokeAdminAccess` callables manage it). Adding a collection usually means adding a rule and possibly an index in `firestore.indexes.json`.
 

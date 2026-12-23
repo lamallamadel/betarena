@@ -206,7 +206,11 @@
     "report": "Signaler le message de {{name}}",
     "reported": "Message de {{name}} signalé",
     "reportConfirm": "Signaler ce message ?",
-    "hidden": "Message masqué après signalements"
+    "hidden": "Message masqué après signalements",
+    "global": "Chat général",
+    "tooFast": "Attends 2 secondes entre deux messages.",
+    "tooLong": "Message trop long : {{max}} caractères maximum.",
+    "blocked": "Message bloqué : contenu inapproprié."
   },
   "share": {
     "title": "Partager ce match",
@@ -243,7 +247,7 @@
     "notFoundText": "BetArena ne suit pas cette compétition."
   },
   "team": {
-    "rank": "{{rank}}e avec {{points}} points",
+    "rank": "Rang {{rank}} · {{points}} points",
     "notFoundTitle": "Équipe introuvable",
     "notFoundText": "Cette équipe n’existe pas ou n’a aucun match récent."
   },
@@ -312,5 +316,55 @@
     "clear": "Effacer",
     "competition": "Compétition",
     "empty": "Aucun résultat pour « {{query}} »."
+  },
+  "league": {
+    "title": "Ligues privées",
+    "intro": "Affronte tes amis sur les mêmes matchs : 3 points pour un score exact, 1 point pour un bon 1N2. Les pièces ne comptent pas.",
+    "mine": "Mes ligues",
+    "none": "Tu n’as pas encore de ligue. Crée la tienne ou entre le code d’un ami.",
+    "create": "Créer la ligue",
+    "createShort": "Créer",
+    "join": "Rejoindre la ligue",
+    "joinShort": "Rejoindre",
+    "name": "Nom de la ligue",
+    "nameHint": "De 3 à 30 caractères. Tu inviteras tes amis juste après.",
+    "code": "Code d’invitation",
+    "codeHint": "6 caractères, donnés par un membre de la ligue.",
+    "players": "Joueurs : {{value}}",
+    "points": "Points : {{value}}",
+    "rankLabel": "Ton rang :",
+    "player": "Joueur",
+    "exact": "Exacts",
+    "standings": "Classement de la ligue",
+    "rule": "3 points pour un score exact, 1 point pour un bon 1N2. Seuls comptent les matchs commencés après ton arrivée dans la ligue.",
+    "behind": "rang {{rank}}, à {{gap}} pt de la tête",
+    "leading": "rang {{rank}}, en tête",
+    "nextMatches": "Prochains matchs qui comptent",
+    "noMatches": "Plus de match ouvert aux pronostics aujourd’hui.",
+    "invite": "Inviter des amis",
+    "copyCode": "Copier le code",
+    "codeCopied": "Code copié.",
+    "share": "Partager le lien",
+    "linkCopied": "Lien copié.",
+    "shareText": "Rejoins ma ligue « {{name}} » sur BetArena.",
+    "chat": "Chat de la ligue",
+    "leave": "Quitter la ligue",
+    "leaveConfirm": "Quitter « {{name}} » ?\n\nTes points dans cette ligue seront perdus.",
+    "leaveLastConfirm": "Quitter « {{name}} » ?\n\nTu es le dernier membre : la ligue et son chat seront supprimés.",
+    "left": "Tu as quitté « {{name}} ».",
+    "notFoundTitle": "Ligue introuvable",
+    "notFoundText": "Cette ligue n’existe pas, ou tu n’en fais pas partie. Demande son code à un membre.",
+    "error": {
+      "unknownCode": "Aucune ligue n’a ce code.",
+      "full": "Cette ligue est complète : 50 joueurs maximum.",
+      "tooMany": "Tu es déjà dans 20 ligues : quittes-en une d’abord.",
+      "name": "Le nom doit faire entre 3 et 30 caractères.",
+      "other": "L’opération a échoué. Réessaie."
+    },
+    "tab": {
+      "standings": "Classement",
+      "matches": "Matchs",
+      "chat": "Chat"
+    }
   }
 }

@@ -12,6 +12,8 @@ import { AppShell } from './components/layout/AppShell';
 import { LegacyPage } from './components/layout/LegacyPage';
 import { MessagePage } from './components/layout/MessagePage';
 import { CompetitionPage } from './routes/CompetitionPage';
+import { LeaguePage } from './routes/LeaguePage';
+import { LeaguesPage } from './routes/LeaguesPage';
 import { MatchPage } from './routes/MatchPage';
 import { StandingsPage } from './routes/StandingsPage';
 import { TeamPage } from './routes/TeamPage';
@@ -19,7 +21,6 @@ import { PATHS, viewToPath } from './routes/paths';
 
 // Écrans
 import { HomeView } from './components/layout/HomeView';
-import { SocialView } from './components/social/SocialView';
 import { ProfileView } from './components/profile/ProfileView';
 import { ShopView } from './components/shop/ShopView';
 import { MarketplaceView } from './components/marketplace/MarketplaceView';
@@ -115,7 +116,8 @@ export default function App() {
                     <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
                     <Route path={PATHS.fantasy} element={<LegacyPage title={t('nav.fantasy')}><FantasyView {...common} /></LegacyPage>} />
                     <Route path={PATHS.blitz} element={<LegacyPage title={t('nav.blitz')}><BlitzView {...common} /></LegacyPage>} />
-                    <Route path={PATHS.leagues} element={<LegacyPage title={t('nav.leagues')}><SocialView /></LegacyPage>} />
+                    <Route path={PATHS.leagues} element={<LeaguesPage user={user} />} />
+                    <Route path="/ligues/:id" element={<LeaguePage user={user} showToast={showToast} />} />
                     <Route path={PATHS.profile} element={<LegacyPage title={t('nav.profile')}><ProfileView {...common} /></LegacyPage>} />
                     <Route path={PATHS.shop} element={<LegacyPage title={t('nav.shop')}><ShopView {...common} onBuyItem={handleBuyItem} onEquipItem={equipItem} /></LegacyPage>} />
                     <Route path={PATHS.market} element={<LegacyPage title={t('nav.market')}><MarketplaceView {...common} /></LegacyPage>} />

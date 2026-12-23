@@ -7,6 +7,7 @@ export const PATHS = {
     standings: '/classements',
     fantasy: '/fantazia',
     leagues: '/ligues',
+    league: (id: string) => `/ligues/${id}`,
     blitz: '/blitz',
     profile: '/profil',
     shop: '/boutique',

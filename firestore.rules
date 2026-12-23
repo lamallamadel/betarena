@@ -244,9 +244,34 @@ service cloud.firestore {
     }
     
     // ============================================
-    // LEADERBOARD - TOP-LEVEL COLLECTION
+    // LIGUES PRIVÉES - RÉSERVÉES AUX MEMBRES
     // ============================================
-    
+
+    match /artifacts/{appId}/private_leagues/{leagueId} {
+      function isMember(league) {
+        return isAuthenticated() && request.auth.uid in league.data.memberIds;
+      }
+      allow read: if isMember(resource);
+      allow write: if false; // createLeague, joinLeague, leaveLeague et la résolution des matchs
+
+      match /messages/{messageId} {
+        function isLeagueMember() {
+          return isMember(get(/databases/$(database)/documents/artifacts/$(appId)/private_leagues/$(leagueId)));
+        }
+        allow read: if isLeagueMember();
+        allow create: if isLeagueMember() &&
+                         request.resource.data.keys().hasOnly(['roomId', 'userId', 'pseudo', 'type', 'content', 'timestamp', 'isReported', 'reportCount']) &&
+                         request.resource.data.userId == request.auth.uid &&
+                         request.resource.data.pseudo == get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/data/profile).data.pseudo &&
+                         request.resource.data.content is string &&
+                         request.resource.data.content.size() > 0 &&
+                         request.resource.data.content.size() <= 280 &&
+                         request.resource.data.timestamp is number &&
+                         request.resource.data.reportCount == 0;
+        allow update, delete: if false;
+      }
+    }
+
     // Requête collection group sur les pronostics (admin) : vérifier les paris en
     // attente avant de supprimer les matchs de test. {appId} n'est pas lié ici,
     // d'où le chemin du profil admin écrit en dur.
@@ -255,6 +280,10 @@ service cloud.firestore {
                      get(/databases/$(database)/documents/artifacts/botola-v1/users/$(request.auth.uid)/data/profile).data.isAdmin == true;
     }
 
+    // ============================================
+    // LEADERBOARD - TOP-LEVEL COLLECTION
+    // ============================================
+    
     match /leaderboard/{userId} {
       allow read: if isAuthenticated(); // Public read for leaderboard display
       allow write: if false; // Only Cloud Functions can update leaderboard

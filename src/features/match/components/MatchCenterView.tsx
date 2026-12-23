@@ -4,9 +4,9 @@ import { ChevronLeft, Share2 } from 'lucide-react';
 import { FavoriteButton } from '../../../components/ui/FavoriteButton';
 import type { Prediction, RichUserProfile } from '../../../types/types';
 import type { Choice } from '../status';
+import { ChatPanel } from '../../../components/social/ChatPanel';
 import type { Match, MatchEvent } from '../types';
 import { BetPanel } from './BetPanel';
-import { MatchChat } from './MatchChat';
 import { MatchHero } from './MatchHero';
 import { PredictionTrends } from './PredictionTrends';
 import { SoccerPitch } from './SoccerPitch';
@@ -142,7 +142,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
                     <Section title={t('bet.title')} className={only('bet')}>
                         <BetPanel match={match} coins={user.coins} predictions={predictions} initialChoice={initialChoice} onPlaceBet={onPlaceBet} />
                     </Section>
-                    <Section title={t('match.chat')} className={only('chat')}><MatchChat matchId={match.id} user={user} /></Section>
+                    <Section title={t('match.chat')} className={only('chat')}><ChatPanel roomId={`match-${match.id}`} label={t('match.chat')} user={user} /></Section>
                 </div>
             </div>
         </div>

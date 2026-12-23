@@ -7,6 +7,7 @@ import { onRequest } from "firebase-functions/https";
 import { onDocumentUpdated } from "firebase-functions/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { addLeaguePoints, readScoringLeagues } from "./leagues";
 
 // Initialize admin if not already initialized
 if (!admin.apps.length) {
@@ -36,6 +37,8 @@ interface Prediction {
 
 interface MatchResult {
     matchId: string;
+    /** Coup d'envoi (ms), pour les points de ligue. */
+    kickoff: number | null;
     status: "FINISHED";
     score: { h: number; a: number };
     hadPenaltyShootout: boolean;
@@ -256,6 +259,9 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
                 // Idempotence : un trigger rejoué ne doit pas payer deux fois
                 if (freshBet.data()?.status !== "PENDING") return;
                 const currentCoins = profileDoc.data()?.coins || 0;
+                const leagues = result.status === "WON"
+                    ? await readScoringLeagues(t, userId, prediction.type, matchResult.kickoff)
+                    : [];
 
                 // Update prediction status
                 t.update(betDoc.ref, {
@@ -275,6 +281,8 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
                     const currentCount = profileDoc.data()?.exact_score_count || 0;
                     t.update(userProfileRef, { exact_score_count: currentCount + 1 });
                 }
+
+                addLeaguePoints(t, leagues, userId, prediction.type);
             });
 
             // Le classement suit le profil : voir onProfileWritten (leaderboard.ts)
@@ -293,9 +301,20 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
 // CLOUD FUNCTION EXPORTS
 // ============================================
 
+/** Résultat d'un match tel qu'enregistré en base : la seule source pour payer des pronostics. */
+const toMatchResult = (matchId: string, match: admin.firestore.DocumentData): MatchResult => ({
+    matchId,
+    kickoff: match.kickoff_at?.toMillis?.() ?? null,
+    status: "FINISHED",
+    score: match.score || { h: 0, a: 0 },
+    hadPenaltyShootout: match.hadPenaltyShootout || false,
+    penaltyScore: match.penaltyScore || null,
+    penaltyEvents: match.penaltyEvents || [],
+});
+
 /**
- * Webhook endpoint for match finished
- * POST /resolveMatch
+ * Relance la résolution d'un match terminé. POST /resolveMatch { matchId }
+ * Adresse publique : le score est lu en base, jamais dans la requête.
  */
 export const resolveMatch = onRequest(async (req, res) => {
     if (req.method !== "POST") {
@@ -304,12 +323,17 @@ export const resolveMatch = onRequest(async (req, res) => {
     }
 
     try {
-        const matchResult: MatchResult = req.body;
-
-        if (!matchResult.matchId || matchResult.status !== "FINISHED") {
-            res.status(400).json({ error: "Invalid match result payload" });
+        const matchId = req.body?.matchId;
+        if (!matchId || typeof matchId !== "string" || matchId.includes("/")) {
+            res.status(400).json({ error: "matchId required" });
             return;
         }
+        const match = (await db.doc(`artifacts/${APP_ID}/public/data/matches/${matchId}`).get()).data();
+        if (match?.status !== "FINISHED") {
+            res.status(400).json({ error: "Match not finished" });
+            return;
+        }
+        const matchResult = toMatchResult(matchId, match);
 
         logger.info(`Resolving match ${matchResult.matchId}`, { matchResult });
 
@@ -382,17 +406,8 @@ export const onMatchFinished = onDocumentUpdated(
         if (!after || before?.status === after.status) return;
 
         if (after.status === "FINISHED") {
-            const matchResult: MatchResult = {
-                matchId: event.params.matchId,
-                status: "FINISHED",
-                score: after.score || { h: 0, a: 0 },
-                hadPenaltyShootout: after.hadPenaltyShootout || false,
-                penaltyScore: after.penaltyScore || null,
-                penaltyEvents: after.penaltyEvents || [],
-            };
-
             logger.info(`Auto-resolving match ${event.params.matchId}`);
-            await resolveMatchBets(matchResult);
+            await resolveMatchBets(toMatchResult(event.params.matchId, after));
         }
 
         // RG-A06: Remboursement batch si match annulé ou reporté

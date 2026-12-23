@@ -1,16 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flag, Send } from 'lucide-react';
-import { useChat } from '../../../hooks/useChat';
+import { useChat } from '../../hooks/useChat';
 
-interface MatchChatProps {
-    matchId: string;
+interface ChatPanelProps {
+    roomId: string;
+    /** Chat privé d'une ligue : lisible par ses membres seulement. */
+    leagueId?: string;
+    /** Nom de la liste pour les lecteurs d'écran. */
+    label: string;
     user: { uid: string; username: string };
 }
 
-export const MatchChat: React.FC<MatchChatProps> = ({ matchId, user }) => {
+/** Messages d'un salon (match, ligue, général), avec envoi et signalement. */
+export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, leagueId, label, user }) => {
     const { t } = useTranslation();
-    const { messages, sendMessage, reportMessage, usersOnline } = useChat(`match-${matchId}`, user, { pseudo: user.username }, false);
+    const { messages, sendMessage, reportMessage, usersOnline } = useChat({ roomId, leagueId, uid: user.uid, pseudo: user.username });
     const [input, setInput] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [reported, setReported] = useState<string[]>([]);
@@ -46,11 +51,11 @@ export const MatchChat: React.FC<MatchChatProps> = ({ matchId, user }) => {
 
     return (
         <div>
-            <p className="px-4 pt-3 text-sm text-muted">{t('chat.online', { count: usersOnline })}</p>
+            {!leagueId && <p className="px-4 pt-3 text-sm text-muted">{t('chat.online', { count: usersOnline })}</p>}
             {messages.length === 0
                 ? <p className="px-4 py-4 text-muted">{t('chat.empty')}</p>
                 : (
-                    <ul ref={listRef} tabIndex={0} aria-label={t('match.chat')} className="max-h-96 overflow-y-auto py-2">
+                    <ul ref={listRef} tabIndex={0} aria-label={label} className="max-h-96 overflow-y-auto py-2">
                         {messages.map((message) => (
                             <li key={message.id} className="group flex min-h-9 items-start gap-2 ps-4 pe-1">
                                 <p className="min-w-0 flex-1 py-1.5 break-words">

@@ -19,6 +19,7 @@ import { intlLocale } from '../../i18n';
 import { PATHS } from '../../routes/paths';
 import type { DataStaleness, Match, Prediction } from '../../types/types';
 import { StandingsTable } from '../standings';
+import { dayKey } from '../../utils/dates';
 import { FavoriteButton } from '../ui/FavoriteButton';
 import { SectionTitle } from '../ui/SectionTitle';
 
@@ -30,8 +31,6 @@ type Filter = typeof FILTERS[number];
 /** Lignes du classement affichées dans la colonne de droite. */
 const STANDINGS_ROWS = 6;
 
-/** Jour local YYYY-MM-DD (pas toISOString : UTC décale le jour). */
-const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (date: Date, days: number) => {
     const next = new Date(date);
     next.setDate(next.getDate() + days);

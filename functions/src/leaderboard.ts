@@ -1,5 +1,6 @@
 import { onDocumentWritten } from "firebase-functions/firestore";
 import * as admin from "firebase-admin";
+import { syncLeagueIdentity } from "./leagues";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -43,5 +44,9 @@ export const onProfileWritten = onDocumentWritten(
                 updatedAt: Date.now(),
             });
         });
+
+        if (before && after && (before.pseudo !== after.pseudo || before.avatar !== after.avatar)) {
+            await syncLeagueIdentity(userId, after.pseudo || "", after.avatar || null);
+        }
     }
 );

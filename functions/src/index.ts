@@ -78,3 +78,4 @@ export {
 // Chat (signalements)
 export { reportMessage } from "./chat";
 export { onProfileWritten } from "./leaderboard";
+export { createLeague, joinLeague, leaveLeague } from "./leagues";

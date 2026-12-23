@@ -23,6 +23,8 @@ export const Dialog: React.FC<DialogProps> = ({ title, onClose, children }) => {
     useEffect(() => {
         const dialog = ref.current;
         dialog?.showModal();
+        // showModal met le focus sur « Fermer » : un formulaire désigne son champ avec data-autofocus
+        dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
         const { overflow } = document.body.style;
         document.body.style.overflow = 'hidden';
         return () => {
