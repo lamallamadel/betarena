@@ -1,10 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr" dir="ltr" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>betarena-app</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0f14" />
+    <title>BetArena</title>
+    <meta name="description" content="Scores en direct, classements et pronostics de foot entre amis : Botola Pro et grands championnats européens. Sans argent réel." />
+    <script>
+      // Avant le premier affichage, pour éviter un flash du mauvais thème
+      if (localStorage.getItem('betarena_theme') === 'light') document.documentElement.dataset.theme = 'light';
+    </script>
   </head>
   <body>
     <div id="root"></div>

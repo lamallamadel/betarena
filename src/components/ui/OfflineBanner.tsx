@@ -62,8 +62,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
     };
 
     return (
-        <div className={`fixed top-16 left-0 right-0 z-40 mx-auto max-w-md px-4 animate-slide-down`}>
-            <div className={`${getSeverityColor(staleness.severity)} border rounded-2xl px-4 py-3 backdrop-blur-md shadow-lg flex items-center gap-3`}>
+        <div className={`animate-slide-down`}>
+            <div className={`${getSeverityColor(staleness.severity)} border-y px-4 py-3 flex items-center gap-3`}>
                 <div className="shrink-0">
                     {getSeverityIcon(staleness.severity)}
                 </div>

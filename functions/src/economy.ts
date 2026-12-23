@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -122,7 +123,7 @@ export const createProfile = onCall(async (request) => {
             dailyShareCount: 0,
             lastShareDate: "",
             isAdmin: false,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
         });
     });
 
@@ -241,7 +242,7 @@ export const buyShopItem = onCall(async (request) => {
 
         t.update(userRef, {
             coins: coins - item.price,
-            inventory: admin.firestore.FieldValue.arrayUnion(itemId),
+            inventory: FieldValue.arrayUnion(itemId),
         });
         return { balance: coins - item.price };
     });

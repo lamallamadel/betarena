@@ -61,7 +61,7 @@ export const LeaderboardView: React.FC<LeaderboardViewProps> = ({ user, onNaviga
                 </div>
 
                 {/* LIST */}
-                <div className="bg-slate-900 rounded-[32px] border border-slate-800 overflow-hidden shadow-2xl mb-8">
+                <div className="bg-slate-900 rounded-3xl border border-slate-800 overflow-hidden shadow-2xl mb-8">
                     {rest.map((item) => (
                         <div key={item.user} className={`flex items-center gap-4 p-4 border-b border-slate-800/50 last:border-0 ${item.user === user.username ? 'bg-emerald-500/10' : ''}`}>
                             <span className="w-6 text-sm font-bold text-slate-500">#{item.rank}</span>

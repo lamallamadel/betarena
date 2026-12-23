@@ -87,9 +87,14 @@ const calculateStaleness = (matches: Match[]): DataStaleness => {
     }
 };
 
+const NO_MATCHES: Match[] = [];
+
 export const useMatchFeed = (dateStr: string) => {
-    const [matches, setMatches] = useState<Match[]>([]);
-    const [loading, setLoading] = useState(true);
+    // Le jour est gardé avec les matchs : pendant un changement de jour, on n'affiche
+    // pas ceux du jour précédent.
+    const [feed, setFeed] = useState<{ day: string; matches: Match[] } | null>(null);
+    const loading = feed?.day !== dateStr;
+    const matches = loading ? NO_MATCHES : feed.matches;
 
     useEffect(() => {
         // Query matches for the given date (formatted as ISO string or date string)
@@ -116,11 +121,10 @@ export const useMatchFeed = (dateStr: string) => {
                 if (data.is_mock && !showMocks) return;
                 matchList.push({ id: docSnap.id, ...data } as Match);
             });
-            setMatches(matchList);
-            setLoading(false);
+            setFeed({ day: dateStr, matches: matchList });
         }, (error) => {
             console.error('Error fetching matches:', error);
-            setLoading(false);
+            setFeed({ day: dateStr, matches: [] });
         });
 
         return () => unsub();

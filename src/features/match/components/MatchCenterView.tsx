@@ -142,10 +142,10 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
     } : undefined;
 
     return (
-        <div className="flex flex-col h-full bg-slate-950 animate-slide-up relative overflow-hidden">
+        <div className="flex flex-col h-full bg-slate-950 relative">
             {/* GOAL OVERLAY */}
             {showGoalOverlay && (
-                <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in zoom-in duration-300">
+                <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in zoom-in duration-300">
                     <div className="text-6xl mb-4 animate-bounce">⚽</div>
                     <h1 className="text-5xl font-black text-white uppercase italic tracking-tighter drop-shadow-[0_0_15px_rgba(16,185,129,0.8)] animate-pulse">
                         GOAL !!!
@@ -161,7 +161,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
                 <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1522778119026-d647f0565c6a?q=80&w=2940&auto=format&fit=crop')] bg-cover bg-center opacity-40"></div>
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
 
-                <div className="absolute top-0 w-full p-4 pt-12 flex justify-between items-center z-20">
+                <div className="absolute top-0 w-full p-4 flex justify-between items-center z-20">
                     <button onClick={(e) => { e.stopPropagation(); onNavigate('HOME'); }} className="p-2 bg-black/40 backdrop-blur-md rounded-full text-white hover:bg-white/20 transition-colors z-50"><ChevronLeft size={20} /></button>
                     <span className="px-3 py-1 rounded-full bg-slate-950/50 backdrop-blur-md border border-white/10 text-[9px] font-black uppercase tracking-widest text-emerald-400 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> {['LIVE', 'LIVE_1ST_HALF', 'LIVE_2ND_HALF', 'HALF_TIME'].includes(match.status) ? `LIVE ${currentMinute}'` : match.competition}
@@ -235,7 +235,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
             </div>
 
             {/* TAB SELECTOR - 4 onglets comme Maquette */}
-            <div className="flex border-b border-slate-900 bg-slate-950 px-4 sticky top-0 z-20">
+            <div className="flex border-b border-slate-900 bg-slate-950 px-4 sticky top-[var(--bar-top)] z-20">
                 {['TIMELINE', 'COMPOS', 'PRONOS', 'CHAT'].map(tab => (
                     <button
                         key={tab}
@@ -249,7 +249,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
             </div>
 
             {/* CONTENT */}
-            <div className="flex-1 overflow-y-auto p-5 no-scrollbar pb-24">
+            <div className="flex-1 p-5">
                 {/* ONGLET TIMELINE - Événements du match */}
                 {matchTab === 'timeline' && (
                     <div className="space-y-1 relative before:content-[''] before:absolute before:left-4 before:top-4 before:bottom-4 before:w-0.5 before:bg-slate-800/50 pl-0">
@@ -342,7 +342,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
                             </button>
                         </div>
 
-                        <div className="bg-slate-900 border border-slate-800 p-5 rounded-[24px]">
+                        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl">
                             {/* Sélecteur de Mise - Variable (SFD Flux B) */}
                             <div className="mb-4">
                                 <div className="flex justify-between items-center mb-2">
@@ -594,7 +594,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
                 )}
 
                 {matchTab === 'chat' && (
-                    <div className="h-full flex flex-col pb-2">
+                    <div className="h-[60dvh] flex flex-col">
                         <ChatRoom
                             messages={messages}
                             onSendMessage={sendMessage}

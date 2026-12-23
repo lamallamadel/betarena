@@ -7,6 +7,7 @@
 
 import * as functions from 'firebase-functions/v2';
 import * as admin from 'firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
 const APP_ID = 'botola-v1';
 
@@ -59,7 +60,7 @@ async function logAdminAction(
       action,
       targetId,
       details: details || {},
-      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      timestamp: FieldValue.serverTimestamp(),
     });
 }
 
@@ -110,7 +111,7 @@ export const grantAdminAccess = functions.https.onCall({ region: "us-central1" }
     .doc(`artifacts/${APP_ID}/users/${targetUserId}/data/profile`)
     .update({
       isAdmin: true,
-      adminGrantedAt: admin.firestore.FieldValue.serverTimestamp(),
+      adminGrantedAt: FieldValue.serverTimestamp(),
       adminGrantedBy: callerId,
     });
 
@@ -188,7 +189,7 @@ export const revokeAdminAccess = functions.https.onCall({ region: "us-central1" 
     .doc(`artifacts/${APP_ID}/users/${targetUserId}/data/profile`)
     .update({
       isAdmin: false,
-      adminRevokedAt: admin.firestore.FieldValue.serverTimestamp(),
+      adminRevokedAt: FieldValue.serverTimestamp(),
       adminRevokedBy: callerId,
     });
 

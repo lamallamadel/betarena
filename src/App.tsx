@@ -1,16 +1,21 @@
-import { useState } from 'react';
-import { Layout, MessageSquare, Trophy, Swords, User } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Route, Routes, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
 
 // Hooks
 import { useAuth } from './context/AuthContext';
 import { useFeatureFlags } from './hooks/useFeatureFlags';
-// import { useMatch } from './hooks/useMatch';
-import { useBetting } from './features/betting';
 import { useGamification } from './hooks/useGamification';
 
-// Components (Views)
+// Structure et adresses
+import { AppShell } from './components/layout/AppShell';
+import { LegacyPage } from './components/layout/LegacyPage';
+import { MessagePage } from './components/layout/MessagePage';
+import { MatchPage } from './routes/MatchPage';
+import { PATHS, viewToPath } from './routes/paths';
+
+// Écrans
 import { HomeView } from './components/layout/HomeView';
-import { MatchCenterView } from './features/match';
 import { SocialView } from './components/social/SocialView';
 import { LeaderboardView } from './components/social/LeaderboardView';
 import { ProfileView } from './components/profile/ProfileView';
@@ -20,35 +25,26 @@ import { InventoryView } from './components/marketplace/InventoryView';
 import { FantasyView } from './components/fantasy/FantasyView';
 import { BlitzView } from './components/blitz/BlitzView';
 import { Onboarding } from './components/auth/Onboarding';
-import { ShareStoryModal } from './components/social/ShareStoryModal';
 import { AdminApp } from './components/admin';
 import { StandingsTable } from './components/standings';
 
 // UI Components
 import { ToastNotification } from './components/ui/ToastNotification';
-import { NotificationsOverlay } from './components/ui/NotificationsOverlay';
 import { MaintenanceMode } from './components/ui/MaintenanceMode';
 
 // Types
-import type { RichUserProfile, Match, PredictionType } from './types/types';
+import type { RichUserProfile } from './types/types';
+
+type ToastType = 'success' | 'warning' | 'error' | 'info';
 
 export default function App() {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
     const { user: authUser, profile, loading, isOnboarding } = useAuth();
     const { canAccessDuringMaintenance, isMaintenanceMode, getMaintenanceMessage, isDebugMode } = useFeatureFlags();
-    const [currentView, setCurrentView] = useState('HOME');
-    const [selectedMatch, setSelectedMatch] = useState<Match | null>(null);
-    const [showNotifOverlay, setShowNotifOverlay] = useState(false);
-    const [toastMessage, setToastMessage] = useState('');
-    const [showToast, setShowToast] = useState(false);
-    const [toastType, setToastType] = useState<'success' | 'warning' | 'error' | 'info'>('success');
-    const [showShareModal, setShowShareModal] = useState(false);
-    const [selectedOdd, setSelectedOdd] = useState<{ label: string, val: number } | null>(null);
-    const [betAmount, setBetAmount] = useState(100);
-
-    // Business Hooks
-    // const { } = useMatch(); // match unused for now
-    const { placeBet, is1N2Locked, isScoreLocked, getExistingBet } = useBetting(authUser?.uid, selectedMatch?.id, selectedMatch?.status);
     const { buyItem, equipItem } = useGamification(authUser?.uid, profile);
+    const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
+    const toastTimer = useRef<number | undefined>(undefined);
 
     // --- ADAPTER USER PROFILE ---
     const user: RichUserProfile = {
@@ -72,54 +68,30 @@ export default function App() {
     };
 
     // --- HANDLERS ---
-    const handleNavigate = (view: string) => {
-        setCurrentView(view);
-    };
+    const handleNavigate = (view: string) => { navigate(viewToPath(view)); };
 
-    const handleMatchClick = (matchData: Match) => {
-        setSelectedMatch(matchData);
-        setCurrentView('MATCH');
-    };
-
-    const handlePlaceBet = async (type: PredictionType, selection: string, amount: number) => {
-        try {
-            await placeBet(type, selection, amount); // Note: useBetting placeBet refactoring might be needed if arguments differ
-            // For now assuming useBetting's placeBet matches or we wrap it.
-            // Actually useBetting.ts defined: placeBet(type, selection) using a fixed amount or logic?
-            // Let's check: placeBet(type, selection) in previous App.backup.tsx.
-            // We might need to overload or adjust.
-            // For the migration demo, we'll try to call it.
-            showToastMessage('Pari validé avec succès !');
-        } catch (e) {
-            const err = e as Error;
-            showToastMessage('Erreur : ' + err.message);
-        }
+    const showToast = (message: string, type: ToastType = 'success') => {
+        window.clearTimeout(toastTimer.current);
+        setToast({ message, type });
+        toastTimer.current = window.setTimeout(() => setToast(null), 3000);
     };
 
     const handleBuyItem = async (item: { id: string, name: string, price: number }) => {
         try {
             await buyItem(item.id);
-            showToastMessage(`Achat réussi : ${item.name}`);
+            showToast(`Achat réussi : ${item.name}`);
         } catch (e) {
-            const err = e as Error;
-            showToastMessage(err.message);
+            showToast((e as Error).message, 'error');
         }
     };
 
-    const showToastMessage = (msg: string, type: 'success' | 'warning' | 'error' | 'info' = 'success') => {
-        setToastMessage(msg);
-        setToastType(type);
-        setShowToast(true);
-        setTimeout(() => setShowToast(false), 3000);
-    };
-
     // Loading / Onboarding
-    if (loading) return <div className="h-screen bg-slate-950 text-white flex items-center justify-center">Chargement...</div>;
-    if (isOnboarding) return <Onboarding />;
+    if (loading) return <div className="grid min-h-dvh place-items-center text-muted">{t('common.loading')}</div>;
+    if (isOnboarding) return <div data-theme="dark" dir="ltr" lang="fr"><Onboarding /></div>;
 
     // Admin mode (access via ?admin=true in URL) - bypass maintenance mode
     const isAdminMode = window.location.search.includes('admin=true');
-    if (isAdminMode) return <AdminApp />;
+    if (isAdminMode) return <div data-theme="dark" dir="ltr" lang="fr"><AdminApp /></div>;
 
     // Check maintenance mode
     if (isMaintenanceMode() && authUser && !canAccessDuringMaintenance(authUser.uid)) {
@@ -129,107 +101,31 @@ export default function App() {
     // Standings mode (access via ?standings=true in URL)
     const isStandingsMode = window.location.search.includes('standings=true');
     if (isStandingsMode) return (
-        <div className="h-screen bg-slate-950 p-4 overflow-y-auto">
+        <div data-theme="dark" className="min-h-dvh bg-slate-950 p-4 text-slate-200">
             <StandingsTable />
         </div>
     );
 
+    const common = { user, onNavigate: handleNavigate };
+
     return (
-        <div className="h-screen bg-slate-950 flex justify-center overflow-hidden font-sans select-none text-slate-200">
-            <div className="w-full max-w-md h-full bg-slate-950 flex flex-col relative shadow-2xl overflow-hidden">
-
-                {/* GLOBAL OVERLAYS */}
-                {showNotifOverlay && <NotificationsOverlay onClose={() => setShowNotifOverlay(false)} />}
-                {showShareModal && selectedMatch && (
-                    <ShareStoryModal
-                        user={user}
-                        selectedMatch={selectedMatch}
-                        selectedOdd={selectedOdd}
-                        betAmount={betAmount}
-                        onClose={() => setShowShareModal(false)}
-                    />
-                )}
-                <ToastNotification message={toastMessage} show={showToast} type={toastType} />
-
-                {/* MAIN CONTENT AREA */}
-                <main className="flex-1 overflow-hidden relative">
-                    {currentView === 'HOME' && (
-                        <HomeView
-                            user={user}
-                            onNavigate={handleNavigate}
-                            onMatchClick={handleMatchClick}
-                            toggleNotifications={() => setShowNotifOverlay(true)}
-                            showToast={showToastMessage}
-                        />
-                    )}
-                    {currentView === 'SOCIAL' && <SocialView />}
-                    {currentView === 'LEADERBOARD' && <LeaderboardView user={user} onNavigate={handleNavigate} />}
-                    {currentView === 'PROFILE' && (
-                        <ProfileView 
-                            user={user} 
-                            onNavigate={handleNavigate} 
-                            isDebugMode={isDebugMode()}
-                            onToggleDebug={() => {}}
-                        />
-                    )}
-                    {currentView === 'SHOP' && <ShopView user={user} onNavigate={handleNavigate} onBuyItem={handleBuyItem} onEquipItem={(type, asset) => equipItem(type, asset)} />}
-                    {currentView === 'MARKETPLACE' && <MarketplaceView user={user} onNavigate={handleNavigate} />}
-                    {currentView === 'INVENTORY' && <InventoryView user={user} onNavigate={handleNavigate} />}
-                    {currentView === 'FANTASY' && <FantasyView user={user} onNavigate={handleNavigate} />}
-                    {currentView === 'BLITZ' && <BlitzView user={user} onNavigate={handleNavigate} />}
-                    {currentView === 'MATCH' && selectedMatch && (
-                        <MatchCenterView
-                            match={selectedMatch}
-                            user={user}
-                            onNavigate={handleNavigate}
-                            onPlaceBet={(type, selection, amount, odd) => {
-                                handlePlaceBet(type, selection, amount);
-                                if (odd) setSelectedOdd(odd);
-                                setBetAmount(amount);
-                                setShowShareModal(true);
-                            }}
-                            is1N2Locked={is1N2Locked()}
-                            isScoreLocked={isScoreLocked()}
-                            existingBet1N2={getExistingBet('1N2')}
-                            existingBetScore={getExistingBet('EXACT_SCORE')}
-                        />
-                    )}
-                </main>
-
-                {/* BOTTOM NAVIGATION (Hidden in Match View) */}
-                {!['MATCH', 'MARKETPLACE', 'INVENTORY', 'BLITZ'].includes(currentView) && (
-                    <nav className="shrink-0 bg-slate-950/90 backdrop-blur-xl border-t border-slate-800 px-6 py-4 pb-8 flex justify-between items-center z-40">
-                        <button onClick={() => setCurrentView('HOME')} className={`flex flex-col items-center gap-1 font-black transition-colors ${currentView === 'HOME' ? 'text-emerald-500' : 'text-slate-600'}`}>
-                            <Layout size={22} /><span className="text-[9px] uppercase tracking-wide">Matchs</span>
-                        </button>
-                        <button onClick={() => setCurrentView('SOCIAL')} className={`flex flex-col items-center gap-1 font-black transition-colors ${currentView === 'SOCIAL' ? 'text-emerald-500' : 'text-slate-600'}`}>
-                            <MessageSquare size={22} /><span className="text-[9px] uppercase tracking-wide">Social</span>
-                        </button>
-                        <div className="relative -top-6">
-                            <button onClick={() => setCurrentView('LEADERBOARD')} className={`w-14 h-14 rounded-full flex items-center justify-center border-4 border-slate-950 shadow-lg transition-all ${currentView === 'LEADERBOARD' ? 'bg-yellow-500 text-black shadow-yellow-500/20' : 'bg-emerald-500 text-black shadow-emerald-500/20 active:scale-95'}`}>
-                                <Trophy size={26} />
-                            </button>
-                        </div>
-                        <button onClick={() => setCurrentView('FANTASY')} className={`flex flex-col items-center gap-1 font-black transition-colors ${currentView === 'FANTASY' || currentView === 'BLITZ' ? 'text-emerald-500' : 'text-slate-600'}`}>
-                            <Swords size={22} /><span className="text-[9px] uppercase tracking-wide">Jeux</span>
-                        </button>
-                        <button onClick={() => setCurrentView('PROFILE')} className={`flex flex-col items-center gap-1 font-black transition-colors ${currentView === 'PROFILE' ? 'text-emerald-500' : 'text-slate-600'}`}>
-                            <User size={22} /><span className="text-[9px] uppercase tracking-wide">Profil</span>
-                        </button>
-                    </nav>
-                )}
-
-                {/* Global Styles (Scrollbar, Animation) */}
-                <style dangerouslySetInnerHTML={{
-                    __html: `
-            .no-scrollbar::-webkit-scrollbar { display: none; }
-            .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-            @keyframes slide-up { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-            @keyframes slide-down { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-            .animate-slide-up { animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-            .animate-slide-down { animation: slide-down 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        `}} />
-            </div>
-        </div>
+        <>
+            <Routes>
+                <Route element={<AppShell coins={user.coins} />}>
+                    <Route index element={<HomeView showToast={showToast} />} />
+                    <Route path="/match/:id" element={<MatchPage {...common} showToast={showToast} />} />
+                    <Route path={PATHS.standings} element={<LegacyPage title={t('nav.standings')}><LeaderboardView {...common} /></LegacyPage>} />
+                    <Route path={PATHS.fantasy} element={<LegacyPage title={t('nav.fantasy')}><FantasyView {...common} /></LegacyPage>} />
+                    <Route path={PATHS.blitz} element={<LegacyPage title={t('nav.blitz')}><BlitzView {...common} /></LegacyPage>} />
+                    <Route path={PATHS.leagues} element={<LegacyPage title={t('nav.leagues')}><SocialView /></LegacyPage>} />
+                    <Route path={PATHS.profile} element={<LegacyPage title={t('nav.profile')}><ProfileView {...common} isDebugMode={isDebugMode()} /></LegacyPage>} />
+                    <Route path={PATHS.shop} element={<LegacyPage title={t('nav.shop')}><ShopView {...common} onBuyItem={handleBuyItem} onEquipItem={equipItem} /></LegacyPage>} />
+                    <Route path={PATHS.market} element={<LegacyPage title={t('nav.market')}><MarketplaceView {...common} /></LegacyPage>} />
+                    <Route path={PATHS.inventory} element={<LegacyPage title={t('nav.inventory')}><InventoryView {...common} /></LegacyPage>} />
+                    <Route path="*" element={<MessagePage title={t('notFound.title')} text={t('notFound.text')} />} />
+                </Route>
+            </Routes>
+            <ToastNotification message={toast?.message ?? ''} show={toast !== null} type={toast?.type} />
+        </>
     );
 }

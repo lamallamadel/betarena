@@ -1,5 +1,6 @@
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import {
@@ -179,7 +180,7 @@ function gridToCoordinates(grid: string | null, formation: string): { x: number;
 // ============================================
 
 interface ApiQuotaLog {
-    timestamp: admin.firestore.FieldValue;
+    timestamp: FieldValue;
     endpoint: string;
     success: boolean;
     status_code?: number;
@@ -203,7 +204,7 @@ async function logApiCall(
         const dateKey = now.toISOString().split('T')[0]; // YYYY-MM-DD
 
         const logData: ApiQuotaLog = {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            timestamp: FieldValue.serverTimestamp(),
             endpoint,
             success,
             status_code: statusCode,
@@ -225,11 +226,11 @@ async function logApiCall(
 
         await dailyRef.set({
             date: dateKey,
-            total_calls: admin.firestore.FieldValue.increment(1),
-            successful_calls: admin.firestore.FieldValue.increment(success ? 1 : 0),
-            failed_calls: admin.firestore.FieldValue.increment(success ? 0 : 1),
-            total_response_time: admin.firestore.FieldValue.increment(responseTimeMs),
-            last_updated: admin.firestore.FieldValue.serverTimestamp(),
+            total_calls: FieldValue.increment(1),
+            successful_calls: FieldValue.increment(success ? 1 : 0),
+            failed_calls: FieldValue.increment(success ? 0 : 1),
+            total_response_time: FieldValue.increment(responseTimeMs),
+            last_updated: FieldValue.serverTimestamp(),
             last_remaining: quotaHeaders?.remaining,
             last_limit: quotaHeaders?.limit,
         }, { merge: true });
@@ -252,7 +253,7 @@ async function updateApiHealth(success: boolean, error?: string) {
         if (success) {
             await healthRef.set({
                 isOnline: true,
-                lastSuccessfulCall: admin.firestore.FieldValue.serverTimestamp(),
+                lastSuccessfulCall: FieldValue.serverTimestamp(),
                 consecutiveFailures: 0,
             }, { merge: true });
         } else {
@@ -269,7 +270,7 @@ async function updateApiHealth(success: boolean, error?: string) {
                 consecutiveFailures: newFailures,
                 lastError: error || 'Unknown error',
                 estimatedRecoveryTime: Date.now() + retryDelay,
-                lastFailure: admin.firestore.FieldValue.serverTimestamp(),
+                lastFailure: FieldValue.serverTimestamp(),
             }, { merge: true });
         }
     } catch (err) {
@@ -617,7 +618,7 @@ function mapFixtureToMatch(f: ApiFixture) {
         homeLogo: f.teams.home.logo,
         awayLogo: f.teams.away.logo,
         time,
-        kickoff_at: admin.firestore.Timestamp.fromMillis(f.fixture.timestamp * 1000),
+        kickoff_at: Timestamp.fromMillis(f.fixture.timestamp * 1000),
         status,
         minute: f.fixture.status.elapsed || 0,
         score: {
@@ -634,7 +635,7 @@ function mapFixtureToMatch(f: ApiFixture) {
             a: f.score.penalty.away ?? 0,
         } : null,
         referee: f.fixture.referee,
-        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: FieldValue.serverTimestamp(),
     };
 }
 
@@ -896,7 +897,7 @@ export const syncStandings = onCall(async (request) => {
                 league_name: SUPPORTED_LEAGUES[lid],
                 season: CURRENT_SEASON,
                 standings: mapped,
-                updated_at: admin.firestore.FieldValue.serverTimestamp(),
+                updated_at: FieldValue.serverTimestamp(),
             });
         } catch (error: any) {
             hasErrors = true;
@@ -1105,7 +1106,7 @@ export const scheduledFixtureSync = onSchedule(
                             league_name: SUPPORTED_LEAGUES[leagueId],
                             season: CURRENT_SEASON,
                             standings: mapped,
-                            updated_at: admin.firestore.FieldValue.serverTimestamp(),
+                            updated_at: FieldValue.serverTimestamp(),
                         });
                     }
                 }

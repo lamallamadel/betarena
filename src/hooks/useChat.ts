@@ -61,7 +61,7 @@ export const useChat = (roomId: string, user: any, profile: any, isGuest: boolea
       const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       msgs.sort((a: any, b: any) => a.timestamp - b.timestamp);
       setMessages(msgs);
-      setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
+      setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
     });
     return () => unsubscribe();
   }, [roomId, user]);

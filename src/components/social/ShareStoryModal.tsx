@@ -10,9 +10,9 @@ interface ShareStoryModalProps {
 }
 
 export const ShareStoryModal: React.FC<ShareStoryModalProps> = ({ user, selectedMatch, selectedOdd, betAmount, onClose }) => (
-    <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md animate-in fade-in">
-        <div className="w-[85%] max-w-sm bg-gradient-to-br from-emerald-600 via-slate-900 to-black rounded-[32px] p-1 border border-emerald-500/30 shadow-2xl">
-            <div className="bg-slate-950/50 backdrop-blur-sm rounded-[30px] p-6 flex flex-col items-center text-center h-full relative overflow-hidden">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md animate-in fade-in">
+        <div className="w-[85%] max-w-sm bg-gradient-to-br from-emerald-600 via-slate-900 to-black rounded-3xl p-1 border border-emerald-500/30 shadow-2xl">
+            <div className="bg-slate-950/50 backdrop-blur-sm rounded-3xl p-6 flex flex-col items-center text-center h-full relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-50" />
 
                 <div className="w-16 h-16 rounded-full border-2 border-emerald-500 flex items-center justify-center text-3xl bg-slate-800 shadow-[0_0_20px_rgba(16,185,129,0.3)] mb-4">

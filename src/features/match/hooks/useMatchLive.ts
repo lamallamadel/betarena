@@ -21,7 +21,7 @@ export const useMatchLive = (matchId: string, initialMatch?: Match) => {
             if (doc.exists()) {
                 setLiveMatch({ id: doc.id, ...doc.data() } as Match);
             }
-        });
+        }, (error) => console.error('Error listening to match:', error));
 
         // 2. Listen to Match Events
         // Assuming 'match_events' is a collection in the artifact path
@@ -45,7 +45,7 @@ export const useMatchLive = (matchId: string, initialMatch?: Match) => {
             });
 
             setEvents(newEvents);
-        });
+        }, (error) => console.error('Error listening to match events:', error));
 
         return () => {
             unsubMatch();

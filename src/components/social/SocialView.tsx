@@ -51,8 +51,8 @@ export const SocialView: React.FC = () => {
     };
 
     return (
-        <div className="flex flex-col h-full bg-slate-950 animate-slide-up">
-            <header className="p-6 pt-12 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md shrink-0">
+        <div className="flex flex-col h-[calc(100dvh-var(--bar-top)-var(--bar-bottom))] bg-slate-950">
+            <header className="p-6 border-b border-slate-900 bg-slate-950/80 backdrop-blur-md shrink-0">
                 <div className="flex justify-between items-center mb-6">
                     <h2 className="text-xl font-black text-white uppercase italic tracking-tighter">Social</h2>
                     {activeSocialTab === 'chat' && (
@@ -118,11 +118,11 @@ export const SocialView: React.FC = () => {
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        <button className="w-full bg-slate-900 border-2 border-dashed border-slate-800 p-5 rounded-[32px] flex items-center justify-center gap-2 text-slate-500 font-black text-[10px] uppercase hover:border-emerald-500/50 hover:text-emerald-500 transition-all">
+                        <button className="w-full bg-slate-900 border-2 border-dashed border-slate-800 p-5 rounded-3xl flex items-center justify-center gap-2 text-slate-500 font-black text-[10px] uppercase hover:border-emerald-500/50 hover:text-emerald-500 transition-all">
                             <Plus size={18} /> Créer un groupe
                         </button>
                         {MOCK_GROUPS.map(group => (
-                            <div key={group.id} className="bg-slate-900 border border-slate-800 p-5 rounded-[32px] flex items-center justify-between group active:scale-[0.98] transition-all cursor-pointer">
+                            <div key={group.id} className="bg-slate-900 border border-slate-800 p-5 rounded-3xl flex items-center justify-between group active:scale-[0.98] transition-all cursor-pointer">
                                 <div className="flex items-center gap-4">
                                     <div className="w-12 h-12 bg-slate-950 rounded-2xl flex items-center justify-center text-2xl border border-slate-800 shadow-inner">{group.icon}</div>
                                     <div>

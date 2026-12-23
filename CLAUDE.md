@@ -14,6 +14,8 @@ Stack: React 19 + TypeScript 5.9 + Vite (`rolldown-vite`, pinned via `overrides`
 # Frontend (repo root)
 npm run dev                 # Vite dev server
 npm run build               # validate:env → tsc -b → vite build (fails if .env is incomplete)
+npm run emulators           # local Auth + Firestore + Functions emulators (needs Java; build functions first)
+npm run dev:emulators       # Vite against those emulators instead of the shared crossteamz project
 npm run lint                # ESLint 9 flat config; ignores functions/**
 npm run validate:env        # scripts/validate-env.js (--frontend / --functions variants exist)
 
@@ -50,10 +52,12 @@ Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.en
 `firestore.rules` enforces owner and admin checks. Admin = `isAdmin == true` on the user's profile doc, and users cannot set it themselves (`grantAdminAccess`/`revokeAdminAccess` callables manage it). Adding a collection usually means adding a rule and possibly an index in `firestore.indexes.json`.
 
 ### Frontend structure
-- **No router.** `App.tsx` holds a `currentView` string (`HOME`, `MATCH`, `SOCIAL`, `LEADERBOARD`, `PROFILE`, `SHOP`, `MARKETPLACE`, `INVENTORY`, `FANTASY`, `BLITZ`) and renders by conditional. A new view needs a branch there, plus a bottom-nav button if it should be reachable. Query-string modes: `?admin=true` (AdminApp, bypasses maintenance), `?standings=true`.
+- **Routing:** `react-router` (declarative mode, `BrowserRouter` in `main.tsx`). `App.tsx` holds auth/maintenance gates and `<Routes>`; paths live in `src/routes/paths.ts` (never hard-code them). A new page needs a path, a `<Route>`, and an entry in `AppShell` navigation if it should be reachable. Older views still take `onNavigate('HOME')`, mapped by `viewToPath`. Query-string modes: `?admin=true` (AdminApp, bypasses maintenance), `?standings=true`.
+- **Shell:** `src/components/layout/AppShell.tsx` (top bar, mobile bottom bar, footer). The page itself scrolls; use `--bar-top` / `--bar-bottom` for sticky or fixed-height blocks. Screens not redesigned yet are wrapped in `LegacyPage`, which pins them to dark, LTR, French: remove the wrapper when migrating a screen.
+- **Theme and language:** semantic colours in `src/index.css` (`bg-app`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-accent`…), dark by default, `data-theme="light"` optional (`useTheme`). Strings in `src/locales/{fr,ar}.json` via `react-i18next`; Arabic is RTL, so use logical classes (`ms-`, `pe-`, `start-`, `text-start`). Dialogs use `src/components/ui/Dialog.tsx`.
 - Feature-module layout (in migration): betting and match live in `src/features/{betting,match}/` with `components/`, `hooks/`, `types.ts`, and a barrel `index.ts`. Other domains still use `src/components/{domain}/` and `src/hooks/use*.ts`. `useBetting` is at `src/features/betting/hooks/useBetting.ts`, not `src/hooks/`.
 - Shared types are in `src/types/types.ts`. Feature-local types are in `src/features/*/types.ts`.
-- `main.tsx` wraps only `<AuthProvider>`. Feature flags come from the `useFeatureFlags` hook (`src/hooks/useFeatureFlags.ts`, with Firestore `onSnapshot` and defaults); `useFeatureFlag` is a re-export. `FeatureFlagsContext`/`FeatureFlagsProvider` exists but is **not mounted**, so don't call `useFeatureFlagsContext`. The environment is picked from the hostname (localhost → dev).
+- `main.tsx` wraps `<BrowserRouter>` and `<AuthProvider>` only. Feature flags come from the `useFeatureFlags` hook (`src/hooks/useFeatureFlags.ts`, with Firestore `onSnapshot` and defaults); `useFeatureFlag` is a re-export. `FeatureFlagsContext`/`FeatureFlagsProvider` exists but is **not mounted**, so don't call `useFeatureFlagsContext`. The environment is picked from the hostname (localhost → dev).
 - Auth is anonymous Firebase auth. Onboarding then creates the profile (500 coins, +200 with referral).
 - The client calls functions through `httpsCallable` (e.g. `syncLiveMatch`, `getMarketplaceErrorStats`). Rule RG-C01: never call API-Football from the client; go through functions.
 - Offline support: `useOfflineMode` + `useSyncQueue` (see `docs/OFFLINE_MODE.md`).
@@ -73,7 +77,7 @@ Match statuses: `PRE_MATCH | SCHEDULED | LIVE_1ST_HALF | HALF_TIME | LIVE_2ND_HA
 ## Conventions
 - UI strings and most code comments are in **French**. Identifiers are in English.
 - Components use named exports (only `App.tsx` is a default export). File names mix PascalCase and camelCase (`bettingForm.tsx`, `matchHeader.tsx`), so match the existing file when importing.
-- Dark, mobile-first styling: `max-w-md` container, `bg-slate-950`, accents `emerald-500` / `yellow-500`.
+- New UI: flush full-width sections separated by 1px lines, not floating rounded cards; semantic colours, no `slate-*`.
 - `any` is common in older code. Prefer the real types from `types.ts` in new code.
 
 ## Reference docs

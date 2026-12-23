@@ -1,9 +1,9 @@
 // src/config/firebase.ts
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { getAnalytics } from "firebase/analytics";
-import { getFunctions } from "firebase/functions";
+import { connectFunctionsEmulator, getFunctions } from "firebase/functions";
 
 // Runtime validation of environment variables
 function validateEnvVar(name: string, value: string | undefined): string {
@@ -32,8 +32,17 @@ const firebaseConfig = {
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const analytics = getAnalytics(app);
 export const functions = getFunctions(app);
+
+// Dev et production partagent la même base : `npm run dev:emulators` travaille sur
+// des émulateurs locaux (ports de firebase.json) au lieu du vrai projet.
+const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === 'true';
+if (useEmulators) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8181);
+  connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+}
+export const analytics = useEmulators ? null : getAnalytics(app);
 
 // ID global de l'application pour tes collections Firestore
 export const APP_ID = "botola-v1";

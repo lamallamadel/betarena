@@ -41,7 +41,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ user, onNavigate, onBuyItem,
                                 const equipped = type === 'AVATAR' ? user.avatar === item.asset : user.frame === item.asset;
 
                                 return (
-                                    <div key={item.id} className={`bg-slate-900 border ${isOwned ? 'border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.05)]' : 'border-slate-800'} rounded-[40px] p-6 flex flex-col items-center relative overflow-hidden transition-all active:scale-[0.97]`}>
+                                    <div key={item.id} className={`bg-slate-900 border ${isOwned ? 'border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.05)]' : 'border-slate-800'} rounded-3xl p-6 flex flex-col items-center relative overflow-hidden transition-all active:scale-[0.97]`}>
                                         {locked && (
                                             <div className="absolute inset-0 bg-slate-950/90 backdrop-blur-sm z-10 flex flex-col items-center justify-center text-center p-4">
                                                 <Lock size={20} className="text-slate-600 mb-2" />

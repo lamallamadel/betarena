@@ -6,7 +6,7 @@ interface NotificationsOverlayProps {
 }
 
 export const NotificationsOverlay: React.FC<NotificationsOverlayProps> = ({ onClose }) => (
-    <div className="absolute top-24 left-5 right-5 bg-slate-900 border border-slate-800 rounded-[32px] shadow-2xl z-[100] p-6 animate-slide-up max-h-[60%] overflow-y-auto no-scrollbar">
+    <div className="fixed top-[var(--bar-top)] inset-x-3 md:start-auto md:end-3 md:w-96 bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl z-[100] p-6 animate-slide-up max-h-[60dvh] overflow-y-auto no-scrollbar">
         <div className="flex justify-between items-center mb-6">
             <h4 className="text-[10px] font-black text-white uppercase tracking-widest">Centre d'alertes</h4>
             <button onClick={onClose} className="text-[10px] font-black text-slate-500 uppercase">Fermer</button>

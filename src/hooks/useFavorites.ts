@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { doc, onSnapshot, updateDoc, arrayUnion, arrayRemove, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, arrayUnion, arrayRemove, setDoc } from 'firebase/firestore';
 import { db, APP_ID } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 
@@ -86,15 +86,10 @@ export const useFavorites = (): UseFavoritesReturn => {
         }));
 
         // Persist to Firestore
-        const update = isCurrentlyFav
-            ? { [key]: arrayRemove(entityId) }
-            : { [key]: arrayUnion(entityId) };
-
-        updateDoc(favRef, update).catch((err) => {
-            // If doc doesn't exist yet, create it
-            if (err.code === 'not-found') {
-                setDoc(favRef, { teams: [], leagues: [], matches: [], [key]: [entityId] });
-            }
+        // merge : crée le document au premier favori, sinon ne touche que cette liste
+        const update = { [key]: isCurrentlyFav ? arrayRemove(entityId) : arrayUnion(entityId) };
+        setDoc(favRef, update, { merge: true }).catch((err) => {
+            console.error('Error saving favorites:', err);
         });
 
         return true;

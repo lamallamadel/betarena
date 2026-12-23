@@ -14,7 +14,8 @@ service cloud.firestore {
     // Check if user is admin (reads from user profile)
     // IMPORTANT: To grant admin access, manually set isAdmin: true in Firestore:
     // artifacts/botola-v1/users/{userId}/data/profile
-    function isAdmin() {
+    // appId est passé en paramètre : {appId} n'est lié que dans les blocs match, pas ici.
+    function isAdmin(appId) {
       return isAuthenticated() && 
              get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/data/profile).data.isAdmin == true;
     }
@@ -40,7 +41,7 @@ service cloud.firestore {
     }
     
     // Check if seller owns the card being listed
-    function sellerOwnsCard(cardId) {
+    function sellerOwnsCard(appId, cardId) {
       return exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/cards/$(cardId)) &&
              get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/cards/$(cardId)).data.owner_id == request.auth.uid;
     }
@@ -52,7 +53,7 @@ service cloud.firestore {
     match /artifacts/{appId}/users/{userId} {
       // User profile - users can read/write their own, admins can read all
       match /data/profile {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin(appId);
         // Le serveur fait foi : création (createProfile), pièces, XP, inventaire,
         // bonus et parrainage passent par les Cloud Functions (Admin SDK).
         allow create: if false;
@@ -63,10 +64,10 @@ service cloud.firestore {
       
       // User predictions - users can read/write their own, admins can read all
       match /predictions/{predictionId} {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin(appId);
         // Mises via la fonction placeBet, résolution via onMatchFinished : jamais le client.
         allow create, update: if false;
-        allow delete: if isAdmin();
+        allow delete: if isAdmin(appId);
       }
       
       // User cards (marketplace) - users can read their own, others can read for verification
@@ -83,7 +84,7 @@ service cloud.firestore {
       
       // User fantasy lineups - users can read/write their own
       match /lineups/{lineupId} {
-        allow read: if isOwner(userId) || isAdmin();
+        allow read: if isOwner(userId) || isAdmin(appId);
         allow create: if isOwner(userId) && 
                          request.resource.data.user_id == userId;
         allow update: if isOwner(userId) && 
@@ -102,7 +103,10 @@ service cloud.firestore {
         allow delete: if false;
       }
       
-      // User favorites - users can read/write their own
+      // User favorites - users can read/write their own (chemin utilisé par useFavorites)
+      match /data/favorites {
+        allow read, write: if isOwner(userId);
+      }
       match /favorites/{favoriteId} {
         allow read: if isOwner(userId);
         allow write: if isOwner(userId);
@@ -123,9 +127,9 @@ service cloud.firestore {
       // Matches - read for all authenticated, write for admins only
       match /matches/{matchId} {
         allow read: if isAuthenticated();
-        allow create: if isAdmin();
-        allow update: if isAdmin();
-        allow delete: if isAdmin();
+        allow create: if isAdmin(appId);
+        allow update: if isAdmin(appId);
+        allow delete: if isAdmin(appId);
       }
       
       // Match events/timeline - read for all authenticated, write for system only
@@ -134,12 +138,19 @@ service cloud.firestore {
         allow write: if false; // Only Cloud Functions
       }
       
+      // Événements de match lus par l'app (collection à plat, champ match_id).
+      // Écrits par la synchro serveur, ou par un admin avec le simulateur.
+      match /match_events/{eventId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdmin(appId);
+      }
+      
       // Market listings - read for all authenticated, create/update with ownership validation
       match /market_listings/{listingId} {
         allow read: if isAuthenticated();
         allow create: if isAuthenticated() && 
                          request.resource.data.seller_id == request.auth.uid &&
-                         sellerOwnsCard(request.resource.data.card_id) &&
+                         sellerOwnsCard(appId, request.resource.data.card_id) &&
                          request.resource.data.status == 'ACTIVE';
         allow update: if isAuthenticated() && (
                          // Seller can cancel
@@ -155,13 +166,13 @@ service cloud.firestore {
       // Packs - read for all authenticated, write for admins only
       match /packs/{packId} {
         allow read: if isAuthenticated();
-        allow write: if isAdmin();
+        allow write: if isAdmin(appId);
       }
       
       // Player references - read for all authenticated, write for admins only
       match /player_references/{playerId} {
         allow read: if isAuthenticated();
-        allow write: if isAdmin();
+        allow write: if isAdmin(appId);
       }
       
       // Price history - read for all authenticated, write for system only
@@ -173,13 +184,13 @@ service cloud.firestore {
       // Gameweeks (fantasy) - read for all authenticated, write for admins only
       match /gameweeks/{gameweekId} {
         allow read: if isAuthenticated();
-        allow write: if isAdmin();
+        allow write: if isAdmin(appId);
       }
       
       // Blitz tournaments - read for all authenticated, write for admins only
       match /blitz_tournaments/{tournamentId} {
         allow read: if isAuthenticated();
-        allow write: if isAdmin();
+        allow write: if isAdmin(appId);
       }
       
       // Chat messages - read for all authenticated, create with validation
@@ -190,7 +201,7 @@ service cloud.firestore {
                          request.resource.data.pseudo == get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/data/profile).data.pseudo &&
                          request.resource.data.timestamp != null;
         allow update: if false; // Messages are immutable
-        allow delete: if isAdmin(); // Only admins can delete messages
+        allow delete: if isAdmin(appId); // Only admins can delete messages
       }
       
       // Chat presence - read for all authenticated, write for own presence only
@@ -205,13 +216,13 @@ service cloud.firestore {
       // Leagues - read for all authenticated, write for admins only
       match /leagues/{leagueId} {
         allow read: if isAuthenticated();
-        allow write: if isAdmin();
+        allow write: if isAdmin(appId);
       }
       
       // Teams - read for all authenticated, write for admins only
       match /teams/{teamId} {
         allow read: if isAuthenticated();
-        allow write: if isAdmin();
+        allow write: if isAdmin(appId);
       }
       
       // Standings - read for all authenticated, write for system only
@@ -222,8 +233,8 @@ service cloud.firestore {
       
       // Admin logs - read for admins only, create for admins only
       match /admin_logs/{logId} {
-        allow read: if isAdmin();
-        allow create: if isAdmin() &&
+        allow read: if isAdmin(appId);
+        allow create: if isAdmin(appId) &&
                          request.resource.data.adminId == request.auth.uid &&
                          request.resource.data.timestamp != null;
         allow update, delete: if false; // Logs are immutable
@@ -266,20 +277,20 @@ service cloud.firestore {
     // ============================================
     
     match /artifacts/{appId}/admin/api_monitoring/{document=**} {
-      allow read: if isAdmin();
+      allow read: if isAdmin(appId);
       allow write: if false; // Only Cloud Functions can write
     }
     
     match /artifacts/{appId}/admin/api_health/{document=**} {
-      allow read: if isAdmin();
+      allow read: if isAdmin(appId);
       allow write: if false; // Only Cloud Functions can write
     }
     
     match /artifacts/{appId}/admin/sync_queue/{document=**} {
-      allow read: if isAdmin();
-      allow create: if isAdmin();
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow read: if isAdmin(appId);
+      allow create: if isAdmin(appId);
+      allow update: if isAdmin(appId);
+      allow delete: if isAdmin(appId);
     }
     
     // ============================================
@@ -288,12 +299,12 @@ service cloud.firestore {
     
     match /artifacts/{appId}/config/feature_flags/environments/{environment} {
       allow read: if isAuthenticated();
-      allow write: if isAdmin();
+      allow write: if isAdmin(appId);
     }
     
     match /artifacts/{appId}/config/feature_flags/logs/{logId} {
-      allow read: if isAdmin();
-      allow create: if isAdmin() &&
+      allow read: if isAdmin(appId);
+      allow create: if isAdmin(appId) &&
                        request.resource.data.adminId == request.auth.uid &&
                        request.resource.data.timestamp != null;
       allow update, delete: if false; // Logs are immutable
@@ -304,27 +315,27 @@ service cloud.firestore {
     // ============================================
     
     match /artifacts/{appId}/monitoring/marketplace_errors/errors/{errorId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin(appId);
       allow write: if false; // Only Cloud Functions can write
     }
     
     match /artifacts/{appId}/monitoring/marketplace_errors/rollbacks/{rollbackId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin(appId);
       allow write: if false; // Only Cloud Functions can write
     }
     
     match /artifacts/{appId}/monitoring/marketplace_errors/duplicate_attempts/{attemptId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin(appId);
       allow write: if false; // Only Cloud Functions can write
     }
     
     match /artifacts/{appId}/monitoring/marketplace_errors/alerts/{alertId} {
-      allow read: if isAdmin();
+      allow read: if isAdmin(appId);
       allow write: if false; // Only Cloud Functions can write
     }
     
     match /artifacts/{appId}/monitoring/marketplace_errors/counters/{functionName} {
-      allow read: if isAdmin();
+      allow read: if isAdmin(appId);
       allow write: if false; // Only Cloud Functions can write
     }
     
@@ -334,7 +345,7 @@ service cloud.firestore {
     
     match /artifacts/{appId}/public/data/shop_items/{itemId} {
       allow read: if isAuthenticated();
-      allow write: if isAdmin();
+      allow write: if isAdmin(appId);
     }
     
     // ============================================

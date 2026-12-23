@@ -21,5 +21,11 @@
                 "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
             }
         ]
+    },
+    "emulators": {
+        "auth": { "port": 9099 },
+        "firestore": { "port": 8181 },
+        "functions": { "port": 5001 },
+        "ui": { "enabled": false }
     }
 }

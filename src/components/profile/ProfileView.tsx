@@ -1,9 +1,12 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, Settings, ShieldCheck, Activity, TrendingUp, Target, Trophy, Gift, Copy } from 'lucide-react';
 import { SettingsModal } from './SettingsModal';
 import { AvatarDisplay } from '../ui/AvatarDisplay';
 import { ProgressBar } from '../ui/ProgressBar';
 
+import { PATHS } from '../../routes/paths';
 import type { RichUserProfile } from '../../types/types';
 
 interface ProfileViewProps {
@@ -14,10 +17,11 @@ interface ProfileViewProps {
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDebugMode = false, onToggleDebug = () => {} }) => {
+    const { t } = useTranslation();
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
     return (
-        <div className="flex flex-col h-full bg-slate-950 animate-slide-up overflow-y-auto no-scrollbar pb-24 relative">
+        <div className="flex flex-col bg-slate-950">
             
             <SettingsModal 
                 isOpen={isSettingsOpen} 
@@ -28,7 +32,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDe
             />
 
             {/* Header Profil Premium */}
-            <div className="p-6 pt-12 bg-gradient-to-b from-emerald-500/10 via-slate-950 to-slate-950 border-b border-slate-900 flex flex-col items-center">
+            <div className="p-6 bg-gradient-to-b from-emerald-500/10 via-slate-950 to-slate-950 border-b border-slate-900 flex flex-col items-center">
                 <div className="flex justify-between w-full mb-8">
                     <button onClick={() => onNavigate('HOME')} className="p-2.5 bg-slate-900/50 rounded-full border border-slate-800"><ChevronLeft size={20} /></button>
                     <h2 className="text-xs font-black text-slate-500 uppercase tracking-[0.3em]">Profil Joueur</h2>
@@ -65,6 +69,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDe
                 </div>
             </div>
 
+            {/* Accès aux écrans absents de la barre de navigation */}
+            <nav className="grid grid-cols-2 gap-px border-b border-line bg-line sm:grid-cols-4">
+                {([['nav.shop', PATHS.shop], ['nav.market', PATHS.market], ['nav.inventory', PATHS.inventory], ['nav.blitz', PATHS.blitz]] as const).map(([label, to]) => (
+                    <Link key={to} to={to} className="flex min-h-14 items-center justify-center bg-surface font-display text-lg font-bold hover:bg-surface-2">{t(label)}</Link>
+                ))}
+            </nav>
+
             <div className="p-6 space-y-8">
                 {/* Dashboard Statistiques */}
                 <div>
@@ -76,7 +87,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDe
                             { label: 'Précision Score', val: user.stats.precision, icon: Target, col: 'text-red-500' },
                             { label: 'Rang Global', val: user.stats.rank, icon: Trophy, col: 'text-white' },
                         ].map((s, i) => (
-                            <div key={i} className="bg-slate-900 border border-slate-800 p-5 rounded-[32px] flex items-center gap-4 hover:border-slate-700 transition-colors">
+                            <div key={i} className="bg-slate-900 border border-slate-800 p-5 rounded-3xl flex items-center gap-4 hover:border-slate-700 transition-colors">
                                 <div className={`p-2.5 rounded-2xl bg-slate-950 ${s.col}/10 ${s.col}`}><s.icon size={18} /></div>
                                 <div>
                                     <span className="text-[9px] font-black text-slate-500 uppercase block leading-tight">{s.label}</span>
@@ -88,7 +99,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDe
                 </div>
 
                 {/* Module Parrainage */}
-                <div className="bg-gradient-to-br from-emerald-500 to-emerald-800 p-6 rounded-[32px] text-black relative overflow-hidden shadow-xl shadow-emerald-500/10 group active:scale-[0.98] transition-all">
+                <div className="bg-gradient-to-br from-emerald-500 to-emerald-800 p-6 rounded-3xl text-black relative overflow-hidden shadow-xl shadow-emerald-500/10 group active:scale-[0.98] transition-all">
                     <Gift size={100} className="absolute -right-6 -bottom-6 opacity-20 rotate-12 group-hover:rotate-0 transition-transform duration-500" />
                     <div className="relative z-10">
                         <h4 className="text-[10px] font-black uppercase tracking-widest mb-1 opacity-70">Bonus Parrainage</h4>
@@ -109,7 +120,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDe
 
                     <div className="space-y-3">
                         {user.predictions.length > 0 ? user.predictions.map((p: any) => (
-                            <div key={p.id} className={`bg-slate-900 border-2 p-5 rounded-[32px] flex items-center justify-between group hover:border-slate-700 transition-all ${p.status === 'WON' ? 'border-emerald-500/30 bg-gradient-to-br from-emerald-500/5 to-transparent' :
+                            <div key={p.id} className={`bg-slate-900 border-2 p-5 rounded-3xl flex items-center justify-between group hover:border-slate-700 transition-all ${p.status === 'WON' ? 'border-emerald-500/30 bg-gradient-to-br from-emerald-500/5 to-transparent' :
                                 p.status === 'LOST' ? 'border-red-500/30 bg-gradient-to-br from-red-500/5 to-transparent' :
                                     p.status === 'VOID' ? 'border-slate-700 bg-slate-950' :
                                         'border-slate-800'

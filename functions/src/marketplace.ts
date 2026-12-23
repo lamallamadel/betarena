@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import {
     logMarketplaceError,
     logTransactionRollback,
@@ -129,11 +130,11 @@ export const buyMarketListing = onCall(async (request) => {
 
             // 5. Execute Transfers
             // Update Buyer wallet
-            t.update(buyerRef, { coins: admin.firestore.FieldValue.increment(-price) });
+            t.update(buyerRef, { coins: FieldValue.increment(-price) });
             partialState.balanceDeducted = true;
 
             // Update Seller wallet
-            t.update(sellerRef, { coins: admin.firestore.FieldValue.increment(netSeller) });
+            t.update(sellerRef, { coins: FieldValue.increment(netSeller) });
 
             // Update Listing status
             t.update(listingRef, {
@@ -591,10 +592,10 @@ export const buyPack = onCall(async (request) => {
             }
 
             // 3. Deduct coins and decrement stock
-            t.update(profileRef, { coins: admin.firestore.FieldValue.increment(-pack.price) });
+            t.update(profileRef, { coins: FieldValue.increment(-pack.price) });
             partialState.balanceDeducted = true;
 
-            t.update(packRef, { stock: admin.firestore.FieldValue.increment(-1) });
+            t.update(packRef, { stock: FieldValue.increment(-1) });
             partialState.stockDecremented = true;
 
             // 4. Generate Cards (RNG)

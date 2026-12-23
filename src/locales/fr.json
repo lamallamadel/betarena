@@ -1,0 +1,109 @@
+{
+  "nav": {
+    "main": "Navigation principale",
+    "matches": "Direct",
+    "standings": "Classements",
+    "fantasy": "Fantazia",
+    "leagues": "Ligues",
+    "blitz": "Blitz",
+    "profile": "Profil",
+    "shop": "Boutique",
+    "market": "Marché",
+    "inventory": "Inventaire",
+    "skip": "Aller au contenu"
+  },
+  "header": {
+    "search": "Rechercher",
+    "notifications": "Notifications",
+    "myProfile": "Mon profil",
+    "coins": "{{amount}} pièces"
+  },
+  "footer": {
+    "tagline": "Pronostics de foot entre amis, sans argent réel."
+  },
+  "theme": {
+    "label": "Thème",
+    "dark": "Sombre",
+    "light": "Clair",
+    "toLight": "Passer au thème clair",
+    "toDark": "Passer au thème sombre"
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "close": "Fermer",
+    "backHome": "Voir les matchs du jour"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "Cette adresse ne mène à aucune page de BetArena."
+  },
+  "home": {
+    "title": "Matchs du jour",
+    "yesterday": "Hier",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "days": "Choisir un jour",
+    "emptyTitle": "Aucun match ce jour",
+    "emptyText": "Choisis un autre jour.",
+    "hideScores": "Masquer les scores",
+    "showScores": "Afficher les scores",
+    "sync": "Actualiser les matchs"
+  },
+  "match": {
+    "halfTime": "Mi-temps",
+    "finished": "Terminé",
+    "live": "En direct",
+    "postponed": "Reporté",
+    "cancelled": "Annulé",
+    "notFoundTitle": "Match introuvable",
+    "notFoundText": "Ce match n’existe pas ou n’est plus disponible."
+  },
+  "settings": {
+    "title": "Paramètres",
+    "display": "Affichage",
+    "test": "Zone de test",
+    "simulator": "Mode simulateur",
+    "simulatorHint": "Affiche les outils de simulation pendant un match",
+    "admin": "Panneau admin",
+    "adminHint": "Gestion des matchs et des utilisateurs",
+    "reload": "Recharger l’application",
+    "account": "Compte",
+    "linkGoogle": "Lier mon compte Google",
+    "linkGoogleHint": "Garde tes pièces et tes pronostics, et retrouve-les sur tout appareil",
+    "linked": "Compte lié à Google",
+    "linkedHint": "Récupérable sur n’importe quel appareil",
+    "linkDone": "Compte lié à Google : tu pourras le retrouver sur n’importe quel appareil.",
+    "linkSwitched": "Ce compte Google avait déjà un profil BetArena : tu y es maintenant connecté.",
+    "linkFailed": "Connexion Google impossible : {{reason}}",
+    "logout": "Se déconnecter",
+    "logoutHintAnonymous": "Compte anonyme : il ne pourra pas être récupéré",
+    "logoutHintGoogle": "Reconnexion possible avec Google",
+    "logoutConfirmAnonymous": "Se déconnecter ?\n\nTon compte est anonyme : après la déconnexion, tu ne pourras plus y revenir. Lie-le d’abord à Google pour garder tes pièces, ton XP et tes pronostics.",
+    "logoutConfirmGoogle": "Se déconnecter ?\n\nTu pourras retrouver ton compte avec « Continuer avec Google ».",
+    "logoutFailed": "La déconnexion a échoué. Réessaie.",
+    "delete": "Supprimer mon compte",
+    "deleteHint": "Action irréversible",
+    "deleteConfirm": "Supprimer ton profil et recommencer l’inscription ?\n\nCette action est irréversible.",
+    "deleteFailed": "La suppression du profil a échoué."
+  },
+  "guestWall": {
+    "title": "Choisis tes équipes",
+    "text": "Crée un compte pour suivre tes équipes favorites et ne rien rater de leurs matchs.",
+    "signup": "Créer un compte",
+    "login": "J’ai déjà un compte"
+  },
+  "picker": {
+    "GK": "Choisir un gardien",
+    "DEF": "Choisir un défenseur",
+    "MID": "Choisir un milieu",
+    "FWD": "Choisir un attaquant",
+    "empty": "Aucune carte disponible à ce poste"
+  },
+  "favorites": {
+    "add": "Ajouter aux favoris",
+    "remove": "Retirer des favoris"
+  }
+}

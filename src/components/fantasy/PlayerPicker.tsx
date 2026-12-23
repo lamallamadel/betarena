@@ -1,19 +1,13 @@
 import React from 'react';
-import { X, UserPlus } from 'lucide-react';
-import type { Card, PlayerPosition, CardScarcity } from '../../types/types';
+import { useTranslation } from 'react-i18next';
+import { Dialog } from '../ui/Dialog';
+import type { Card, CardScarcity, PlayerPosition } from '../../types/types';
 
 const SCARCITY_COLORS: Record<CardScarcity, string> = {
-  COMMON: 'text-slate-400',
-  RARE: 'text-blue-400',
-  EPIC: 'text-purple-400',
-  LEGENDARY: 'text-yellow-400',
-};
-
-const POS_LABELS: Record<PlayerPosition, string> = {
-  GK: 'Gardien',
-  DEF: 'Défenseur',
-  MID: 'Milieu',
-  FWD: 'Attaquant',
+  COMMON: 'text-muted',
+  RARE: 'text-blue-500',
+  EPIC: 'text-purple-500',
+  LEGENDARY: 'text-gold',
 };
 
 interface PlayerPickerProps {
@@ -26,52 +20,34 @@ interface PlayerPickerProps {
 }
 
 export const PlayerPicker: React.FC<PlayerPickerProps> = ({ position, availableCards, onSelect, onClose, alreadySelected }) => {
+  const { t } = useTranslation();
   const filtered = availableCards.filter(
     (c) => c.player.position === position && !c.is_locked && !alreadySelected.includes(c.id)
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-md bg-slate-900 rounded-t-2xl border-t border-slate-700 max-h-[70vh] flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-          <h3 className="text-base font-bold text-white">Choisir un {POS_LABELS[position]}</h3>
-          <button onClick={onClose} className="text-slate-400 hover:text-white"><X size={20} /></button>
-        </div>
-
-        {/* Player list */}
-        <div className="flex-1 overflow-y-auto">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-slate-500">
-              <UserPlus size={32} className="mb-2 opacity-50" />
-              <p className="text-sm">Aucun joueur disponible à ce poste</p>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-800">
-              {filtered.map((card) => (
-                <button
-                  key={card.id}
-                  onClick={() => { onSelect(card.id); onClose(); }}
-                  className="w-full px-4 py-3 flex items-center justify-between hover:bg-slate-800/60 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-emerald-400">
-                      {position}
-                    </div>
-                    <div className="text-left">
-                      <p className="text-sm font-bold text-white">{card.player.name}</p>
-                      <p className="text-[11px] text-slate-500">{card.player.club}</p>
-                    </div>
-                  </div>
-                  <span className={`text-[10px] font-bold uppercase ${SCARCITY_COLORS[card.scarcity]}`}>
-                    {card.scarcity}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <Dialog title={t(`picker.${position}`)} onClose={onClose}>
+      {filtered.length === 0 ? (
+        <p className="px-4 py-12 text-center text-muted">{t('picker.empty')}</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {filtered.map((card) => (
+            <li key={card.id}>
+              <button
+                type="button"
+                onClick={() => { onSelect(card.id); onClose(); }}
+                className="flex min-h-15 w-full items-center gap-4 px-4 py-2 text-start hover:bg-surface-2"
+              >
+                <span className="flex-1">
+                  <span className="block font-semibold">{card.player.name}</span>
+                  <span className="block text-sm text-muted">{card.player.club}</span>
+                </span>
+                <span className={`text-sm font-bold ${SCARCITY_COLORS[card.scarcity]}`}>{card.scarcity}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Dialog>
   );
 };
