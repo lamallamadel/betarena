@@ -1,6 +1,7 @@
 import { db, APP_ID } from '../config/firebase';
 import { doc, collection, addDoc, setDoc, increment } from 'firebase/firestore';
 import type { MatchEventType, MatchStatus } from '../types/types';
+import { MOCK_MATCH_PREFIX } from './seedMockMatches';
 
 // Helper to write to Firestore (Dev/Admin only)
 export const MatchSimulator = {
@@ -11,6 +12,7 @@ export const MatchSimulator = {
         // 1. Add Event
         await addDoc(eventsRef, {
             match_id: matchId,
+            is_mock: matchId.startsWith(MOCK_MATCH_PREFIX),
             type: 'GOAL',
             minute: minute || 0,
             team,
@@ -31,6 +33,7 @@ export const MatchSimulator = {
         const eventsRef = collection(db, 'artifacts', APP_ID, 'public', 'data', 'match_events');
         await addDoc(eventsRef, {
             match_id: matchId,
+            is_mock: matchId.startsWith(MOCK_MATCH_PREFIX),
             type,
             minute: minute || 0,
             team,

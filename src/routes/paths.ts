@@ -2,6 +2,8 @@
 export const PATHS = {
     home: '/',
     match: (id: string) => `/match/${encodeURIComponent(id)}`,
+    competition: (id: number | string) => `/competition/${id}`,
+    team: (id: number | string) => `/equipe/${id}`,
     standings: '/classements',
     fantasy: '/fantazia',
     leagues: '/ligues',

@@ -54,7 +54,7 @@
     "competitions": "Compétitions",
     "allCompetitions": "Toutes",
     "myTeams": "Mes équipes",
-    "noTeams": "Ajoute une équipe avec l’étoile, sur la page d’un match.",
+    "noTeams": "Ajoute une équipe avec l’étoile, sur sa page ou celle d’un match.",
     "filters": "Filtrer les matchs",
     "filter": {
       "all": "Tous",
@@ -70,7 +70,6 @@
     "myPredictions": "Mes pronostics",
     "noPredictions": "Touche 1, N ou 2 sur un match à venir pour donner ton pronostic.",
     "standings": "Classement {{name}}",
-    "standingsSoon": "Le classement arrive bientôt.",
     "predict": "Donner mon pronostic",
     "predictScore": "Pronostiquer le score exact",
     "openLive": "Ouvrir le direct",
@@ -157,7 +156,9 @@
   },
   "favorites": {
     "add": "Ajouter aux favoris",
-    "remove": "Retirer des favoris"
+    "remove": "Retirer des favoris",
+    "follow": "Suivre",
+    "following": "Suivi"
   },
   "event": {
     "GOAL": "But",
@@ -217,5 +218,99 @@
     "reward": "+10 pièces par partage, 3 fois par jour.",
     "cooldown": "Prochaine récompense dans {{minutes}} min.",
     "prediction": "Mon pronostic :"
+  },
+  "competition": {
+    "country": {
+      "MA": "Maroc",
+      "EN": "Angleterre",
+      "FR": "France",
+      "ES": "Espagne",
+      "IT": "Italie"
+    },
+    "season": "saison {{from}}-{{to}}",
+    "sections": "Parties de la page",
+    "tab": {
+      "classement": "Classement",
+      "calendrier": "Calendrier",
+      "resultats": "Résultats"
+    },
+    "live": "En direct",
+    "upcoming": "Prochains matchs",
+    "results": "Derniers résultats",
+    "noUpcoming": "Aucun match à venir pour l’instant.",
+    "noResults": "Aucun résultat récent.",
+    "notFoundTitle": "Compétition introuvable",
+    "notFoundText": "BetArena ne suit pas cette compétition."
+  },
+  "team": {
+    "rank": "{{rank}}e avec {{points}} points",
+    "notFoundTitle": "Équipe introuvable",
+    "notFoundText": "Cette équipe n’existe pas ou n’a aucun match récent."
+  },
+  "standings": {
+    "kind": "Type de classement",
+    "teams": "Équipes",
+    "players": "Joueurs",
+    "team": "Équipe",
+    "views": "Vue du classement",
+    "view": {
+      "total": "Général",
+      "home": "Domicile",
+      "away": "Extérieur",
+      "form": "Forme"
+    },
+    "short": {
+      "played": "J",
+      "won": "V",
+      "drawn": "N",
+      "lost": "D",
+      "goals": "Buts",
+      "diff": "Diff.",
+      "points": "Pts",
+      "form": "Forme"
+    },
+    "long": {
+      "played": "Matchs joués",
+      "won": "Victoires",
+      "drawn": "Nuls",
+      "lost": "Défaites",
+      "goals": "Buts marqués et encaissés",
+      "diff": "Différence de buts",
+      "points": "Points",
+      "form": "Cinq derniers matchs, le plus récent d’abord"
+    },
+    "formLetter": {
+      "W": "V",
+      "D": "N",
+      "L": "D"
+    },
+    "formName": {
+      "W": "Victoire",
+      "D": "Nul",
+      "L": "Défaite"
+    },
+    "zone": {
+      "CHAMPIONS_LEAGUE": "Ligue des champions",
+      "EUROPA": "Deuxième coupe continentale",
+      "CONFERENCE": "Ligue Conférence",
+      "RELEGATION": "Relégation"
+    },
+    "unavailable": "Le classement n’est pas encore disponible.",
+    "all": "Tous les classements",
+    "full": "Classement complet",
+    "competitionPage": "Calendrier et résultats : {{name}}"
+  },
+  "ranking": {
+    "rule": "Classement par nombre de pièces. À égalité, ordre alphabétique.",
+    "details": "Niveau {{level}} · Scores exacts : {{exact}}",
+    "you": "Toi",
+    "empty": "Personne n’est encore classé."
+  },
+  "search": {
+    "placeholder": "Équipe ou compétition",
+    "recent": "Recherches récentes",
+    "clear": "Effacer",
+    "competition": "Compétition",
+    "empty": "Aucun résultat pour « {{query}} »."
   }
 }

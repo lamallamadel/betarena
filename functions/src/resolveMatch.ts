@@ -217,7 +217,7 @@ const getPendingBets = async (matchId: string) => {
 };
 
 /**
- * Résout tous les paris d'un match et met à jour le leaderboard
+ * Résout tous les paris d'un match
  */
 const resolveMatchBets = async (matchResult: MatchResult): Promise<{
     resolved: number;
@@ -277,8 +277,7 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
                 }
             });
 
-            // 4. Update leaderboard (Firestore placeholder for Redis ZSET)
-            await updateLeaderboard(userId);
+            // Le classement suit le profil : voir onProfileWritten (leaderboard.ts)
 
             stats.resolved++;
             if (result.status === "WON") stats.won++;
@@ -288,35 +287,6 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
     }
 
     return stats;
-};
-
-/**
- * Met à jour le leaderboard Firestore (placeholder for Redis ZSET)
- */
-const updateLeaderboard = async (userId: string): Promise<void> => {
-    const profileRef = db
-        .collection("artifacts")
-        .doc(APP_ID)
-        .collection("users")
-        .doc(userId)
-        .collection("data")
-        .doc("profile");
-
-    const profileDoc = await profileRef.get();
-    const profile = profileDoc.data();
-
-    if (!profile) return;
-
-    const leaderboardRef = db.collection("leaderboard").doc(userId);
-    await leaderboardRef.set(
-        {
-            userId,
-            totalCoins: profile.coins || 0,
-            exactScoreCount: profile.exact_score_count || 0,
-            updatedAt: Date.now(),
-        },
-        { merge: true }
-    );
 };
 
 // ============================================

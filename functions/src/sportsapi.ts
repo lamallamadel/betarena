@@ -111,13 +111,24 @@ interface ApiOddsResponse {
     }>;
 }
 
+interface ApiStandingRecord {
+    played: number;
+    win: number;
+    draw: number;
+    lose: number;
+    goals: { for: number; against: number };
+}
+
 interface ApiStanding {
     rank: number;
     team: { id: number; name: string; logo: string };
     points: number;
     goalsDiff: number;
-    form: string;
-    all: { played: number; win: number; draw: number; lose: number; goals: { for: number; against: number } };
+    form: string | null;
+    description: string | null;
+    all: ApiStandingRecord;
+    home: ApiStandingRecord;
+    away: ApiStandingRecord;
 }
 
 // ============================================
@@ -708,6 +719,50 @@ function getStandingsRef(leagueId: number) {
         .collection("standings").doc(`league_${leagueId}`);
 }
 
+/** Zone du classement, déduite du champ `description` de l'API (RG-I03). */
+function mapZone(description: string | null): string {
+    const text = (description || "").toLowerCase();
+    if (text.includes("relegation")) return "RELEGATION";
+    if (text.includes("conference")) return "CONFERENCE";
+    if (text.includes("champions league")) return "CHAMPIONS_LEAGUE";
+    if (text.includes("europa") || text.includes("confederation cup")) return "EUROPA";
+    return "NONE";
+}
+
+function mapRecord(record: ApiStandingRecord) {
+    return {
+        played: record.played,
+        won: record.win,
+        drawn: record.draw,
+        lost: record.lose,
+        goals_for: record.goals.for,
+        goals_against: record.goals.against,
+    };
+}
+
+/** Enregistre un classement ; l'ordre est celui du fournisseur (RG-I01). */
+async function saveStandings(leagueId: number, standings: ApiStanding[]) {
+    await getStandingsRef(leagueId).set({
+        league_id: leagueId,
+        league_name: SUPPORTED_LEAGUES[leagueId],
+        season: CURRENT_SEASON,
+        standings: standings.map((s) => ({
+            rank: s.rank,
+            team: s.team.name,
+            team_id: s.team.id,
+            team_logo: s.team.logo,
+            points: s.points,
+            goal_diff: s.goalsDiff,
+            form: s.form || "",
+            zone: mapZone(s.description),
+            ...mapRecord(s.all),
+            home: mapRecord(s.home),
+            away: mapRecord(s.away),
+        })),
+        updated_at: FieldValue.serverTimestamp(),
+    });
+}
+
 // ============================================
 // CLOUD FUNCTIONS
 // ============================================
@@ -876,29 +931,7 @@ export const syncStandings = onCall(async (request) => {
             const standings = (response[0] as any)?.league?.standings?.[0] as ApiStanding[] | undefined;
             if (!standings) continue;
 
-            const mapped = standings.map((s) => ({
-                rank: s.rank,
-                team: s.team.name,
-                team_id: s.team.id,
-                team_logo: s.team.logo,
-                points: s.points,
-                played: s.all.played,
-                won: s.all.win,
-                drawn: s.all.draw,
-                lost: s.all.lose,
-                goals_for: s.all.goals.for,
-                goals_against: s.all.goals.against,
-                goal_diff: s.goalsDiff,
-                form: s.form,
-            }));
-
-            await getStandingsRef(lid).set({
-                league_id: lid,
-                league_name: SUPPORTED_LEAGUES[lid],
-                season: CURRENT_SEASON,
-                standings: mapped,
-                updated_at: FieldValue.serverTimestamp(),
-            });
+            await saveStandings(lid, standings);
         } catch (error: any) {
             hasErrors = true;
             logger.error(`Error syncing standings for league ${lid}`, { error: error.message });
@@ -1086,28 +1119,7 @@ export const scheduledFixtureSync = onSchedule(
                 if (response && response.length > 0) {
                     const standings = (response[0] as any)?.league?.standings?.[0] as ApiStanding[] | undefined;
                     if (standings) {
-                        const mapped = standings.map((s) => ({
-                            rank: s.rank,
-                            team: s.team.name,
-                            team_id: s.team.id,
-                            team_logo: s.team.logo,
-                            points: s.points,
-                            played: s.all.played,
-                            won: s.all.win,
-                            drawn: s.all.draw,
-                            lost: s.all.lose,
-                            goals_for: s.all.goals.for,
-                            goals_against: s.all.goals.against,
-                            goal_diff: s.goalsDiff,
-                            form: s.form,
-                        }));
-                        await getStandingsRef(leagueId).set({
-                            league_id: leagueId,
-                            league_name: SUPPORTED_LEAGUES[leagueId],
-                            season: CURRENT_SEASON,
-                            standings: mapped,
-                            updated_at: FieldValue.serverTimestamp(),
-                        });
+                        await saveStandings(leagueId, standings);
                     }
                 }
             } catch (err) {

@@ -1,7 +1,10 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TeamLogo } from '../../../components/ui/TeamLogo';
 import { intlLocale } from '../../../i18n';
+import { PATHS } from '../../../routes/paths';
+import { competitionById } from '../../competition/competitions';
 import { hasScore, isInPlay } from '../status';
 import type { Match, MatchEvent } from '../types';
 import { MatchStatusLabel } from './MatchStatusLabel';
@@ -25,10 +28,12 @@ export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hi
     const goals = hideScore ? [] : events.filter((e) => e.type === 'GOAL' && !e.is_cancelled && e.player_main).reverse();
     const kickoff: Date | undefined = match.kickoff_at?.toDate?.();
 
-    const team = (name: string, logo: string) => (
+    const competition = competitionById(match.league_id);
+
+    const team = (name: string, logo: string, id?: number) => (
         <div className="flex min-w-0 flex-col items-center gap-2 text-center md:gap-3">
             <span className="grid h-14 place-items-center md:h-24 md:scale-150"><TeamLogo src={logo} size="xl" /></span>
-            <bdi className="font-display text-2xl leading-none font-extrabold text-balance md:text-4xl lg:text-5xl">{name}</bdi>
+            <bdi className="font-display text-2xl leading-none font-extrabold text-balance md:text-4xl lg:text-5xl">{id ? <Link to={PATHS.team(id)} className="hover:underline">{name}</Link> : name}</bdi>
             {teamAction?.(name)}
         </div>
     );
@@ -41,12 +46,12 @@ export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hi
             <div className="mx-auto max-w-5xl px-4 py-7 md:py-10">
                 <Heading className="sr-only">{match.home} – {match.away}</Heading>
                 <p className="text-center font-semibold">
-                    <bdi>{match.competition}</bdi>
+                    <bdi>{competition ? <Link to={PATHS.competition(competition.id)} className="hover:underline">{match.competition}</Link> : match.competition}</bdi>
                     {match.league_round && <span className="text-muted"> · <bdi>{match.league_round}</bdi></span>}
                 </p>
 
                 <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 pt-5 md:gap-8">
-                    {team(match.home, match.homeLogo)}
+                    {team(match.home, match.homeLogo, match.home_id)}
                     <div className="flex flex-col items-center gap-3">
                         {started ? (
                             <p dir={i18n.dir()} className="flex items-center gap-2 font-display text-7xl leading-[0.85] font-extrabold tabular-nums md:gap-4 md:text-[9rem]">
@@ -67,7 +72,7 @@ export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hi
                             </p>
                         )}
                     </div>
-                    {team(match.away, match.awayLogo)}
+                    {team(match.away, match.awayLogo, match.away_id)}
                 </div>
 
                 {goals.length > 0 && (

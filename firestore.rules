@@ -228,7 +228,9 @@ service cloud.firestore {
       // Standings - read for all authenticated, write for system only
       match /standings/{standingId} {
         allow read: if isAuthenticated();
-        allow write: if false; // Only Cloud Functions
+        // Vrais classements : Cloud Functions seulement. Les admins gèrent ceux de test (mock_*).
+        allow create, update: if isAdmin(appId) && standingId.matches('mock_.*') && request.resource.data.is_mock == true;
+        allow delete: if isAdmin(appId) && standingId.matches('mock_.*');
       }
       
       // Admin logs - read for admins only, create for admins only

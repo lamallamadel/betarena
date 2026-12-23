@@ -1,31 +1,24 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
+import type { FormResult } from '../../features/competition/types';
 
-interface FormIndicatorProps {
-    results: ('W' | 'D' | 'L')[];
-}
+const COLORS: Record<FormResult, string> = {
+    W: 'bg-accent text-on-accent',
+    D: 'bg-surface-2 text-ink',
+    L: 'bg-live text-app',
+};
 
-/**
- * Affiche 5 pastilles de forme (Victoire/Nul/Défaite)
- * Ordre LTR: Récent à gauche -> Ancien à droite
- */
-export const FormIndicator: React.FC<FormIndicatorProps> = ({ results }) => {
-    const getColor = (result: 'W' | 'D' | 'L') => {
-        switch (result) {
-            case 'W': return 'bg-emerald-500';
-            case 'D': return 'bg-slate-500';
-            case 'L': return 'bg-red-500';
-        }
-    };
-
+/** Les 5 derniers résultats, du plus récent au plus ancien dans le sens de lecture (RG-I02, RG-I04). */
+export const FormIndicator: React.FC<{ results: FormResult[] }> = ({ results }) => {
+    const { t } = useTranslation();
     return (
-        <div className="flex gap-1">
+        <ul className="inline-flex gap-0.5">
             {results.slice(0, 5).map((result, i) => (
-                <div
-                    key={i}
-                    className={`w-4 h-4 rounded-full ${getColor(result)}`}
-                    title={result === 'W' ? 'Victoire' : result === 'D' ? 'Nul' : 'Défaite'}
-                />
+                <li key={i} className={`grid size-6 place-items-center text-xs font-bold ${COLORS[result]}`}>
+                    <span aria-hidden="true">{t(`standings.formLetter.${result}`)}</span>
+                    <span className="sr-only">{t(`standings.formName.${result}`)}</span>
+                </li>
             ))}
-        </div>
+        </ul>
     );
 };

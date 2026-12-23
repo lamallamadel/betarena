@@ -77,3 +77,4 @@ export {
 
 // Chat (signalements)
 export { reportMessage } from "./chat";
+export { onProfileWritten } from "./leaderboard";

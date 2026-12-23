@@ -26,9 +26,12 @@ const MOBILE_NAV = [
 
 const ICON_BUTTON = 'grid size-11 shrink-0 place-items-center text-muted hover:text-ink';
 
-/** Une page match fait partie de l'entrée « Direct ». */
-const isActivePath = (to: string, pathname: string) =>
-    to === PATHS.home ? pathname === '/' || pathname.startsWith('/match/') : pathname.startsWith(to);
+/** Une page match fait partie de « Direct » ; équipes et compétitions, de « Classements ». */
+const isActivePath = (to: string, pathname: string) => {
+    if (to === PATHS.home) return pathname === '/' || pathname.startsWith('/match/');
+    if (to === PATHS.standings) return /^\/(classements|competition|equipe)/.test(pathname);
+    return pathname.startsWith(to);
+};
 
 /** Nouvelle page : on repart d'en haut. Retour arrière : le navigateur garde la position. */
 const useScrollToTop = (pathname: string) => {
@@ -113,8 +116,7 @@ export const AppShell: React.FC<{ coins: number }> = ({ coins }) => {
                 ))}
             </nav>
 
-            {/* Les fiches équipe et compétition arrivent à l'étape 3 : d'ici là, choisir un résultat ferme la recherche. */}
-            <SearchOverlay isOpen={showSearch} onClose={() => setShowSearch(false)} onNavigate={() => {}} />
+            {showSearch && <SearchOverlay onClose={() => setShowSearch(false)} />}
         </div>
     );
 };

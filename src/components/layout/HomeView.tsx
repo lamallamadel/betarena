@@ -5,24 +5,30 @@ import { httpsCallable } from 'firebase/functions';
 import { CalendarDays, Eye, EyeOff, RefreshCcw, X } from 'lucide-react';
 import { functions } from '../../config/firebase';
 import { useAuth } from '../../context/AuthContext';
+import { competitionByName, MAIN_COMPETITION } from '../../features/competition/competitions';
+import { useStandings } from '../../features/competition/hooks/useStandings';
+import { useTeamDirectory } from '../../features/competition/hooks/useTeamDirectory';
 import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
 import { MatchHero, MatchRow, useMatchEvents, useMatchFeed } from '../../features/match';
 import { PredictionLabel } from '../../features/match/components/PredictionLabel';
+import { areScoresHidden, NO_SPOILER_KEY } from '../../features/match/spoiler';
 import { hasScore, is1N2Open, isExactScoreOpen, isInPlay } from '../../features/match/status';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useFavorites } from '../../hooks/useFavorites';
 import { intlLocale } from '../../i18n';
 import { PATHS } from '../../routes/paths';
 import type { DataStaleness, Match, Prediction } from '../../types/types';
+import { StandingsTable } from '../standings';
 import { FavoriteButton } from '../ui/FavoriteButton';
+import { SectionTitle } from '../ui/SectionTitle';
 
 /** Jours proposés autour du jour central de la bande. */
 const DAY_OFFSETS = [-2, -1, 0, 1, 2, 3, 4];
 const NEAR_DAYS = { [-1]: 'home.yesterday', 0: 'home.today', 1: 'home.tomorrow' } as const;
 const FILTERS = ['all', 'live', 'favorites'] as const;
 type Filter = typeof FILTERS[number];
-/** Compétition mise en avant (hero et haut de liste). */
-const MAIN_COMPETITION = 'Botola Pro';
+/** Lignes du classement affichées dans la colonne de droite. */
+const STANDINGS_ROWS = 6;
 
 /** Jour local YYYY-MM-DD (pas toISOString : UTC décale le jour). */
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -37,15 +43,11 @@ const parseDay = (value: string | null) => {
     return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <h2 className="flex min-h-14 items-center border-b border-line px-4 text-2xl font-extrabold">{children}</h2>
-);
-
 /** Match à la une : en direct d'abord, sinon le prochain ; Botola en priorité. */
 const pickFeatured = (matches: Match[]) => {
     const candidates = matches.filter((m) => isInPlay(m.status));
     const pool = candidates.length > 0 ? candidates : matches.filter((m) => is1N2Open(m.status));
-    return pool.find((m) => m.competition === MAIN_COMPETITION) ?? pool[0];
+    return pool.find((m) => m.competition === MAIN_COMPETITION.name) ?? pool[0];
 };
 
 const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean }> = ({ match, hideScore }) => {
@@ -90,6 +92,20 @@ const MyPredictions: React.FC<{ matches: Match[]; byMatch: Record<string, Predic
     );
 };
 
+const MainStandings: React.FC = () => {
+    const { t } = useTranslation();
+    const { data, loading } = useStandings(MAIN_COMPETITION.id);
+    return (
+        <div className="border-t border-line">
+            <SectionTitle>{t('home.standings', { name: MAIN_COMPETITION.name })}</SectionTitle>
+            {data
+                ? <StandingsTable compact standings={data.standings.slice(0, STANDINGS_ROWS)} />
+                : <p className="px-4 py-4 text-muted">{t(loading ? 'common.loading' : 'standings.unavailable')}</p>}
+            <Link to={PATHS.standings} className="flex min-h-12 items-center border-y border-line px-4 font-semibold text-accent hover:bg-surface-2">{t('standings.all')}</Link>
+        </div>
+    );
+};
+
 /** Prévenir seulement quand un match en direct n'est plus à jour. */
 const LiveDelay: React.FC<{ matches: Match[]; staleness: DataStaleness }> = ({ matches, staleness }) => {
     const { t } = useTranslation();
@@ -106,6 +122,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     const { isAdmin } = useAuth();
     const { favorites } = useFavorites();
     const predictions = useMyPredictions(userId);
+    const directory = useTeamDirectory(favorites.teams.length > 0);
 
     // Jour et filtres sont dans l'adresse : le retour depuis un match retrouve la même liste.
     const [searchParams, setSearchParams] = useSearchParams();
@@ -128,7 +145,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     const { matches, loading, staleness } = useMatchFeed(selectedKey);
     const featured = pickFeatured(matches);
     const leagues = [...new Set(matches.map((m) => m.competition))]
-        .sort((a, b) => Number(b === MAIN_COMPETITION) - Number(a === MAIN_COMPETITION)
+        .sort((a, b) => Number(b === MAIN_COMPETITION.name) - Number(a === MAIN_COMPETITION.name)
             || Number(favorites.leagues.includes(b)) - Number(favorites.leagues.includes(a)));
 
     const isFavorite = (m: Match) => favorites.leagues.includes(m.competition) || favorites.teams.includes(m.home)
@@ -138,9 +155,9 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     const visibleLeagues = leagues.filter((name) => visible.some((m) => m.competition === name));
 
     // No Spoiler Mode - persisté dans localStorage
-    const [hideScores, setHideScores] = useState(() => localStorage.getItem('betarena_no_spoiler') === 'true');
+    const [hideScores, setHideScores] = useState(areScoresHidden);
     useEffect(() => {
-        localStorage.setItem('betarena_no_spoiler', String(hideScores));
+        localStorage.setItem(NO_SPOILER_KEY, String(hideScores));
     }, [hideScores]);
 
     // Réservé aux admins : chaque appel consomme le quota API-Football
@@ -217,9 +234,17 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                         ? <p className="px-4 py-4 text-muted">{t('home.noTeams')}</p>
                         : (
                             <ul className="divide-y divide-line border-b border-line">
-                                {favorites.teams.map((name) => (
-                                    <li key={name} className="flex items-center justify-between ps-4"><bdi className="truncate">{name}</bdi><FavoriteButton entityType="TEAM" entityId={name} /></li>
-                                ))}
+                                {favorites.teams.map((name) => {
+                                    const team = directory.teams.find((entry) => entry.name === name);
+                                    return (
+                                        <li key={name} className="flex items-center justify-between ps-4 hover:bg-surface-2">
+                                            {team
+                                                ? <Link to={PATHS.team(team.id)} className="flex min-h-12 min-w-0 flex-1 items-center"><bdi className="truncate">{name}</bdi></Link>
+                                                : <bdi className="truncate">{name}</bdi>}
+                                            <FavoriteButton entityType="TEAM" entityId={name} />
+                                        </li>
+                                    );
+                                })}
                             </ul>
                         )}
                 </aside>
@@ -275,10 +300,16 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                         </div>
                     )}
 
-                    {visibleLeagues.map((name) => (
+                    {visibleLeagues.map((name) => {
+                        const competition = competitionByName(name);
+                        return (
                         <section key={name} className="border-b border-line">
                             <div className="flex min-h-12 items-center gap-1 bg-surface-2 ps-4 pe-1">
-                                <h2 className="text-xl font-bold"><bdi>{name}</bdi></h2>
+                                <h2 className="text-xl font-bold">
+                                    {competition
+                                        ? <Link to={PATHS.competition(competition.id)} className="flex min-h-11 items-center hover:underline"><bdi>{name}</bdi></Link>
+                                        : <bdi>{name}</bdi>}
+                                </h2>
                                 <FavoriteButton entityType="LEAGUE" entityId={name} />
                                 {visible.some((m) => m.competition === name && is1N2Open(m.status)) && (
                                     <span className="ms-auto pe-3 text-sm text-muted max-sm:hidden">{t('home.votesLegend')}</span>
@@ -290,17 +321,14 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                                 ))}
                             </ul>
                         </section>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <aside className="md:border-s md:border-line">
                     <SectionTitle>{t('home.myPredictions')}</SectionTitle>
                     <MyPredictions matches={matches} byMatch={predictions} />
-                    <div className="border-t border-line">
-                        <SectionTitle>{t('home.standings', { name: MAIN_COMPETITION })}</SectionTitle>
-                        {/* Classement réel : étape 3 de la refonte */}
-                        <p className="px-4 py-4 text-muted">{t('home.standingsSoon')}</p>
-                    </div>
+                    <MainStandings />
                 </aside>
             </div>
 

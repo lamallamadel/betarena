@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Route, Routes, useNavigate } from 'react-router';
+import { Navigate, Route, Routes, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 // Hooks
@@ -11,13 +11,15 @@ import { useGamification } from './hooks/useGamification';
 import { AppShell } from './components/layout/AppShell';
 import { LegacyPage } from './components/layout/LegacyPage';
 import { MessagePage } from './components/layout/MessagePage';
+import { CompetitionPage } from './routes/CompetitionPage';
 import { MatchPage } from './routes/MatchPage';
+import { StandingsPage } from './routes/StandingsPage';
+import { TeamPage } from './routes/TeamPage';
 import { PATHS, viewToPath } from './routes/paths';
 
 // Écrans
 import { HomeView } from './components/layout/HomeView';
 import { SocialView } from './components/social/SocialView';
-import { LeaderboardView } from './components/social/LeaderboardView';
 import { ProfileView } from './components/profile/ProfileView';
 import { ShopView } from './components/shop/ShopView';
 import { MarketplaceView } from './components/marketplace/MarketplaceView';
@@ -26,7 +28,6 @@ import { FantasyView } from './components/fantasy/FantasyView';
 import { BlitzView } from './components/blitz/BlitzView';
 import { Onboarding } from './components/auth/Onboarding';
 import { AdminApp } from './components/admin';
-import { StandingsTable } from './components/standings';
 
 // UI Components
 import { ToastNotification } from './components/ui/ToastNotification';
@@ -98,13 +99,8 @@ export default function App() {
         return <MaintenanceMode message={getMaintenanceMessage()} />;
     }
 
-    // Standings mode (access via ?standings=true in URL)
-    const isStandingsMode = window.location.search.includes('standings=true');
-    if (isStandingsMode) return (
-        <div data-theme="dark" className="min-h-dvh bg-slate-950 p-4 text-slate-200">
-            <StandingsTable />
-        </div>
-    );
+    // Ancien lien ?standings=true
+    if (window.location.search.includes('standings=true')) return <Navigate to={PATHS.standings} replace />;
 
     const common = { user, onNavigate: handleNavigate };
 
@@ -114,7 +110,9 @@ export default function App() {
                 <Route element={<AppShell coins={user.coins} />}>
                     <Route index element={<HomeView userId={user.uid} />} />
                     <Route path="/match/:id" element={<MatchPage user={user} showToast={showToast} />} />
-                    <Route path={PATHS.standings} element={<LegacyPage title={t('nav.standings')}><LeaderboardView {...common} /></LegacyPage>} />
+                    <Route path="/competition/:id" element={<CompetitionPage userId={user.uid} />} />
+                    <Route path="/equipe/:id" element={<TeamPage />} />
+                    <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
                     <Route path={PATHS.fantasy} element={<LegacyPage title={t('nav.fantasy')}><FantasyView {...common} /></LegacyPage>} />
                     <Route path={PATHS.blitz} element={<LegacyPage title={t('nav.blitz')}><BlitzView {...common} /></LegacyPage>} />
                     <Route path={PATHS.leagues} element={<LegacyPage title={t('nav.leagues')}><SocialView /></LegacyPage>} />
