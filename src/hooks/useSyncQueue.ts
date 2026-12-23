@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { collection, query, where, onSnapshot, doc, setDoc, updateDoc, orderBy, limit, getDocs, writeBatch } from 'firebase/firestore';
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { db, APP_ID } from '../config/firebase';
+import { useAuth } from '../context/AuthContext';
 import type { SyncJob, SyncJobType, ApiHealthStatus } from '../types/types';
 
 const RETRY_DELAYS = [30000, 60000, 300000, 900000]; // 30s, 1m, 5m, 15m
@@ -21,9 +22,12 @@ export const useSyncQueue = (onNotification?: OfflineNotificationCallback) => {
     const prevHealthRef = useRef<ApiHealthStatus | null>(null);
 
     const functions = getFunctions();
+    // File et état de l'API : lecture réservée aux admins (firestore.rules)
+    const { isAdmin } = useAuth();
 
     // Listen to sync jobs queue
     useEffect(() => {
+        if (!isAdmin) return;
         const jobsRef = collection(db, 'artifacts', APP_ID, 'admin', 'sync_queue', 'jobs');
         const q = query(
             jobsRef,
@@ -43,10 +47,11 @@ export const useSyncQueue = (onNotification?: OfflineNotificationCallback) => {
         });
 
         return () => unsub();
-    }, []);
+    }, [isAdmin]);
 
     // Listen to API health status and notify on changes
     useEffect(() => {
+        if (!isAdmin) return;
         const healthRef = doc(db, 'artifacts', APP_ID, 'admin', 'api_health', 'status', 'current');
         
         const unsub = onSnapshot(healthRef, (docSnap) => {
@@ -82,7 +87,7 @@ export const useSyncQueue = (onNotification?: OfflineNotificationCallback) => {
         });
 
         return () => unsub();
-    }, [onNotification]);
+    }, [onNotification, isAdmin]);
 
     // Add job to queue
     const queueJob = useCallback(async (

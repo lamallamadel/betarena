@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2, LayoutDashboard, Database, RefreshCw, LogOut, Link2, CheckCircle2, type LucideIcon } from 'lucide-react';
+import { Trash2, LayoutDashboard, RefreshCw, LogOut, Link2, CheckCircle2, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
@@ -13,8 +13,6 @@ interface SettingsModalProps {
     isOpen: boolean;
     onClose: () => void;
     userUid: string;
-    isDebugMode: boolean;
-    onToggleDebug: () => void;
 }
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
@@ -63,8 +61,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     isOpen, 
     onClose, 
     userUid,
-    isDebugMode,
-    onToggleDebug
 }) => {
     const { t, i18n } = useTranslation();
     const theme = useTheme();
@@ -140,18 +136,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </Section>
 
             <Section title={t('settings.test')}>
-                <Row icon={Database} label={t('settings.simulator')} hint={t('settings.simulatorHint')}>
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-checked={isDebugMode}
-                        aria-label={t('settings.simulator')}
-                        onClick={onToggleDebug}
-                        className={`flex h-7 w-12 items-center rounded-full p-1 ${isDebugMode ? 'justify-end bg-accent' : 'justify-start bg-line'}`}
-                    >
-                        <span className="size-5 rounded-full bg-white" />
-                    </button>
-                </Row>
                 <Row icon={LayoutDashboard} label={t('settings.admin')} hint={t('settings.adminHint')} onClick={handleOpenAdminPanel} />
                 <Row icon={RefreshCw} label={t('settings.reload')} onClick={() => window.location.reload()} />
             </Section>

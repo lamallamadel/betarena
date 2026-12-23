@@ -135,6 +135,9 @@ export const createProfile = onCall(async (request) => {
 // PARIS (RG-A01, RG-A02, RG-A03)
 // ============================================
 
+/** Choix 1N2 → champ du match (cotes et votes). */
+const VOTE_KEYS: Record<string, "h" | "n" | "a"> = { "1": "h", "N": "n", "2": "a" };
+
 export const placeBet = onCall(async (request) => {
     const uid = requireUid(request);
     const { matchId, type, selection, amount } = (request.data || {}) as {
@@ -191,11 +194,24 @@ export const placeBet = onCall(async (request) => {
         }
 
         // Cote lue sur le match (1N2) ; sinon barème forfaitaire proportionnel à la mise
-        const oddKey = sel === "1" ? "h" : sel === "N" ? "n" : "a";
+        const oddKey = VOTE_KEYS[sel];
         const odd = type === "1N2" && match.odds && typeof match.odds[oddKey] === "number" ? match.odds[oddKey] : null;
         const potentialGain = odd
             ? Math.floor(stake * odd)
             : Math.floor(stake * (FIXED_GAIN_PER_100[type] / 100));
+
+        // Votes de la communauté (RG-A04), affichés en % sur le match. Un vote par joueur :
+        // changer de choix déplace le vote. voteCounted distingue les paris d'avant ce compteur.
+        // Limite : ~1 écriture/s par match ; au-delà, passer à un compteur réparti.
+        if (type === "1N2") {
+            const previousKey = previous?.voteCounted ? VOTE_KEYS[String(previous.selection)] : undefined;
+            if (previousKey !== VOTE_KEYS[sel]) {
+                t.update(matchRef, {
+                    [`votes.${VOTE_KEYS[sel]}`]: FieldValue.increment(1),
+                    ...(previousKey ? { [`votes.${previousKey}`]: FieldValue.increment(-1) } : {}),
+                });
+            }
+        }
 
         t.update(userRef, { coins: available - stake });
         t.set(predRef, {
@@ -210,6 +226,7 @@ export const placeBet = onCall(async (request) => {
             timestamp: Date.now(),
             // Seuls les paris marqués "server" voient leur potentialGain payé tel quel
             source: "server",
+            ...(type === "1N2" ? { voteCounted: true } : {}),
         });
         return { balance: available - stake, potentialGain };
     });

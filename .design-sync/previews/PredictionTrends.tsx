@@ -1,11 +1,10 @@
 import React from 'react';
 import { PredictionTrends } from 'funkora';
 
-// Reads public vote % from MOCK_PREDICTION_STATS by matchId (ids 1-3); unknown ids show an even split.
 const Frame = ({ children }: { children: React.ReactNode }) => (
-  <div className="bg-slate-950" style={{ width: 380, padding: 12 }}>{children}</div>
+  <div className="bg-surface text-ink" style={{ width: 380 }}>{children}</div>
 );
 
-export const HomeFavourite = () => <Frame><PredictionTrends matchId={1} /></Frame>;
-export const Balanced = () => <Frame><PredictionTrends matchId={3} /></Frame>;
-export const NoVotesYet = () => <Frame><PredictionTrends matchId="new-match" /></Frame>;
+export const HomeFavourite = () => <Frame><PredictionTrends match={{ home: 'Raja CA', away: 'Wydad AC', votes: { h: 52, n: 21, a: 27 } }} /></Frame>;
+export const Balanced = () => <Frame><PredictionTrends match={{ home: 'AS FAR', away: 'RS Berkane', votes: { h: 34, n: 32, a: 34 } }} /></Frame>;
+export const NoVotesYet = () => <Frame><PredictionTrends match={{ home: 'MAS Fès', away: 'FUS Rabat' }} /></Frame>;

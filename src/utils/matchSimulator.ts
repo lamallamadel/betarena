@@ -1,6 +1,6 @@
 import { db, APP_ID } from '../config/firebase';
 import { doc, collection, addDoc, setDoc, increment } from 'firebase/firestore';
-import type { MatchEventType } from '../types/types';
+import type { MatchEventType, MatchStatus } from '../types/types';
 
 // Helper to write to Firestore (Dev/Admin only)
 export const MatchSimulator = {
@@ -22,11 +22,8 @@ export const MatchSimulator = {
 
         // 2. Update Score (Safe create if not exists)
         await setDoc(matchRef, {
-            [`${team}Score`]: increment(1),
+            score: { [team === 'home' ? 'h' : 'a']: increment(1) },
             minute, // Sync minute
-            // Ensure ID is set if creating
-            id: matchId,
-            status: 'LIVE' // Force status if creating
         }, { merge: true });
     },
 
@@ -48,13 +45,12 @@ export const MatchSimulator = {
 
         // 1. Mark event as cancelled
         await setDoc(eventRef, {
-            is_cancelled: true,
-            type: 'VAR'
+            is_cancelled: true
         }, { merge: true });
 
         // 2. Revert Score (if it was a goal)
         await setDoc(matchRef, {
-            [`${team}Score`]: increment(-1)
+            score: { [team === 'home' ? 'h' : 'a']: increment(-1) }
         }, { merge: true });
     },
 
@@ -63,13 +59,9 @@ export const MatchSimulator = {
         await setDoc(matchRef, { minute }, { merge: true });
     },
 
-    async resetMatch(matchId: string) {
+    /** Passer à FINISHED déclenche la résolution des pronostics côté serveur. */
+    async setStatus(matchId: string, status: MatchStatus) {
         const matchRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'matches', matchId);
-        await setDoc(matchRef, {
-            homeScore: 0,
-            awayScore: 0,
-            minute: 0,
-            status: 'LIVE'
-        }, { merge: true });
+        await setDoc(matchRef, { status }, { merge: true });
     }
 };

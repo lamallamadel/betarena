@@ -12,11 +12,9 @@ import type { RichUserProfile } from '../../types/types';
 interface ProfileViewProps {
     user: RichUserProfile;
     onNavigate: (view: 'LIVE' | 'PREDICT' | 'SOCIAL' | 'SHOP' | 'RANK' | 'PROFILE' | 'HOME') => void;
-    isDebugMode?: boolean;
-    onToggleDebug?: () => void;
 }
 
-export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDebugMode = false, onToggleDebug = () => {} }) => {
+export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate }) => {
     const { t } = useTranslation();
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -27,8 +25,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ user, onNavigate, isDe
                 isOpen={isSettingsOpen} 
                 onClose={() => setIsSettingsOpen(false)}
                 userUid={user.uid}
-                isDebugMode={isDebugMode}
-                onToggleDebug={onToggleDebug}
             />
 
             {/* Header Profil Premium */}

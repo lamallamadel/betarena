@@ -41,7 +41,7 @@ export default function App() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { user: authUser, profile, loading, isOnboarding } = useAuth();
-    const { canAccessDuringMaintenance, isMaintenanceMode, getMaintenanceMessage, isDebugMode } = useFeatureFlags();
+    const { canAccessDuringMaintenance, isMaintenanceMode, getMaintenanceMessage } = useFeatureFlags();
     const { buyItem, equipItem } = useGamification(authUser?.uid, profile);
     const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
     const toastTimer = useRef<number | undefined>(undefined);
@@ -112,13 +112,13 @@ export default function App() {
         <>
             <Routes>
                 <Route element={<AppShell coins={user.coins} />}>
-                    <Route index element={<HomeView showToast={showToast} />} />
-                    <Route path="/match/:id" element={<MatchPage {...common} showToast={showToast} />} />
+                    <Route index element={<HomeView userId={user.uid} />} />
+                    <Route path="/match/:id" element={<MatchPage user={user} showToast={showToast} />} />
                     <Route path={PATHS.standings} element={<LegacyPage title={t('nav.standings')}><LeaderboardView {...common} /></LegacyPage>} />
                     <Route path={PATHS.fantasy} element={<LegacyPage title={t('nav.fantasy')}><FantasyView {...common} /></LegacyPage>} />
                     <Route path={PATHS.blitz} element={<LegacyPage title={t('nav.blitz')}><BlitzView {...common} /></LegacyPage>} />
                     <Route path={PATHS.leagues} element={<LegacyPage title={t('nav.leagues')}><SocialView /></LegacyPage>} />
-                    <Route path={PATHS.profile} element={<LegacyPage title={t('nav.profile')}><ProfileView {...common} isDebugMode={isDebugMode()} /></LegacyPage>} />
+                    <Route path={PATHS.profile} element={<LegacyPage title={t('nav.profile')}><ProfileView {...common} /></LegacyPage>} />
                     <Route path={PATHS.shop} element={<LegacyPage title={t('nav.shop')}><ShopView {...common} onBuyItem={handleBuyItem} onEquipItem={equipItem} /></LegacyPage>} />
                     <Route path={PATHS.market} element={<LegacyPage title={t('nav.market')}><MarketplaceView {...common} /></LegacyPage>} />
                     <Route path={PATHS.inventory} element={<LegacyPage title={t('nav.inventory')}><InventoryView {...common} /></LegacyPage>} />

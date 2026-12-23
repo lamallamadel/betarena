@@ -1,42 +1,26 @@
 import React from 'react';
-import { MOCK_PREDICTION_STATS } from '../../../data/mockData';
+import { useTranslation } from 'react-i18next';
+import { CHOICES, votePercents } from '../status';
+import type { Match } from '../types';
 
-interface PredictionTrendsProps {
-    matchId: string | number;
-}
+const BAR = { '1': 'bg-accent', N: 'bg-muted', '2': 'bg-live' } as const;
 
-export const PredictionTrends: React.FC<PredictionTrendsProps> = ({ matchId }) => {
-    const stats = MOCK_PREDICTION_STATS[matchId] || { total: 0, home: 33, draw: 34, away: 33 };
+/** Votes 1N2 de la communauté (RG-A04 : % public, jamais les choix des amis). */
+export const PredictionTrends: React.FC<{ match: Pick<Match, 'home' | 'away' | 'votes'> }> = ({ match }) => {
+    const { t } = useTranslation();
+    const percents = votePercents(match.votes);
+    if (!percents) return <p className="px-4 py-4 text-muted">{t('match.noVotes')}</p>;
 
+    const labels = { '1': match.home, N: t('match.draw'), '2': match.away };
     return (
-        <div className="mb-6 bg-slate-900 border border-slate-800 p-4 rounded-2xl animate-slide-up">
-            <div className="flex justify-between items-center mb-3">
-                <h4 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-                    📊 Tendance Globale
-                </h4>
-                <span className="text-[9px] font-bold text-slate-600">
-                    {stats.total.toLocaleString()} paris
-                </span>
-            </div>
-            <div className="flex h-3 rounded-full overflow-hidden border border-slate-800 mb-3">
-                <div
-                    className="bg-emerald-500 transition-all duration-500"
-                    style={{ width: `${stats.home}%` }}
-                />
-                <div
-                    className="bg-slate-700 transition-all duration-500"
-                    style={{ width: `${stats.draw}%` }}
-                />
-                <div
-                    className="bg-red-500 transition-all duration-500"
-                    style={{ width: `${stats.away}%` }}
-                />
-            </div>
-            <div className="flex justify-between text-[9px] font-black">
-                <span className="text-emerald-500">🏠 {stats.home}%</span>
-                <span className="text-slate-500">🤝 {stats.draw}%</span>
-                <span className="text-red-500">✈️ {stats.away}%</span>
-            </div>
-        </div>
+        <ul className="space-y-3 px-4 py-5">
+            {CHOICES.map((choice) => (
+                <li key={choice} className="grid grid-cols-[5.5rem_1fr_3.25rem] items-center gap-3">
+                    <bdi className="truncate font-semibold">{labels[choice]}</bdi>
+                    <span className="h-3.5 bg-surface-2"><span className={`block h-full ${BAR[choice]}`} style={{ width: `${percents[choice]}%` }} /></span>
+                    <bdi dir="ltr" className="text-end font-display text-xl font-bold rtl:text-start">{percents[choice]} %</bdi>
+                </li>
+            ))}
+        </ul>
     );
 };

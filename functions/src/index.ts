@@ -74,3 +74,6 @@ export {
 //   logger.info("Hello logs!", {structuredData: true});
 //   response.send("Hello from Firebase!");
 // });
+
+// Chat (signalements)
+export { reportMessage } from "./chat";

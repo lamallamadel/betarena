@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
-import { collection, query, where, limit, onSnapshot, addDoc, doc, setDoc, deleteDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
-import { db, APP_ID } from '../config/firebase';
+import { collection, query, where, orderBy, limit, onSnapshot, addDoc, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+import { db, APP_ID, functions } from '../config/firebase';
 import type { MessageType } from "../types/types.ts";
 
 
@@ -8,10 +9,9 @@ import type { MessageType } from "../types/types.ts";
 const BLACKLIST = ["merde", "arnaque", "connard", "salaud", "escroc"];
 // RG-D01 : Max 280 caractères par message
 const MAX_MESSAGE_LENGTH = 280;
-// RG-D02 : Seuil auto-hide après X signalements
-const AUTO_HIDE_REPORT_THRESHOLD = 3;
 
 export const useChat = (roomId: string, user: any, profile: any, isGuest: boolean) => {
+  const uid = user?.uid;
   const [messages, setMessages] = useState<any[]>([]);
   const [usersOnline, setUsersOnline] = useState(0);
   const chatEndRef = useRef<HTMLDivElement>(null);
@@ -54,17 +54,17 @@ export const useChat = (roomId: string, user: any, profile: any, isGuest: boolea
   }, [roomId]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!uid) return;
     // Canal Global vs Match Room (Module D.2)
-    const q = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'messages'), where('roomId', '==', roomId), limit(50));
+    const q = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'messages'), where('roomId', '==', roomId), orderBy('timestamp', 'desc'), limit(50));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       msgs.sort((a: any, b: any) => a.timestamp - b.timestamp);
       setMessages(msgs);
       setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
-    });
+    }, (error) => console.error('Error listening to messages:', error));
     return () => unsubscribe();
-  }, [roomId, user]);
+  }, [roomId, uid]);
 
   const sendMessage = async (content: string, type: MessageType = 'TEXT') => {
     if (!content.trim() || !user) return;
@@ -92,7 +92,7 @@ export const useChat = (roomId: string, user: any, profile: any, isGuest: boolea
 
     await addDoc(collection(db, 'artifacts', APP_ID, 'public', 'data', 'messages'), {
       roomId,
-      odId: user.uid,
+      userId: user.uid, // exigé par firestore.rules
       pseudo: profile?.pseudo || 'Anonyme',
       type, content,
       timestamp: Date.now(),
@@ -100,25 +100,10 @@ export const useChat = (roomId: string, user: any, profile: any, isGuest: boolea
     });
   };
 
-  // RG-D02 : Signalement avec auto-hide après X reports (atomic)
+  // RG-D02 : le serveur compte un signalement par joueur et masque le message au 3e
   const reportMessage = async (messageId: string) => {
     if (!user) return;
-    const msgRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'messages', messageId);
-
-    await runTransaction(db, async (t) => {
-      const msgDoc = await t.get(msgRef);
-      if (!msgDoc.exists()) return;
-
-      const data = msgDoc.data();
-      const newCount = (data.reportCount || 0) + 1;
-      const isHidden = newCount >= AUTO_HIDE_REPORT_THRESHOLD;
-
-      t.update(msgRef, {
-        reportCount: newCount,
-        isReported: true,
-        isHidden, // Auto-hide si seuil atteint
-      });
-    });
+    await httpsCallable(functions, 'reportMessage')({ messageId });
   };
 
   return { messages, sendMessage, reportMessage, chatEndRef, usersOnline, isGuest };

@@ -29,7 +29,7 @@ export const useBetting = (userId: string | undefined, matchId: string | undefin
   // RG-A02: Score Exact modifiable jusqu'au coup d'envoi MT2
   const isScoreLocked = (): boolean => {
     if (!matchStatus) return false;
-    return ['LIVE_2ND_HALF', 'FINISHED'].includes(matchStatus);
+    return ['LIVE_2ND_HALF', 'FINISHED', 'CANCELLED', 'POSTPONED'].includes(matchStatus);
   };
 
   // Message d'avertissement selon le statut

@@ -54,6 +54,31 @@ const localDateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
 const randomGoals = () => Math.floor(Math.random() * 4);
 const randomOdd = (min: number, max: number) => Math.round((min + Math.random() * (max - min)) * 100) / 100;
 
+const eventsRef = () => collection(db, 'artifacts', APP_ID, 'public', 'data', 'match_events');
+
+/** 4-3-3 : [poste, x %, y %], du gardien à l'attaque. */
+const FORMATION: [string, number, number][] = [
+    ['GK', 50, 91], ['DEF', 13, 70], ['DEF', 38, 72], ['DEF', 62, 72], ['DEF', 87, 70],
+    ['MID', 22, 46], ['MID', 50, 49], ['MID', 78, 46], ['FWD', 20, 19], ['FWD', 50, 15], ['FWD', 80, 19],
+];
+const HOME_NAMES = ['Kadiri', 'Saadi', 'Amrani', 'Filali', 'Jabri', 'Naciri', 'Sabri', 'Toumi', 'Haddad', 'Zaki', 'Alaoui'];
+const AWAY_NAMES = ['Bennis', 'Idrissi', 'Tazi', 'Chraibi', 'Lahlou', 'Fassi', 'Mansouri', 'Rami', 'Berrada', 'Ouali', 'Kabbaj'];
+
+// Comme la synchro API (mapLineup) : les positions de l'équipe extérieure sont inversées
+const lineup = (names: string[], isHome: boolean) => ({
+    formation: '4-3-3',
+    starters: names.map((name, i) => ({ name, num: i + 1, pos: FORMATION[i][0], x: FORMATION[i][1], y: isHome ? FORMATION[i][2] : 100 - FORMATION[i][2] })),
+    bench: ['Slimani', 'Cherkaoui', 'Benali', 'Daoudi'],
+});
+
+/** Événements du match de test en direct (score 2-1). */
+const LIVE_EVENTS = [
+    { type: 'GOAL', minute: 12, team: 'home', player_main: 'Zaki', player_assist: 'Naciri' },
+    { type: 'CARD_YELLOW', minute: 26, team: 'away', player_main: 'Tazi' },
+    { type: 'GOAL', minute: 38, team: 'away', player_main: 'Berrada' },
+    { type: 'GOAL', minute: 61, team: 'home', player_main: 'Haddad' },
+];
+
 const matchesRef = () => collection(db, 'artifacts', APP_ID, 'public', 'data', 'matches');
 
 /**
@@ -122,7 +147,15 @@ export async function seedMockMatches(admin: { uid: string; name: string }): Pro
                     score,
                     odds: { h: randomOdd(1.5, 3.2), n: randomOdd(2.8, 3.6), a: randomOdd(1.8, 4.5) },
                     updated_at: serverTimestamp(),
+                    ...(minute > 0 && offset === 0
+                        ? { lineups: { confirmed: true, home: lineup(HOME_NAMES, true), away: lineup(AWAY_NAMES, false) } }
+                        : {}),
                 });
+                if (status === 'LIVE_2ND_HALF') {
+                    LIVE_EVENTS.forEach((event, n) => batch.set(doc(eventsRef(), `${id}_${n}`), {
+                        ...event, match_id: id, is_mock: true, timestamp: kickoff.getTime() + event.minute * 60000,
+                    }));
+                }
                 count++;
             }
         }
@@ -152,9 +185,10 @@ export async function clearMockMatches(admin: { uid: string; name: string }): Pr
     if (pendingBets > 0) {
         throw new Error(`${pendingBets} pari(s) en attente sur des matchs de test : suppression bloquée pour ne pas perdre les mises.`);
     }
-    const snapshot = await getDocs(query(matchesRef(), where('is_mock', '==', true)));
+    const isMock = where('is_mock', '==', true);
+    const [snapshot, events] = await Promise.all([getDocs(query(matchesRef(), isMock)), getDocs(query(eventsRef(), isMock))]);
     const batch = writeBatch(db);
-    snapshot.forEach((d) => batch.delete(d.ref));
+    [...snapshot.docs, ...events.docs].forEach((d) => batch.delete(d.ref));
     await batch.commit();
     await logAdminAction(admin, 'CLEAR_MOCK_MATCHES', { count: snapshot.size });
     return snapshot.size;

@@ -89,7 +89,7 @@ export const SocialView: React.FC = () => {
                                             <span className="text-[10px] font-black text-emerald-500 uppercase">{msg.pseudo}</span>
                                             <span className="text-[8px] font-bold text-slate-600">{formatTime(msg.timestamp)}</span>
                                         </div>
-                                        {msg.isReported ? (
+                                        {msg.isHidden ? (
                                             <div className="flex items-center gap-2 text-yellow-500 bg-slate-900 border border-slate-800 p-3 rounded-2xl rounded-tl-none text-xs italic">
                                                 <AlertTriangle size={14} /> Message signalé
                                             </div>

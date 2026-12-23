@@ -1,57 +1,62 @@
 import React, { useState } from 'react';
-import { useParams } from 'react-router';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBetting } from '../features/betting';
-import { MatchCenterView, useMatchById } from '../features/match';
-import { LegacyPage } from '../components/layout/LegacyPage';
+import { MatchCenterView, useMatchById, useMatchEvents } from '../features/match';
+import { SimulatorPanel } from '../features/match/components/SimulatorPanel';
+import { CHOICES } from '../features/match/status';
 import { MessagePage } from '../components/layout/MessagePage';
-import { ShareStoryModal } from '../components/social/ShareStoryModal';
+import { ShareModal } from '../components/social/ShareModal';
+import { useAuth } from '../context/AuthContext';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { Match, PredictionType, RichUserProfile } from '../types/types';
+import { isMockEnvironment } from '../utils/seedMockMatches';
+import { PATHS } from './paths';
 
 interface MatchPageProps {
     user: RichUserProfile;
-    onNavigate: (view: string) => void;
     showToast: (message: string, type?: 'success' | 'error') => void;
 }
 
-type Odd = { label: string; val: number };
+const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user, showToast }) => {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const [searchParams] = useSearchParams();
+    const { isAdmin } = useAuth();
+    const { events, newGoal } = useMatchEvents(match.id);
+    const { placeBet, history } = useBetting(user.uid, match.id, match.status);
+    const [isSharing, setIsSharing] = useState(false);
+    useDocumentTitle(`${match.home} – ${match.away}`);
 
-const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user, onNavigate, showToast }) => {
-    const { placeBet, is1N2Locked, isScoreLocked, getExistingBet } = useBetting(user.uid, match.id, match.status);
-    const [placedBet, setPlacedBet] = useState<{ odd: Odd | null; amount: number } | null>(null);
+    const predictions = history.filter((p) => p.matchId === match.id);
 
-    const handlePlaceBet = async (type: PredictionType, selection: string, amount: number, odd?: Odd | null) => {
+    const handlePlaceBet = async (type: PredictionType, selection: string, amount: number) => {
         try {
             await placeBet(type, selection, amount);
-            setPlacedBet({ odd: odd ?? null, amount });
-            showToast('Pari validé avec succès !');
+            showToast(t('bet.success'));
         } catch (e) {
-            showToast('Erreur : ' + (e as Error).message, 'error');
+            showToast(t('bet.failed', { reason: (e as Error).message }), 'error');
         }
     };
 
     return (
-        <LegacyPage title={`${match.home} - ${match.away}`}>
+        <>
             <MatchCenterView
                 match={match}
+                events={events}
+                newGoal={newGoal}
                 user={user}
-                onNavigate={onNavigate}
+                predictions={predictions}
+                initialChoice={CHOICES.find((c) => c === searchParams.get('choix'))}
                 onPlaceBet={handlePlaceBet}
-                is1N2Locked={is1N2Locked()}
-                isScoreLocked={isScoreLocked()}
-                existingBet1N2={getExistingBet('1N2')}
-                existingBetScore={getExistingBet('EXACT_SCORE')}
+                // Lien direct : pas de page précédente dans l'app, on va à l'accueil
+                onBack={() => (location.key === 'default' ? navigate(PATHS.home) : navigate(-1))}
+                onShare={() => setIsSharing(true)}
             />
-            {placedBet && (
-                <ShareStoryModal
-                    user={user}
-                    selectedMatch={match}
-                    selectedOdd={placedBet.odd}
-                    betAmount={placedBet.amount}
-                    onClose={() => setPlacedBet(null)}
-                />
-            )}
-        </LegacyPage>
+            {isAdmin && isMockEnvironment() && <SimulatorPanel match={match} events={events} />}
+            {isSharing && <ShareModal match={match} user={user} predictions={predictions} onClose={() => setIsSharing(false)} />}
+        </>
     );
 };
 
