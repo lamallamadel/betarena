@@ -233,6 +233,38 @@ service cloud.firestore {
         allow delete: if isAdmin(appId) && standingId.matches('mock_.*');
       }
       
+      // Actualités : articles publiés lisibles par tous, brouillons et écriture réservés aux admins.
+      // « test » : exemples, demandés par l'app seulement en dev.
+      match /news/{slug} {
+        function isVisible() {
+          return isAuthenticated() && resource.data.status in ['published', 'test'];
+        }
+        function isTextUpTo(value, max) {
+          return value is string && value.size() <= max;
+        }
+        function isNewsText(text) {
+          return text.keys().hasOnly(['title', 'summary', 'body']) &&
+                 isTextUpTo(text.title, 120) && isTextUpTo(text.summary, 300) && isTextUpTo(text.body, 20000);
+        }
+        function isFilled(text) {
+          return text.title.size() > 0 && text.summary.size() > 0 && text.body.size() > 0;
+        }
+        function isArticle(article) {
+          return article.keys().hasOnly(['slug', 'status', 'category', 'fr', 'ar', 'image_url', 'image_credit', 'league_id', 'team_id', 'published_at', 'updated_at']) &&
+                 article.slug == slug &&
+                 article.category in ['botola', 'europe', 'fantazia', 'guides'] &&
+                 isNewsText(article.fr) && isNewsText(article.ar) && article.fr.title.size() > 0 &&
+                 isTextUpTo(article.image_url, 1000) && article.image_url.matches('^(|https://.+|/images/.+)$') &&
+                 isTextUpTo(article.image_credit, 120) &&
+                 (article.status == 'draft' ||
+                  (article.status in ['published', 'test'] && isFilled(article.fr) && article.published_at is timestamp));
+        }
+        allow get: if isVisible() || isAdmin(appId) || (isAuthenticated() && resource == null);
+        allow list: if isVisible() || isAdmin(appId);
+        allow create, update: if isAdmin(appId) && slug.matches('^[a-z0-9-]+$') && isArticle(request.resource.data);
+        allow delete: if isAdmin(appId);
+      }
+
       // Admin logs - read for admins only, create for admins only
       match /admin_logs/{logId} {
         allow read: if isAdmin(appId);

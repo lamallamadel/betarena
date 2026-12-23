@@ -11,10 +11,12 @@ import { useGamification } from './hooks/useGamification';
 import { AppShell } from './components/layout/AppShell';
 import { LegacyPage } from './components/layout/LegacyPage';
 import { MessagePage } from './components/layout/MessagePage';
+import { ArticlePage } from './routes/ArticlePage';
 import { CompetitionPage } from './routes/CompetitionPage';
 import { LeaguePage } from './routes/LeaguePage';
 import { LeaguesPage } from './routes/LeaguesPage';
 import { MatchPage } from './routes/MatchPage';
+import { NewsPage } from './routes/NewsPage';
 import { StandingsPage } from './routes/StandingsPage';
 import { TeamPage } from './routes/TeamPage';
 import { PATHS, viewToPath } from './routes/paths';
@@ -113,6 +115,8 @@ export default function App() {
                     <Route path="/match/:id" element={<MatchPage user={user} showToast={showToast} />} />
                     <Route path="/competition/:id" element={<CompetitionPage userId={user.uid} />} />
                     <Route path="/equipe/:id" element={<TeamPage />} />
+                    <Route path={PATHS.news} element={<NewsPage />} />
+                    <Route path="/actualites/:slug" element={<ArticlePage userId={user.uid} />} />
                     <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
                     <Route path={PATHS.fantasy} element={<LegacyPage title={t('nav.fantasy')}><FantasyView {...common} /></LegacyPage>} />
                     <Route path={PATHS.blitz} element={<LegacyPage title={t('nav.blitz')}><BlitzView {...common} /></LegacyPage>} />

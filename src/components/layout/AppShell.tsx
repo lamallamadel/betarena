@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Bell, CalendarDays, ListOrdered, Moon, Search, Shirt, Sun, User, Users } from 'lucide-react';
+import { Bell, CalendarDays, Moon, Newspaper, Search, Shirt, Sun, User, Users } from 'lucide-react';
 import { PATHS } from '../../routes/paths';
 import { setTheme, useTheme } from '../../hooks/useTheme';
 import { intlLocale, LANGUAGES, setLanguage } from '../../i18n';
@@ -10,15 +10,17 @@ import { NotificationsOverlay } from '../ui/NotificationsOverlay';
 
 const DESKTOP_NAV = [
     { to: PATHS.home, label: 'nav.matches' },
+    { to: PATHS.news, label: 'nav.news' },
     { to: PATHS.standings, label: 'nav.standings' },
     { to: PATHS.fantasy, label: 'nav.fantasy' },
     { to: PATHS.leagues, label: 'nav.leagues' },
     { to: PATHS.blitz, label: 'nav.blitz' },
 ] as const;
 
+/** Cinq entrées au plus : les classements s'ouvrent depuis l'accueil et les pages compétition. */
 const MOBILE_NAV = [
     { to: PATHS.home, label: 'nav.matches', icon: CalendarDays },
-    { to: PATHS.standings, label: 'nav.standings', icon: ListOrdered },
+    { to: PATHS.news, label: 'nav.newsShort', icon: Newspaper },
     { to: PATHS.fantasy, label: 'nav.fantasy', icon: Shirt },
     { to: PATHS.leagues, label: 'nav.leagues', icon: Users },
     { to: PATHS.profile, label: 'nav.profile', icon: User },
@@ -66,7 +68,7 @@ export const AppShell: React.FC<{ coins: number }> = ({ coins }) => {
                             <NavLink
                                 key={to}
                                 to={to}
-                                className={`flex items-center px-2.5 font-display text-lg font-bold lg:px-3.5 lg:text-xl ${isActivePath(to, pathname) ? 'text-ink shadow-[inset_0_-4px_0_var(--accent)]' : 'text-muted hover:text-ink'}`}
+                                className={`flex items-center px-2 font-display text-lg font-bold whitespace-nowrap lg:px-3 xl:px-3.5 xl:text-xl ${isActivePath(to, pathname) ? 'text-ink shadow-[inset_0_-4px_0_var(--accent)]' : 'text-muted hover:text-ink'}`}
                             >
                                 {t(label)}
                             </NavLink>

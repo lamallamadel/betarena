@@ -10,7 +10,9 @@
     "shop": "Boutique",
     "market": "Marché",
     "inventory": "Inventaire",
-    "skip": "Aller au contenu"
+    "skip": "Aller au contenu",
+    "news": "Actualités",
+    "newsShort": "Actus"
   },
   "header": {
     "search": "Rechercher",
@@ -366,5 +368,26 @@
       "matches": "Matchs",
       "chat": "Chat"
     }
+  },
+  "news": {
+    "categories": "Rubriques",
+    "category": {
+      "all": "Tout",
+      "botola": "Botola",
+      "europe": "Europe",
+      "fantazia": "Fantazia",
+      "guides": "Guides"
+    },
+    "emptyTitle": "Pas encore d’article",
+    "emptyText": "Les prochains articles apparaîtront ici.",
+    "all": "Toutes les actualités",
+    "more": "Afficher plus d’articles",
+    "minutes": "Lecture : {{value}} min",
+    "alsoRead": "À lire aussi",
+    "predict": "Fais ton pronostic",
+    "photo": "Photo :",
+    "draft": "Brouillon : seuls les admins voient cette page.",
+    "notFoundTitle": "Article introuvable",
+    "notFoundText": "Cet article n’existe pas ou n’est plus en ligne."
   }
 }

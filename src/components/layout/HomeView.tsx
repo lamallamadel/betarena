@@ -19,6 +19,7 @@ import { intlLocale } from '../../i18n';
 import { PATHS } from '../../routes/paths';
 import type { DataStaleness, Match, Prediction } from '../../types/types';
 import { StandingsTable } from '../standings';
+import { LatestNews } from '../../features/news/components/LatestNews';
 import { dayKey } from '../../utils/dates';
 import { FavoriteButton } from '../ui/FavoriteButton';
 import { SectionTitle } from '../ui/SectionTitle';
@@ -327,6 +328,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                 <aside className="md:border-s md:border-line">
                     <SectionTitle>{t('home.myPredictions')}</SectionTitle>
                     <MyPredictions matches={matches} byMatch={predictions} />
+                    <LatestNews />
                     <MainStandings />
                 </aside>
             </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
+import { useAuth } from '../context/AuthContext';
 import { db, APP_ID } from '../config/firebase';
 import type { Environment, FeatureFlagsConfig } from '../types/types';
 
@@ -52,7 +53,12 @@ export const useFeatureFlags = () => {
     const [loading, setLoading] = useState(true);
     const [environment] = useState<Environment>(getEnvironment());
 
+    // Lecture réservée aux connectés : avant la connexion elle serait refusée, sans nouvel essai
+    const { user } = useAuth();
+    const uid = user?.uid;
+
     useEffect(() => {
+        if (!uid) return;
         const flagsDocRef = doc(
             db,
             'artifacts',
@@ -82,7 +88,7 @@ export const useFeatureFlags = () => {
         );
 
         return () => unsubscribe();
-    }, [environment]);
+    }, [environment, uid]);
 
     const isFeatureEnabled = (feature: keyof FeatureFlagsConfig['experimental_features']): boolean => {
         return flags.experimental_features[feature] ?? false;

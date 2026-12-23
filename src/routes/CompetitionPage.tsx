@@ -13,6 +13,7 @@ import { FixtureDays } from '../features/competition/components/FixtureDays';
 import { splitFixtures } from '../features/competition/fixtures';
 import { useFixtures } from '../features/competition/hooks/useFixtures';
 import { useStandings } from '../features/competition/hooks/useStandings';
+import { LatestNews } from '../features/news/components/LatestNews';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const TABS = ['classement', 'calendrier', 'resultats'] as const;
@@ -63,6 +64,7 @@ const LoadedCompetition: React.FC<{ competition: Competition; userId: string }> 
                     <FixtureBlock title={t('competition.live')} matches={live} />
                     {tab !== 'calendrier' && !fixtures.loading && <FixtureBlock title={t('competition.upcoming')} matches={upcoming.slice(0, 5)} empty={t('competition.noUpcoming')} />}
                     {tab !== 'resultats' && !fixtures.loading && <FixtureBlock title={t('competition.results')} matches={results.slice(0, 5)} empty={t('competition.noResults')} />}
+                    <LatestNews leagueId={competition.id} />
                 </aside>
             </div>
         </div>

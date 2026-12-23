@@ -4,6 +4,8 @@ export const PATHS = {
     match: (id: string) => `/match/${encodeURIComponent(id)}`,
     competition: (id: number | string) => `/competition/${id}`,
     team: (id: number | string) => `/equipe/${id}`,
+    news: '/actualites',
+    article: (slug: string) => `/actualites/${slug}`,
     standings: '/classements',
     fantasy: '/fantazia',
     leagues: '/ligues',
