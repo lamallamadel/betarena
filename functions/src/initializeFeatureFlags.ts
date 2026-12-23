@@ -129,7 +129,7 @@ const PROD_FLAGS: FeatureFlagsConfig = {
   },
 };
 
-export const initializeFeatureFlags = onRequest(async (req, res) => {
+export const initializeFeatureFlags = onRequest({ region: "us-central1" }, async (req, res) => {
   try {
     const environments = [
       { name: 'dev', flags: DEV_FLAGS },

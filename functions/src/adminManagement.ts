@@ -71,7 +71,7 @@ async function logAdminAction(
  * 
  * Security: Only callable by existing admins
  */
-export const grantAdminAccess = functions.https.onCall(async (request) => {
+export const grantAdminAccess = functions.https.onCall({ region: "us-central1" }, async (request) => {
   const callerId = request.auth?.uid;
 
   if (!callerId) {
@@ -141,7 +141,7 @@ export const grantAdminAccess = functions.https.onCall(async (request) => {
  * 
  * Security: Only callable by existing admins
  */
-export const revokeAdminAccess = functions.https.onCall(async (request) => {
+export const revokeAdminAccess = functions.https.onCall({ region: "us-central1" }, async (request) => {
   const callerId = request.auth?.uid;
 
   if (!callerId) {
@@ -218,7 +218,7 @@ export const revokeAdminAccess = functions.https.onCall(async (request) => {
  * 
  * Security: Only callable by existing admins
  */
-export const listAdmins = functions.https.onCall(async (request) => {
+export const listAdmins = functions.https.onCall({ region: "us-central1" }, async (request) => {
   const callerId = request.auth?.uid;
 
   if (!callerId) {
@@ -262,7 +262,7 @@ export const listAdmins = functions.https.onCall(async (request) => {
  * 
  * Security: Anyone can check any user's admin status (public information)
  */
-export const checkAdminStatus = functions.https.onCall(async (request) => {
+export const checkAdminStatus = functions.https.onCall({ region: "us-central1" }, async (request) => {
   const callerId = request.auth?.uid;
 
   if (!callerId) {
