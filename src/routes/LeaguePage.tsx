@@ -13,6 +13,7 @@ import { LeagueList } from '../features/leagues/components/LeagueList';
 import { LeagueTable } from '../features/leagues/components/LeagueTable';
 import { useMyLeagues } from '../features/leagues/hooks/useMyLeagues';
 import { leaveLeague } from '../features/leagues/leagueActions';
+import { gapText } from '../features/leagues/gap';
 import { rankMembers } from '../features/leagues/ranking';
 import type { League } from '../features/leagues/types';
 import { MatchRow, useMatchFeed } from '../features/match';
@@ -58,7 +59,6 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
 
     const members = rankMembers(league);
     const me = members.find((m) => m.uid === user.uid);
-    const gap = me ? members[0].points - me.points : 0;
     const isAlone = members.length === 1;
 
     const leave = async () => {
@@ -81,7 +81,8 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
                 title={league.name}
                 subtitle={[
                     t('league.players', { value: members.length }),
-                    me && !isAlone && t(gap > 0 ? 'league.behind' : 'league.leading', { rank: me.rank, gap }),
+                    me && !isAlone && t('league.rankIs', { rank: me.rank }),
+                    !isAlone && gapText(t, members, user.uid),
                 ].filter(Boolean).join(' · ')}
             />
             <div className="sticky top-[var(--bar-top)] z-20 bg-surface md:hidden">

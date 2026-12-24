@@ -85,6 +85,8 @@ Match statuses: `PRE_MATCH | SCHEDULED | LIVE_1ST_HALF | HALF_TIME | LIVE_2ND_HA
 ## Conventions
 - UI strings and most code comments are in **French**. Identifiers are in English.
 - Components use named exports (only `App.tsx` is a default export). File names mix PascalCase and camelCase (`bettingForm.tsx`, `matchHeader.tsx`), so match the existing file when importing.
+- Green (`accent`) is for actions and the player's own choice only; tabs, days and filters use a neutral `ink` underline. Winner picks show team names, never 1 / N / 2 (`ChoiceLinks`). On mobile the main button of a form stays visible above the bottom bar (see `BetPanel`).
+- Fantazia is in the navigation only while a gameweek is `OPEN` or `LIVE` (`useHasGameweek`); otherwise mobile shows the standings instead. Standings of past seasons are never shown (`isCurrentSeason`).
 - New UI: flush full-width sections separated by 1px lines, not floating rounded cards; semantic colours, no `slate-*`.
 - `any` is common in older code. Prefer the real types from `types.ts` in new code.
 

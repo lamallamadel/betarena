@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Bell, CalendarDays, Moon, Newspaper, Search, Shirt, Sun, User, Users } from 'lucide-react';
+import { Bell, CalendarDays, Moon, Newspaper, Search, Shirt, Sun, Trophy, User, Users } from 'lucide-react';
 import { PATHS } from '../../routes/paths';
 import { setTheme, useTheme } from '../../hooks/useTheme';
 import { intlLocale, LANGUAGES, setLanguage } from '../../i18n';
 import { SearchOverlay } from '../search/SearchOverlay';
+import { useHasGameweek } from '../../features/fantasy/hooks/useHasGameweek';
 import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
 import { ResultNotifications } from './ResultNotifications';
 
@@ -18,11 +19,12 @@ const DESKTOP_NAV = [
     { to: PATHS.blitz, label: 'nav.blitz' },
 ] as const;
 
-/** Cinq entrées au plus : les classements s'ouvrent depuis l'accueil et les pages compétition. */
+/** Cinq entrées au plus : les classements prennent la place de Fantazia quand aucune journée n'est ouverte. */
 const MOBILE_NAV = [
     { to: PATHS.home, label: 'nav.matches', icon: CalendarDays },
     { to: PATHS.news, label: 'nav.newsShort', icon: Newspaper },
     { to: PATHS.fantasy, label: 'nav.fantasy', icon: Shirt },
+    { to: PATHS.standings, label: 'nav.standings', icon: Trophy },
     { to: PATHS.leagues, label: 'nav.leagues', icon: Users },
     { to: PATHS.profile, label: 'nav.profile', icon: User },
 ] as const;
@@ -63,6 +65,9 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
         .slice(0, MAX_NOTIFICATIONS);
     const hasNew = results.length > 0 && results[0].resolvedAt! > seenAt;
     useScrollToTop(pathname);
+    const hasGameweek = useHasGameweek();
+    const desktopNav = DESKTOP_NAV.filter(({ to }) => to !== PATHS.fantasy || hasGameweek);
+    const mobileNav = MOBILE_NAV.filter(({ to }) => to !== (hasGameweek ? PATHS.standings : PATHS.fantasy));
 
     const toggleNotifications = () => {
         setShowNotifications(!showNotifications);
@@ -84,11 +89,11 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
                 <div className="flex h-[calc(var(--bar-top)-1px)] items-center ps-4 pe-1 md:px-3 lg:px-6">
                     <Link to={PATHS.home} className="me-auto font-display text-3xl font-extrabold md:me-3 lg:me-6 lg:text-4xl">BetArena</Link>
                     <nav aria-label={t('nav.main')} className="me-auto hidden h-full md:flex">
-                        {DESKTOP_NAV.map(({ to, label }) => (
+                        {desktopNav.map(({ to, label }) => (
                             <NavLink
                                 key={to}
                                 to={to}
-                                className={`flex items-center px-2 font-display text-lg font-bold whitespace-nowrap lg:px-3 xl:px-3.5 xl:text-xl ${isActivePath(to, pathname) ? 'text-ink shadow-[inset_0_-4px_0_var(--accent)]' : 'text-muted hover:text-ink'}`}
+                                className={`flex items-center px-2 font-display text-lg font-bold whitespace-nowrap lg:px-3 xl:px-3.5 xl:text-xl ${isActivePath(to, pathname) ? 'text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted hover:text-ink'}`}
                             >
                                 {t(label)}
                             </NavLink>
@@ -129,11 +134,11 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
             </footer>
 
             <nav aria-label={t('nav.main')} className="sticky bottom-0 z-40 flex h-[var(--bar-bottom)] border-t border-line bg-app pb-[env(safe-area-inset-bottom)] md:hidden">
-                {MOBILE_NAV.map(({ to, label, icon: Icon }) => (
+                {mobileNav.map(({ to, label, icon: Icon }) => (
                     <NavLink
                         key={to}
                         to={to}
-                        className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActivePath(to, pathname) || (to === PATHS.fantasy && pathname === PATHS.blitz) ? 'text-accent' : 'text-muted'}`}
+                        className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActivePath(to, pathname) || (to === PATHS.fantasy && pathname === PATHS.blitz) ? 'text-ink shadow-[inset_0_3px_0_var(--ink)]' : 'text-muted'}`}
                     >
                         <Icon size={22} />
                         {t(label)}

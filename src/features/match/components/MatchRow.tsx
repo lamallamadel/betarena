@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { TeamLogo } from '../../../components/ui/TeamLogo';
 import { PATHS } from '../../../routes/paths';
 import type { Prediction } from '../../../types/types';
-import { CHOICES, hasScore, is1N2Open, isExactScoreOpen, isInPlay, votePercents } from '../status';
+import { hasScore, is1N2Open, isExactScoreOpen, isInPlay } from '../status';
 import type { Match } from '../types';
+import { ChoiceLinks } from './ChoiceLinks';
 import { MatchStatusLabel } from './MatchStatusLabel';
 
 interface MatchRowProps {
@@ -15,14 +16,24 @@ interface MatchRowProps {
     predictions?: Prediction[];
 }
 
-/** Ligne d'un match. Avant le coup d'envoi, 1 / N / 2 ouvrent le match avec ce choix. */
+/** Ligne d'un match. Avant le coup d'envoi, les équipes sont les boutons de pronostic. */
 export const MatchRow: React.FC<MatchRowProps> = ({ match, hideScore, predictions = [] }) => {
     const { t } = useTranslation();
     const inPlay = isInPlay(match.status);
     const showScore = hasScore(match.status);
-    const percents = votePercents(match.votes);
     const myChoice = predictions.find((p) => p.type === '1N2')?.selection;
     const won = predictions.filter((p) => p.status === 'WON').reduce((sum, p) => sum + (p.gain ?? 0), 0);
+
+    if (is1N2Open(match)) {
+        return (
+            <div className="grid grid-cols-[2.75rem_1fr] items-center gap-x-2.5 py-2 ps-4 pe-2 sm:grid-cols-[5rem_1fr] sm:gap-x-3 sm:pe-4">
+                <Link to={PATHS.match(match.id)} className="flex min-h-14 items-center font-display text-xl font-bold hover:underline">
+                    <MatchStatusLabel match={match} /><span className="sr-only"> {match.home} – {match.away}</span>
+                </Link>
+                <ChoiceLinks match={match} selected={myChoice} showLogos />
+            </div>
+        );
+    }
 
     const team = (name: string, logo: string, goals: number) => (
         <span className="flex items-center gap-2.5">
@@ -44,27 +55,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({ match, hideScore, prediction
                 {team(match.home, match.homeLogo, match.score?.h ?? 0)}
                 {team(match.away, match.awayLogo, match.score?.a ?? 0)}
             </Link>
-            {is1N2Open(match) ? (
-                <div className="relative z-10 flex gap-0.5">
-                    {CHOICES.map((choice) => {
-                        const isMine = choice === myChoice;
-                        const label = choice === 'N' ? t('match.draw') : t('match.teamWins', { team: choice === '1' ? match.home : match.away });
-                        return (
-                            <Link
-                                key={choice}
-                                to={`${PATHS.match(match.id)}?choix=${choice}`}
-                                aria-label={[label, percents && t('match.votePercent', { value: percents[choice] }), isMine && t('match.myPick')].filter(Boolean).join(', ')}
-                                className={`flex h-12 w-11 flex-col items-center justify-center sm:w-16 ${isMine ? 'bg-accent text-on-accent' : 'bg-surface-2 hover:bg-line'}`}
-                            >
-                                <span className="font-display text-lg leading-tight font-bold">{choice}</span>
-                                <span className={`text-xs ${isMine ? '' : 'text-muted'}`}>{percents ? <bdi dir="ltr">{percents[choice]} %</bdi> : '–'}</span>
-                            </Link>
-                        );
-                    })}
-                </div>
-            ) : (
-                <span className="w-24 text-end xl:w-48 text-sm text-muted max-sm:hidden">{note}</span>
-            )}
+            <span className="w-24 text-end xl:w-48 text-sm text-muted max-sm:hidden">{note}</span>
         </div>
     );
 };

@@ -52,6 +52,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
     // Changer de pronostic rembourse l'ancienne mise (RG-A03)
     const available = coins + (existing?.status === 'PENDING' ? existing.amount : 0);
 
+    const nameOf = (c: Choice) => (c === 'N' ? t('match.draw') : c === '1' ? match.home : match.away);
     const multiplierOf = (c: Choice) => match.odds?.[CHOICE_KEY[c]] ?? DEFAULT_1N2_MULTIPLIER;
     const multiplier = type === 'EXACT_SCORE' ? EXACT_SCORE_MULTIPLIER : selection ? multiplierOf(selection as Choice) : null;
     const isUnchanged = !!existing && existing.selection === selection && existing.amount === stake;
@@ -71,7 +72,8 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
         : !isValidStake ? t('bet.invalidStake', { min: number(MIN_STAKE), max: number(MAX_STAKE) })
         : stake > available ? t('bet.notEnough')
         : isUnchanged ? t('bet.saved')
-        : t(existing ? 'bet.update' : 'bet.submit');
+        // Isolat Unicode : un nom latin reste lisible dans une phrase arabe
+        : t(existing ? 'bet.update' : 'bet.submit', { choice: type === '1N2' ? `\u2068${nameOf(selection as Choice)}\u2069` : `${score.h} - ${score.a}` });
 
     const stepper = (side: 'h' | 'a', team: string) => {
         const set = (value: number) => setGoals({ ...score, [side]: value });
@@ -118,7 +120,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                         aria-pressed={type === value}
                         disabled={!isOpen[value]}
                         onClick={() => { setType(value); setStakeInput(null); }}
-                        className={`flex min-h-12 items-center justify-center gap-2 font-display text-lg font-bold ${type === value ? 'bg-surface-2 shadow-[inset_0_-4px_0_var(--accent)]' : 'text-muted enabled:hover:text-ink'}`}
+                        className={`flex min-h-12 items-center justify-center gap-2 font-display text-lg font-bold ${type === value ? 'shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted enabled:hover:text-ink'}`}
                     >
                         {!isOpen[value] && <Lock size={16} aria-hidden="true" />}
                         {t(value === 'EXACT_SCORE' ? 'bet.exactScore' : isOpen['1N2'] ? 'bet.winner' : 'bet.winnerClosed')}
@@ -135,10 +137,9 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                                 type="button"
                                 aria-pressed={selection === c}
                                 onClick={() => setChoice(c)}
-                                className={`flex min-w-0 flex-col items-center gap-0.5 px-1 py-3 ${selection === c ? 'bg-accent text-on-accent' : 'bg-surface-2 hover:bg-line'}`}
+                                className={`flex min-h-18 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 ${selection === c ? 'bg-accent text-on-accent' : 'bg-surface-2 hover:bg-line'}`}
                             >
-                                <span className="font-display text-2xl leading-none font-extrabold">{c}</span>
-                                <bdi className="max-w-full truncate text-sm font-semibold">{c === 'N' ? t('match.draw') : c === '1' ? match.home : match.away}</bdi>
+                                <bdi className="line-clamp-2 max-w-full font-display text-xl leading-tight font-bold">{nameOf(c)}</bdi>
                                 <bdi dir="ltr" className="text-sm">× {number(multiplierOf(c), 2)}</bdi>
                             </button>
                         ))}
@@ -182,11 +183,14 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                         {multiplier !== null && isValidStake ? t('header.coins', { amount: number(Math.floor(stake * multiplier)) }) : '–'}
                     </span>
                 </p>
+            </div>
+            {/* Mobile : toujours visible au-dessus du menu tant que le formulaire est à l'écran */}
+            <div className="sticky bottom-[var(--bar-bottom)] z-10 border-t border-line bg-surface px-4 py-3 md:static md:border-t-0 md:pt-0 md:pb-4">
                 <button
                     type="button"
                     onClick={submit}
                     disabled={saving || !selection || !isValidStake || stake > available || isUnchanged}
-                    className="min-h-12 w-full rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
+                    className="min-h-12 w-full truncate rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
                 >
                     {submitLabel}
                 </button>
