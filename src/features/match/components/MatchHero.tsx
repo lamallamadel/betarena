@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { photoOfLeague } from '../../../components/ui/photos';
 import { TeamLogo } from '../../../components/ui/TeamLogo';
 import { intlLocale } from '../../../i18n';
 import { PATHS } from '../../../routes/paths';
@@ -31,6 +32,7 @@ export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hi
     const kickoff: Date | undefined = match.kickoff_at?.toDate?.();
 
     const competition = competitionById(match.league_id);
+    const photo = photoOfLeague(match.league_id);
 
     const team = (name: string, logo: string, id?: number) => (
         <div className="flex min-w-0 flex-col items-center gap-2 text-center md:gap-3">
@@ -42,8 +44,8 @@ export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hi
 
     return (
         <section data-theme="dark" className="relative isolate overflow-hidden border-b border-line bg-app text-ink">
-            <img src="/images/terrain-nuit.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover object-bottom" />
-            <div className="absolute inset-0 -z-10 bg-linear-to-b from-app/75 via-app/35 to-app/70" />
+            <img src={photo.src} alt="" className={`absolute inset-0 -z-20 size-full object-cover ${photo.position}`} />
+            <div className="absolute inset-0 -z-10 bg-linear-to-b from-app/80 via-app/60 to-app/80" />
 
             <div className={`mx-auto max-w-5xl px-4 ${compact ? 'py-4' : 'py-7'} md:py-10`}>
                 <Heading className="sr-only">{match.home} – {match.away}</Heading>

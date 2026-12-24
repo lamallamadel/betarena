@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MessagePage } from '../components/layout/MessagePage';
 import { PageHero } from '../components/layout/PageHero';
 import { ChatPanel } from '../components/social/ChatPanel';
+import { PHOTOS } from '../components/ui/photos';
 import { SectionTitle } from '../components/ui/SectionTitle';
 import { TabStrip } from '../components/ui/TabStrip';
 import { useMyPredictions } from '../features/betting/hooks/useMyPredictions';
@@ -78,6 +79,7 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
     return (
         <div className="flex flex-1 flex-col bg-surface">
             <PageHero
+                photo={PHOTOS.derby}
                 title={league.name}
                 subtitle={[
                     t('league.players', { value: members.length }),

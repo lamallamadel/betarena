@@ -10,6 +10,7 @@ import { useStandings } from '../../features/competition/hooks/useStandings';
 import { useTeamDirectory } from '../../features/competition/hooks/useTeamDirectory';
 import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
 import { useHasGameweek } from '../../features/fantasy/hooks/useHasGameweek';
+import { PageHero } from './PageHero';
 import { LeagueStrip } from '../../features/leagues/components/LeagueStrip';
 import { MatchHero, MatchRow, useMatchEvents, useMatchFeed } from '../../features/match';
 import { ChoiceLinks } from '../../features/match/components/ChoiceLinks';
@@ -25,6 +26,7 @@ import { StandingsTable } from '../standings';
 import { LatestNews } from '../../features/news/components/LatestNews';
 import { dayKey } from '../../utils/dates';
 import { FavoriteButton } from '../ui/FavoriteButton';
+import { PHOTOS } from '../ui/photos';
 import { SectionTitle } from '../ui/SectionTitle';
 
 /** Jours proposés autour du jour central de la bande. */
@@ -207,7 +209,9 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
 
     return (
         <div className="flex flex-1 flex-col bg-surface">
-            <h1 className="sr-only">{t('home.title')}</h1>
+            {!loading && matches.length === 0
+                ? <PageHero title={t('home.title')} subtitle={t('footer.tagline')} photo={PHOTOS.derby} />
+                : <h1 className="sr-only">{t('home.title')}</h1>}
             {featured && <FeaturedMatch key={featured.id} match={featured} hideScore={hideScores} myChoice={myChoice(featured)} />}
             {nextOpen && (
                 <section className="border-b border-line md:hidden">

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { PageHero } from '../components/layout/PageHero';
+import { PHOTOS } from '../components/ui/photos';
 import { TabStrip } from '../components/ui/TabStrip';
 import { ArticleRow, ArticleTile } from '../features/news/components/ArticleLinks';
 import { useNews } from '../features/news/hooks/useNews';
@@ -23,7 +25,7 @@ export const NewsPage: React.FC = () => {
 
     return (
         <div className="flex flex-1 flex-col bg-surface">
-            <h1 className="sr-only">{t('nav.news')}</h1>
+            {(loading || articles.length > 0) && <h1 className="sr-only">{t('nav.news')}</h1>}
             <TabStrip
                 label={t('news.categories')}
                 tabs={(['all', ...NEWS_CATEGORIES] as const).map((value) => ({ value, label: t(`news.category.${value}`) }))}
@@ -32,10 +34,7 @@ export const NewsPage: React.FC = () => {
             />
             {loading && <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
             {!loading && articles.length === 0 && (
-                <div className="px-4 py-14 lg:px-6">
-                    <h2 className="text-3xl font-extrabold">{t('news.emptyTitle')}</h2>
-                    <p className="pt-1 text-muted">{t('news.emptyText')}</p>
-                </div>
+                <PageHero title={t('news.emptyTitle')} subtitle={t('news.emptyText')} photo={PHOTOS.duel} />
             )}
             {featured.length > 0 && (
                 <div className={`grid gap-0.5 border-b border-line bg-line ${featured.length === FEATURED ? 'grid-cols-2 md:grid-cols-[2.4fr_1fr] md:grid-rows-2' : ''}`}>

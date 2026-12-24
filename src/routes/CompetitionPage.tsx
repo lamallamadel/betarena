@@ -5,6 +5,7 @@ import { MessagePage } from '../components/layout/MessagePage';
 import { PageHero } from '../components/layout/PageHero';
 import { StandingsTable } from '../components/standings';
 import { FavoriteButton } from '../components/ui/FavoriteButton';
+import { photoOfLeague } from '../components/ui/photos';
 import { TabStrip } from '../components/ui/TabStrip';
 import { useMyPredictions } from '../features/betting/hooks/useMyPredictions';
 import { competitionById, type Competition } from '../features/competition/competitions';
@@ -31,6 +32,7 @@ const LoadedCompetition: React.FC<{ competition: Competition; userId: string }> 
     return (
         <div className="flex flex-1 flex-col bg-surface">
             <PageHero
+                photo={photoOfLeague(competition.id)}
                 title={competition.name}
                 subtitle={[
                     t(`competition.country.${competition.country}`),

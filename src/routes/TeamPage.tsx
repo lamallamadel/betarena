@@ -6,6 +6,7 @@ import { PageHero } from '../components/layout/PageHero';
 import { StandingsTable } from '../components/standings';
 import { FavoriteButton } from '../components/ui/FavoriteButton';
 import { SectionTitle } from '../components/ui/SectionTitle';
+import { photoOfLeague } from '../components/ui/photos';
 import { TeamLogo } from '../components/ui/TeamLogo';
 import { competitionById } from '../features/competition/competitions';
 import { FixtureBlock } from '../features/competition/components/FixtureBlock';
@@ -49,6 +50,7 @@ const LoadedTeam: React.FC<{ teamId: number }> = ({ teamId }) => {
     return (
         <div className="flex flex-1 flex-col bg-surface">
             <PageHero
+                photo={photoOfLeague(competition?.id)}
                 title={team.name}
                 logo={<TeamLogo src={team.logo} size="xl" />}
                 subtitle={competition && (

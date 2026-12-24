@@ -21,7 +21,9 @@
     "coins": "{{amount}} pièces"
   },
   "footer": {
-    "tagline": "Pronostics de foot entre amis, sans argent réel."
+    "tagline": "Pronostics de foot entre amis, sans argent réel.",
+    "photos": "Photos du derby :",
+    "cropped": "recadrées"
   },
   "theme": {
     "label": "Thème",

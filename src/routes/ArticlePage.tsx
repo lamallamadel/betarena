@@ -57,7 +57,8 @@ const LoadedArticle: React.FC<{ article: Article; userId: string }> = ({ article
             {article.status === 'draft' && <p role="status" className="border-b border-line px-4 py-3 font-semibold text-gold">{t('news.draft')}</p>}
             <ArticleHero
                 image={article.image_url}
-                category={t(`news.category.${article.category}`)}
+                category={article.category}
+                label={t(`news.category.${article.category}`)}
                 title={text.title}
                 lang={lang}
                 dir={dir}
