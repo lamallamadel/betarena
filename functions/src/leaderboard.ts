@@ -1,5 +1,6 @@
 import { onDocumentWritten } from "firebase-functions/firestore";
 import * as admin from "firebase-admin";
+import { syncRankingIdentity } from "./fantasyRanking";
 import { syncLeagueIdentity } from "./leagues";
 import { levelFor } from "./levels";
 
@@ -47,7 +48,10 @@ export const onProfileWritten = onDocumentWritten(
         });
 
         if (before && after && (before.pseudo !== after.pseudo || before.avatar !== after.avatar)) {
-            await syncLeagueIdentity(userId, after.pseudo || "", after.avatar || null);
+            await Promise.all([
+                syncLeagueIdentity(userId, after.pseudo || "", after.avatar || null),
+                syncRankingIdentity(userId, after.pseudo || "", after.avatar || null),
+            ]);
         }
     }
 );

@@ -1,140 +1,112 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Dialog } from '../../../components/ui/Dialog';
-import { SectionTitle } from '../../../components/ui/SectionTitle';
+import { Check } from 'lucide-react';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
-import type { Card } from '../../../types/types';
-import type { SlotHandlers } from '../drag';
-import { lineupErrorKey, saveLineup } from '../fantasyActions';
-import {
-    changeFormation, draftFromLineup, EMPTY_DRAFT, fits, FORMATIONS, isSameDraft, keepAvailable, missingPositions,
-    placeCard, positionOf, removeCard, STARTERS, starterCount, type Draft,
-} from '../team';
-import type { Formation, Gameweek, Lineup } from '../types';
+import { PATHS } from '../../../routes/paths';
+import { teamErrorKey } from '../fantasyActions';
+import type { FantasyTeamState } from '../hooks/useFantasyTeam';
+import { ACTION, STRIP_HEIGHT, WIDE } from '../layout';
+import { formatPrice } from '../prices';
+import { arrange, changeFormation, FORMATIONS, SQUAD_SIZE, STARTERS, swapPlayers } from '../team';
+import type { Formation, PitchHandlers } from '../types';
 import { Bench } from './Bench';
-import { CardPicker } from './CardPicker';
+import { BlitzLink } from './BlitzLink';
+import { BudgetBar, BudgetStrip } from './BudgetBar';
 import { FantasyPitch } from './FantasyPitch';
+import { Market } from './Market';
+import { PacksLink } from './PacksLink';
+import { PlayerDialog } from './PlayerDialog';
+import { TeamHeading } from './TeamHeading';
 import { TeamLayout } from './TeamLayout';
 
 interface TeamEditorProps {
-    gameweek: Gameweek;
-    /** Équipe enregistrée pour cette journée. */
-    saved: Lineup | undefined;
-    /** Équipe de la journée d'avant, proposée comme point de départ. */
-    previous: Lineup | undefined;
-    cards: Card[];
+    state: FantasyTeamState;
+    title: string;
+    /** Temps restant avant le verrouillage, ou annonce de la prochaine journée. */
+    subtitle: string;
     showToast: (message: string, type?: 'success' | 'error') => void;
 }
 
-/** Composition de l'équipe. À monter avec key={gameweek.id}. */
-export const TeamEditor: React.FC<TeamEditorProps> = ({ gameweek, saved, previous, cards, showToast }) => {
+/** Composition de l'équipe. Sur grand écran, le marché est à côté du terrain. */
+export const TeamEditor: React.FC<TeamEditorProps> = ({ state, title, subtitle, showToast }) => {
     const { t } = useTranslation();
-    const isWide = useMediaQuery('(width >= 80rem)');
-    const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
-    const [edited, setEdited] = useState<Draft>(() => {
-        const start = saved ?? previous;
-        return start ? draftFromLineup(start) : EMPTY_DRAFT;
-    });
-    const [selected, setSelected] = useState<number | null>(null);
-    const [dragged, setDragged] = useState<string | null>(null);
-    const [saving, setSaving] = useState(false);
-
-    // Une carte vendue entre-temps sort de l'équipe (RG-M04)
-    const draft = useMemo(() => keepAvailable(edited, byId), [edited, byId]);
-    const starters = starterCount(draft);
-    const isSaved = saved !== undefined && isSameDraft(draft, draftFromLineup(saved));
+    const isWide = useMediaQuery(WIDE);
+    const navigate = useNavigate();
+    const [params, setParams] = useSearchParams();
+    const [openId, setOpenId] = useState<string | null>(null);
+    const { players, draft, setDraft, rest, isSaved, saving, canSave, hasPendingTransfers } = state;
+    const { slots, holes } = arrange(draft, players);
 
     const playerAt = (slot: number) => {
-        const card = byId.get(draft.slots[slot]);
-        return card && { card_id: card.id, slot, player: card.player };
+        const player = players.get(slots.get(slot) ?? '');
+        return player && { slot, player };
     };
-    const place = (card: Card, slot: number) => { setEdited(placeCard(draft, card, slot, byId)); setSelected(null); };
-    const canDrop = (slot: number) => {
-        const card = dragged === null ? undefined : byId.get(dragged);
-        return card !== undefined && draft.slots[slot] !== card.id && fits(draft.formation, slot, card.player.position);
-    };
-    const handlers: SlotHandlers = {
-        selected,
-        onSelect: (slot) => setSelected(slot === selected ? null : slot),
-        canDrop,
-        onDragStart: setDragged,
-        onDragEnd: () => setDragged(null),
-        onDrop: (slot) => {
-            const card = dragged === null ? undefined : byId.get(dragged);
-            if (card && canDrop(slot)) place(card, slot);
-            setDragged(null);
+    const handlers: PitchHandlers = {
+        onOpen: setOpenId,
+        onAdd: (position) => {
+            if (!isWide) return void navigate(`${PATHS.fantasyMarket}?poste=${position}`);
+            const next = new URLSearchParams(params);
+            next.set('poste', position);
+            setParams(next, { replace: true, preventScrollReset: true });
         },
     };
-
     const save = async () => {
-        setSaving(true);
         try {
-            await saveLineup(gameweek.id, draft);
+            await state.save();
             showToast(t('fantasy.saved'));
         } catch (error) {
-            console.error('Save lineup error:', error);
-            showToast(t(lineupErrorKey(error)), 'error');
-        } finally {
-            setSaving(false);
+            console.error('Save team error:', error);
+            showToast(t(teamErrorKey(error)), 'error');
         }
     };
 
-    const picker = (
-        <CardPicker
-            draft={draft} cards={byId} slot={selected} onPlace={place}
-            onCaptain={(captainId) => { setEdited({ ...draft, captainId }); setSelected(null); }}
-            onRemove={(cardId) => { setEdited(removeCard(draft, cardId)); if (!isWide) setSelected(null); }}
-            onDragStart={setDragged} onDragEnd={() => setDragged(null)}
-        />
+    const missing = SQUAD_SIZE - draft.ids.length;
+    const missingStarters = [...holes.keys()].filter((slot) => slot <= STARTERS).length;
+    const message = missing > 0
+        ? t('fantasy.missing', { list: [
+            missingStarters > 0 && t('fantasy.missingStarters', { count: missingStarters }),
+            missing > missingStarters && t('fantasy.missingBench', { count: missing - missingStarters }),
+        ].filter(Boolean).join(t('fantasy.and')) })
+        : rest < 0 ? t('fantasy.overBudget', { value: formatPrice(-rest) })
+            : draft.captainId === null ? t('fantasy.chooseCaptain') : hasPendingTransfers ? t('fantasy.pendingTransfers') : '';
+
+    const action = isSaved
+        ? <p role="status" className="flex min-h-12 items-center justify-end gap-2 font-semibold"><Check size={20} aria-hidden="true" className="text-accent" />{t('fantasy.savedShort')}</p>
+        : hasPendingTransfers
+            ? <Link to={PATHS.fantasyTransfers} className={`${ACTION} grid place-items-center`}>{t('fantasy.seeTransfers')}</Link>
+        : missing > 0 && !isWide
+            ? <Link to={PATHS.fantasyMarket} className={`${ACTION} grid place-items-center`}>{t('fantasy.addPlayers', { count: missing })}</Link>
+            : <button type="button" onClick={save} disabled={!canSave} className={ACTION}>{t(saving ? 'fantasy.saving' : 'fantasy.save')}</button>;
+    const figures = { rest, count: draft.ids.length };
+    const heading = (
+        <TeamHeading title={title} subtitle={subtitle}>
+            <select
+                dir="ltr" aria-label={t('fantasy.formation')} value={draft.formation}
+                onChange={(e) => setDraft(changeFormation(draft, e.target.value as Formation, players))}
+                className="min-h-11 shrink-0 rounded-xs bg-surface-2 px-3 font-display text-xl font-bold"
+            >
+                {(Object.keys(FORMATIONS) as Formation[]).map((f) => <option key={f}>{f}</option>)}
+            </select>
+        </TeamHeading>
     );
-    const position = selected === null ? null : positionOf(draft.formation, selected);
-    const pickerTitle = selected === null ? t('fantasy.yourCards') : position ? t(`picker.${position}`) : `${t('fantasy.bench')} ${selected - STARTERS - 1}`;
-    const missing = missingPositions(draft).map(({ position: p, count }) => `${t(`fantasy.position.${p}`).toLowerCase()}${count > 1 ? ` × ${count}` : ''}`);
 
     return (
         <>
+            {isWide ? <BudgetStrip {...figures} start={heading} message={message}>{action}</BudgetStrip> : (
+                <>
+                    <div className="border-b border-line px-4 py-1.5">{heading}</div>
+                    {message && <p role="status" className="border-b border-line bg-surface-2 px-4 py-2.5 font-semibold">{message}</p>}
+                </>
+            )}
             <TeamLayout
-                top={
-                    <label className="flex min-h-18 items-center justify-between gap-4 border-b border-line px-4 font-semibold">
-                        {t('fantasy.formation')}
-                        <select
-                            dir="ltr" value={draft.formation}
-                            onChange={(e) => { setEdited(changeFormation(draft, e.target.value as Formation, byId)); setSelected(null); }}
-                            className="min-h-11 bg-surface-2 px-3 font-display text-xl font-bold"
-                        >
-                            {(Object.keys(FORMATIONS) as Formation[]).map((f) => <option key={f}>{f}</option>)}
-                        </select>
-                    </label>
-                }
+                stripHeight={STRIP_HEIGHT}
                 pitch={<FantasyPitch formation={draft.formation} playerAt={playerAt} captainId={draft.captainId} handlers={handlers} />}
-                side={
-                    <>
-                        <div className="border-b border-line p-4">
-                            <button
-                                type="button" onClick={save} disabled={saving || starters < STARTERS || isSaved}
-                                className="min-h-12 w-full rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
-                            >
-                                {t(saving ? 'fantasy.saving' : 'fantasy.save')}
-                            </button>
-                            <p role="status" className={`pt-3 font-semibold ${isSaved ? 'text-accent' : 'text-gold'}`}>
-                                {starters < STARTERS ? t('fantasy.missing', { value: starters, list: missing.join(', ') }) : t(isSaved ? 'fantasy.saved' : 'fantasy.unsaved')}
-                            </p>
-                            <p className="pt-2 text-sm text-muted">{t('fantasy.legend')}</p>
-                        </div>
-                        <Bench playerAt={playerAt} handlers={handlers} />
-                    </>
-                }
-                panel={isWide && (
-                    <>
-                        <SectionTitle>{pickerTitle}</SectionTitle>
-                        {selected === null
-                            ? cards.length > 0 && <p className="border-b border-line px-4 py-3 text-sm text-muted">{t('fantasy.dragHelp')}</p>
-                            : <button type="button" onClick={() => setSelected(null)} className="min-h-11 w-full border-b border-line px-4 text-start font-semibold text-accent hover:bg-surface-2">{t('fantasy.allCards')}</button>}
-                        {picker}
-                    </>
-                )}
+                side={<><Bench playerAt={playerAt} handlers={{ ...handlers, holeAt: (slot) => holes.get(slot), onSwap: (a, b) => setDraft(swapPlayers(draft, a, b, players)) }} />{!state.team && <PacksLink />}</>}
+                panel={isWide && <Market state={state} />}
             />
-            {!isWide && selected !== null && <Dialog title={pickerTitle} onClose={() => setSelected(null)}>{picker}</Dialog>}
+            {!isWide && <><BlitzLink /><BudgetBar {...figures}>{action}</BudgetBar></>}
+            {openId !== null && <PlayerDialog state={state} playerId={openId} onClose={() => setOpenId(null)} />}
         </>
     );
 };

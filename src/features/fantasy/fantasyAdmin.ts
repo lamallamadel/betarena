@@ -1,13 +1,15 @@
-import { collection, doc, getDocs, query, runTransaction, where, writeBatch, type DocumentReference } from 'firebase/firestore';
+import { collection, deleteField, doc, getDocs, query, runTransaction, where, writeBatch, type DocumentReference } from 'firebase/firestore';
 import { db, APP_ID } from '../../config/firebase';
 import type { CardScarcity, Pack, PlayerPosition, PlayerReference } from '../../types/types';
 import { logEntry, newLog, type Admin } from '../../utils/adminLog';
 import type { Match } from '../match';
 import { slugify } from '../news/newsAdmin';
+import { starterPacksRef } from './fantasyRefs';
 import { gameweekWindow } from './gameweekWindow';
 import { toPosition, type NewPlayer } from './playerImport';
+import { starterShare, suggestPrice } from './prices';
 import { isSameName, prefillStats, type PlayerStats, type SyncedEvent } from './statsPrefill';
-import type { Gameweek } from './types';
+import type { Gameweek, StarterPack } from './types';
 
 /** Joueurs, packs et journées Fantazia, gérés depuis le panneau admin. */
 
@@ -24,6 +26,15 @@ const DAY = 24 * 60 * 60 * 1000;
 const shared = (name: string) => collection(db, 'artifacts', APP_ID, 'public', 'data', name);
 export const playersRef = () => shared('player_references');
 export const gameweeksRef = () => shared('gameweeks');
+
+/**
+ * Le marché lit tous les joueurs dans un seul document, au lieu d'une lecture par joueur. Chaque changement
+ * s'y écrit avec player_references ; `write` le met dans le premier paquet, pour qu'un nouvel essai répare un échec.
+ */
+const catalogueWrite = (players: PlayerReference[], change: (player: PlayerReference) => object): [DocumentReference, object] =>
+    [doc(shared('fantasy'), 'players'), {
+        players: Object.fromEntries(players.map((p) => [p.id, { name: p.name, club: p.club, position: p.position, ...change(p) }])),
+    }];
 
 const chunks = <T,>(items: T[], size: number) => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 
@@ -60,10 +71,15 @@ export const addPlayers = async (admin: Admin, players: NewPlayer[], existing: P
     return added.length;
 };
 
-/** Titulaires des matchs récents d'une compétition. Le poste des remplaçants n'est pas enregistré. */
-export const playersFromLineups = async (leagueId: number): Promise<NewPlayer[]> => {
+/** Matchs récents d'une compétition dont la composition est enregistrée. */
+const matchesWithLineups = async (leagueId: number) => {
     const snapshot = await getDocs(query(shared('matches'), where('kickoff_at', '>=', new Date(Date.now() - LINEUP_DAYS * DAY)), where('kickoff_at', '<=', new Date())));
-    const matches = snapshot.docs.map((d) => d.data() as Match & { is_mock?: boolean }).filter((m) => m.league_id === leagueId && !m.is_mock && m.lineups?.confirmed);
+    return snapshot.docs.map((d) => d.data() as Match & { is_mock?: boolean }).filter((m) => m.league_id === leagueId && !m.is_mock && m.lineups?.confirmed);
+};
+
+/** Titulaires de ces matchs. Le poste des remplaçants n'est pas enregistré. */
+export const playersFromLineups = async (leagueId: number): Promise<NewPlayer[]> => {
+    const matches = await matchesWithLineups(leagueId);
     return matches.flatMap((m) => (['home', 'away'] as const).flatMap((side) => m.lineups![side].starters.flatMap(({ name, pos }) => {
         const position = toPosition(pos ?? '');
         return name && position ? [{ name, club: m[side], position }] : [];
@@ -71,14 +87,52 @@ export const playersFromLineups = async (leagueId: number): Promise<NewPlayer[]>
 };
 
 export const setRetired = (admin: Admin, player: PlayerReference, retired: boolean) =>
-    write(admin, retired ? 'RETIRE_FANTASY_PLAYER' : 'RESTORE_FANTASY_PLAYER', player.id, { name: player.name }, [[doc(playersRef(), player.id), { retired }]]);
+    write(admin, retired ? 'RETIRE_FANTASY_PLAYER' : 'RESTORE_FANTASY_PLAYER', player.id, { name: player.name }, [catalogueWrite([player], () => ({ retired })), [doc(playersRef(), player.id), { retired }]]);
+
+// ---------- Packs de départ ----------
+
+export const saveStarterPack = (admin: Admin, pack: StarterPack) =>
+    write(admin, 'SAVE_STARTER_PACK', pack.id, { name: pack.name, published: pack.published }, [[starterPacksRef(), { packs: { [pack.id]: pack } }]]);
+
+export const deleteStarterPack = (admin: Admin, pack: StarterPack) =>
+    write(admin, 'DELETE_STARTER_PACK', pack.id, { name: pack.name }, [[starterPacksRef(), { packs: { [pack.id]: deleteField() } }]]);
+
+// ---------- Prix ----------
+
+/** Propose un prix à chaque joueur qui n'en a pas et renvoie leur nombre. Un prix déjà fixé ne change jamais ici. */
+export const suggestMissingPrices = async (admin: Admin, players: PlayerReference[], leagueId: number) => {
+    const missing = players.filter((p) => p.price === undefined);
+    const matches = await matchesWithLineups(leagueId);
+    const priceOf = new Map(missing.map((player) => [player.id, suggestPrice(player, starterShare(player, matches))]));
+    const change = (player: PlayerReference) => ({ price: priceOf.get(player.id)! });
+    await write(admin, 'SUGGEST_FANTASY_PRICES', 'player_references', { count: missing.length },
+        [catalogueWrite(missing, change), ...missing.map((player): [DocumentReference, object] => [doc(playersRef(), player.id), change(player)])]);
+    return missing.length;
+};
+
+/**
+ * Enregistre des prix corrigés. Si une journée est ouverte, des équipes se composent avec les prix actuels :
+ * les nouveaux attendent alors son verrouillage (functions/src/fantasyPrices.ts).
+ */
+export const savePrices = async (admin: Admin, players: PlayerReference[], prices: ReadonlyMap<string, number>) => {
+    const open = (await getDocs(query(gameweeksRef(), where('status', '==', 'OPEN')))).docs.some((d) => !d.data().is_mock);
+    const changed = players.filter((p) => prices.has(p.id));
+    const change = (player: PlayerReference) => {
+        const price = prices.get(player.id)!;
+        const waits = open && player.price !== undefined && price !== player.price;
+        return waits ? { next_price: price } : { price, next_price: deleteField() };
+    };
+    await write(admin, 'SAVE_FANTASY_PRICES', 'player_references', { prices: Object.fromEntries(prices), delayed: open },
+        [catalogueWrite(changed, change), ...changed.map((player): [DocumentReference, object] => [doc(playersRef(), player.id), change(player)])]);
+    return open;
+};
 
 // ---------- Packs ----------
 
 /** De quoi aligner 11 titulaires en 4-4-2 et un banc complet. */
 const STARTER_TEAM: Record<PlayerPosition, number> = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
 export const PACK_KINDS = {
-    starter: { label: 'Pack de départ : 15 cartes, une équipe complète', name: 'Pack de départ', price: 200 },
+    starter: { label: 'Équipe de cartes : 15 cartes, une par poste', name: 'Équipe de cartes', price: 200 },
     random: { label: 'Pack surprise : 5 cartes au hasard', name: 'Pack surprise', price: 150 },
 } as const;
 export type PackKind = keyof typeof PACK_KINDS;
@@ -134,7 +188,9 @@ export const openGameweek = (admin: Admin, number: number, deadline: number) => 
 });
 export const moveDeadline = (admin: Admin, gameweek: Gameweek, deadline: number) => changeGameweek(admin, 'MOVE_GAMEWEEK_DEADLINE', gameweek, 'OPEN', { deadline_at: deadline });
 /** L'heure limite ne change pas : elle fixe aussi les matchs de la journée. */
-export const lockGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'LOCK_GAMEWEEK', gameweek, 'OPEN', { status: 'LIVE' });
+/** Trêve hivernale : 5 transferts gratuits pour tous, seulement pour cette journée. */
+export const setRefill = (admin: Admin, gameweek: Gameweek, refill: boolean) => changeGameweek(admin, 'SET_GAMEWEEK_REFILL', gameweek, 'OPEN', { refill });
+export const lockGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'LOCK_GAMEWEEK', gameweek, 'OPEN', { status: 'LIVE', locked_at: Date.now() });
 export const deleteGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'DELETE_GAMEWEEK', gameweek, 'OPEN', null);
 /** Le serveur calcule alors les points et verse les gains, une seule fois. */
 export const finishGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'FINISH_GAMEWEEK', gameweek, 'LIVE', { status: 'FINISHED' });

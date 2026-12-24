@@ -96,6 +96,7 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
                         <SectionTitle>{t('league.standings')}</SectionTitle>
                         <LeagueTable members={members} userId={user.uid} />
                         <p className="border-t border-line px-4 py-3 text-sm text-muted">{t('league.rule')}</p>
+                        <Link to={PATHS.fantasyLeagueRanking(league.id)} className="flex min-h-12 items-center border-t border-line px-4 font-semibold hover:bg-surface-2">{t('league.fantasyRanking')}</Link>
                     </section>
                     <NextMatches userId={user.uid} className={only('matches')} />
                 </div>

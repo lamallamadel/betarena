@@ -24,7 +24,7 @@ interface ProfilePageProps {
 }
 
 /** Écrans absents de la barre de navigation mobile. */
-const LINKS = [['nav.shop', PATHS.shop], ['nav.market', PATHS.market], ['fantasy.cards', PATHS.inventory], ['nav.standings', PATHS.standings]] as const;
+const LINKS = [['nav.shop', PATHS.shop], ['market.title', PATHS.market], ['fantasy.cards', PATHS.inventory], ['nav.standings', PATHS.standings]] as const;
 
 export const ProfilePage: React.FC<ProfilePageProps> = ({ user, lastBonusAt, showToast }) => {
     const { t, i18n } = useTranslation();

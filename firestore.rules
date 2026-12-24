@@ -74,7 +74,14 @@ service cloud.firestore {
         allow delete: if isOwner(userId) && isAdmin(appId) && resource.data.get('is_mock', false) == true;
       }
       
-      // Équipes Fantazia : écrites par saveLineup, figées et notées par le serveur
+      // Équipe Fantazia, gardée d'une journée à l'autre : écrite par saveFantasyTeam, qui contrôle budget, postes et clubs
+      match /fantasy_teams/{teamId} {
+        allow read: if isOwner(userId) || isAdmin(appId);
+        allow create, update: if false;
+        allow delete: if isOwner(userId) && isAdmin(appId) && resource.data.get('is_mock', false) == true;
+      }
+
+      // Copie de l'équipe pour chaque journée, figée et notée par le serveur
       match /lineups/{lineupId} {
         allow read: if isOwner(userId) || isAdmin(appId);
         allow create, update: if false;
@@ -157,6 +164,25 @@ service cloud.firestore {
         allow write: if false; // Only Cloud Functions
       }
       
+      // Marché Fantazia : joueurs et prix en un seul document, tenu à jour avec player_references
+      match /fantasy/{docId} {
+        allow read: if isAuthenticated();
+        allow write: if isAdmin(appId);
+      }
+
+      // Points des joueurs par journée, écrits au calcul
+      // Classement de la saison, écrit par le serveur au calcul de chaque journée
+      match /fantasy_rankings/{entryId} {
+        allow read: if isAuthenticated();
+        allow create, update: if false;
+        allow delete: if isAdmin(appId) && resource.data.season == 'mock';
+      }
+      match /fantasy_scores/{playerId} {
+        allow read: if isAuthenticated();
+        allow create, update: if false;
+        allow delete: if isAdmin(appId) && resource.data.get('is_mock', false) == true;
+      }
+
       // Gameweeks (fantasy) - read for all authenticated, write for admins only
       match /gameweeks/{gameweekId} {
         allow read: if isAuthenticated();

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { GameTabs } from '../components/layout/GameTabs';
 import { Dialog } from '../components/ui/Dialog';
@@ -16,6 +16,7 @@ import { useListings, usePacks } from '../features/market/useMarket';
 import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { Card, CardScarcity, MarketListing, Pack } from '../types/types';
+import { PATHS } from './paths';
 
 interface MarketPageProps {
     user: { uid: string; coins: number };
@@ -34,7 +35,7 @@ const hasEveryPosition = (pack: Pack) => POSITIONS.every((position) => pack.cont
 /** Packs vendus par la banque, puis cartes vendues par les joueurs. `?tri=prix` : les moins chères d'abord. */
 export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
     const { t } = useTranslation();
-    useDocumentTitle(t('nav.market'));
+    useDocumentTitle(t('market.title'));
     const coins = useCoins();
     const packs = usePacks();
     const listings = useListings();
@@ -51,8 +52,10 @@ export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
 
     return (
         <div className="flex flex-1 flex-col bg-surface">
-            <PageTitle title={t('nav.market')} intro={t('market.intro')} />
-            <GameTabs selected="market" />
+            <PageTitle title={t('market.title')} intro={t('market.intro')}>
+                <Link to={PATHS.inventory} className="inline-flex min-h-12 items-center rounded-xs bg-surface-2 px-5 font-display text-lg font-bold hover:bg-line">{t('market.seeMine')}</Link>
+            </PageTitle>
+            <GameTabs selected="cards" />
 
             <section>
                 <SectionTitle>{t('market.packs')}</SectionTitle>

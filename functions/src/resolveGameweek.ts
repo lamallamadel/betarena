@@ -5,6 +5,7 @@ import { onDocumentUpdated } from "firebase-functions/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { lockLineups, settleGameweek } from "./fantasy";
+import { applyNextPrices } from "./fantasyPrices";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -42,7 +43,7 @@ export const resolveGameweek = onRequest({ timeoutSeconds: TIMEOUT_SECONDS }, as
     }
 });
 
-/** LIVE : fige les équipes. FINISHED : calcule les points et les gains. */
+/** LIVE : fige les équipes et applique les nouveaux prix. FINISHED : calcule les points et les gains. */
 export const onGameweekLive = onDocumentUpdated(
     { document: `artifacts/${APP_ID}/public/data/gameweeks/{gameweekId}`, timeoutSeconds: TIMEOUT_SECONDS },
     async (event) => {
@@ -50,7 +51,10 @@ export const onGameweekLive = onDocumentUpdated(
         if (event.data?.before.data()?.status === status) return;
         const { gameweekId } = event.params;
         logger.info("Gameweek status changed", { gameweekId, status });
-        if (status === "LIVE") await lockLineups(gameweekId);
+        if (status === "LIVE") {
+            const isMock = Boolean(event.data?.after.data()?.is_mock);
+            await Promise.all([lockLineups(gameweekId), isMock ? null : applyNextPrices()]);
+        }
         if (status === "FINISHED") await settleGameweek(gameweekId);
     }
 );

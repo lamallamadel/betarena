@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { deleteGameweek, lockGameweek, moveDeadline, openGameweek } from '../../../features/fantasy/fantasyAdmin';
+import { deleteGameweek, lockGameweek, moveDeadline, openGameweek, setRefill } from '../../../features/fantasy/fantasyAdmin';
 import { useNow } from '../../../features/fantasy/hooks/useNow';
 import type { Gameweek } from '../../../features/fantasy/types';
 import type { Admin } from '../../../utils/adminLog';
@@ -28,6 +28,14 @@ const GameweekRow: React.FC<{ admin: Admin; gameweek: Gameweek; now: number; bus
                 <h3 className="text-xl font-bold">{title}</h3>
                 <p className={gameweek.status === 'FINISHED' ? 'text-muted' : 'font-semibold text-accent'}>{status}</p>
                 <p className="text-sm text-muted">Limite : {formatDate(gameweek.deadline_at)}</p>
+                {gameweek.status === 'OPEN' && !isLate
+                    ? (
+                        <label className="flex min-h-11 items-center gap-2.5">
+                            <input type="checkbox" disabled={busy} checked={Boolean(gameweek.refill)} onChange={(e) => { const refill = e.target.checked; run(async () => { await setRefill(admin, gameweek, refill); return `${title} : ${refill ? '5 transferts gratuits pour tous' : 'transferts gratuits habituels'}.`; }); }} className="size-5 accent-accent" />
+                            Trêve : 5 transferts gratuits pour tous
+                        </label>
+                    )
+                    : gameweek.refill && <p className="text-sm text-muted">Trêve : 5 transferts gratuits</p>}
             </div>
             {gameweek.status === 'OPEN' && !isLate && (
                 <>

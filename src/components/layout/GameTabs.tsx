@@ -4,28 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { PATHS } from '../../routes/paths';
 import { TabStrip } from '../ui/TabStrip';
 
-export type GameTab = 'team' | 'results' | 'cards' | 'market' | 'blitz';
+export type GameTab = 'blitz' | 'cards' | 'results';
 
-const TAB_PATHS: Record<GameTab, string> = {
-    team: PATHS.fantasy,
-    results: PATHS.fantasyResults,
-    cards: PATHS.inventory,
-    market: PATHS.market,
-    blitz: PATHS.blitz,
-};
+const TAB_PATHS: Record<GameTab, string> = { blitz: PATHS.blitz, cards: PATHS.inventory, results: PATHS.blitzResults };
 
-/** Onglets communs aux pages de jeu : Fantazia, cartes, marché et Blitz. */
+/** Rubriques de Blitz. Le marché des cartes s'ouvre depuis « Mes cartes ». */
 export const GameTabs: React.FC<{ selected: GameTab }> = ({ selected }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     return (
         <TabStrip
-            label={t('fantasy.sections')}
-            tabs={[
-                { value: 'team', label: t('fantasy.team') }, { value: 'results', label: t('fantasy.results') },
-                { value: 'cards', label: t('fantasy.cards') }, { value: 'market', label: t('nav.market') },
-                { value: 'blitz', label: t('nav.blitz') },
-            ]}
+            label={t('blitz.sections')}
+            tabs={[{ value: 'blitz', label: t('nav.blitz') }, { value: 'cards', label: t('fantasy.cards') }, { value: 'results', label: t('fantasy.results') }]}
             selected={selected}
             onSelect={(tab) => navigate(TAB_PATHS[tab])}
         />

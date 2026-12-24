@@ -34,11 +34,11 @@ const MAX_NOTIFICATIONS = 10;
 
 const ICON_BUTTON = 'grid size-11 shrink-0 place-items-center text-muted hover:text-ink';
 
-/** Une page match fait partie de « Direct » ; équipes et compétitions, de « Classements » ; les cartes et le marché, de « Fantazia ». */
+/** Une page match fait partie de « Direct » ; équipes et compétitions, de « Classements » ; les cartes et leur marché, de « Blitz ». */
 const isActivePath = (to: string, pathname: string) => {
     if (to === PATHS.home) return pathname === '/' || pathname.startsWith('/match/');
     if (to === PATHS.standings) return /^\/(classements|competition|equipe)/.test(pathname);
-    if (to === PATHS.fantasy) return /^\/(fantazia|marche|inventaire)/.test(pathname);
+    if (to === PATHS.blitz) return /^\/(blitz|marche|inventaire)/.test(pathname);
     if (to === PATHS.profile) return /^\/(profil|boutique)/.test(pathname);
     return pathname.startsWith(to);
 };
@@ -135,7 +135,7 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
                     <NavLink
                         key={to}
                         to={to}
-                        className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActivePath(to, pathname) || (to === PATHS.fantasy && pathname === PATHS.blitz) ? 'text-ink shadow-[inset_0_3px_0_var(--ink)]' : 'text-muted'}`}
+                        className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActivePath(to, pathname) || (to === PATHS.fantasy && isActivePath(PATHS.blitz, pathname)) ? 'text-ink shadow-[inset_0_3px_0_var(--ink)]' : 'text-muted'}`}
                     >
                         <Icon size={22} />
                         {t(label)}

@@ -4,7 +4,7 @@ BetArena est une application de pronostics de foot entre amis, sans argent réel
 
 Ce système décrit deux choses, à ne pas confondre :
 
-- **Dans l'app** : les composants et les valeurs du code actuel (`main`, 24 décembre 2026).
+- **Dans l'app** : les composants et les valeurs du code actuel (24 décembre 2026, avec le nouveau Fantazia).
 - **Proposé** : `Button`, puis `MatchPick` et `ScorePicker` pour la version entreprise. Ils ne sont pas dans l'app.
 
 ## Les règles

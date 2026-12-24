@@ -9,6 +9,11 @@
     "Button": ".design-sync/proposals/index.tsx",
     "MatchPick": ".design-sync/proposals/index.tsx",
     "ScorePicker": ".design-sync/proposals/index.tsx",
+    "BudgetBar": "src/features/fantasy/components/BudgetBar.tsx",
+    "PackRow": "src/features/fantasy/components/PackRow.tsx",
+    "PositionFilter": "src/features/fantasy/components/PositionFilter.tsx",
+    "MarketRow": "src/features/fantasy/components/MarketRow.tsx",
+    "TransferPair": "src/features/fantasy/components/TransferPair.tsx",
     "PlayerInitials": "src/components/ui/PlayerInitials.tsx",
     "MatchHero": "src/features/match/components/MatchHero.tsx",
     "MatchRow": "src/features/match/components/MatchRow.tsx",
@@ -37,6 +42,21 @@
   },
   "guidelinesGlob": [],
   "overrides": {
+    "BudgetBar": {
+      "cardMode": "column"
+    },
+    "PackRow": {
+      "cardMode": "column"
+    },
+    "PositionFilter": {
+      "cardMode": "column"
+    },
+    "MarketRow": {
+      "cardMode": "column"
+    },
+    "TransferPair": {
+      "cardMode": "column"
+    },
     "MatchHero": {
       "cardMode": "column"
     },
@@ -85,6 +105,11 @@
     "Button": ".design-sync/docs/Button.md",
     "MatchPick": ".design-sync/docs/MatchPick.md",
     "ScorePicker": ".design-sync/docs/ScorePicker.md",
+    "BudgetBar": ".design-sync/docs/BudgetBar.md",
+    "PackRow": ".design-sync/docs/PackRow.md",
+    "PositionFilter": ".design-sync/docs/PositionFilter.md",
+    "MarketRow": ".design-sync/docs/MarketRow.md",
+    "TransferPair": ".design-sync/docs/TransferPair.md",
     "PlayerInitials": ".design-sync/docs/PlayerInitials.md",
     "MatchHero": ".design-sync/docs/MatchHero.md",
     "MatchRow": ".design-sync/docs/MatchRow.md",

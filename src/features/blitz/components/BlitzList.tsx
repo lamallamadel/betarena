@@ -13,12 +13,11 @@ interface BlitzListProps {
     tournaments: BlitzTournament[];
     entries: BlitzEntry[];
     now: number;
+    phases: BlitzPhase[];
 }
 
-const PHASES: BlitzPhase[] = ['open', 'live', 'done'];
-
 /** Tournois groupés : ouverts (le plus proche d'abord), en cours, terminés. */
-export const BlitzList: React.FC<BlitzListProps> = ({ tournaments, entries, now }) => {
+export const BlitzList: React.FC<BlitzListProps> = ({ tournaments, entries, now, phases }) => {
     const { t, i18n } = useTranslation();
     const coins = useCoins();
     const date = new Intl.DateTimeFormat(intlLocale(i18n.language), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -31,7 +30,7 @@ export const BlitzList: React.FC<BlitzListProps> = ({ tournaments, entries, now 
         return t('blitz.state.ready');
     };
 
-    return PHASES.map((phase) => {
+    return phases.map((phase) => {
         const list = tournaments.filter((tournament) => phaseOf(tournament, now) === phase);
         if (phase === 'open') list.reverse();
         if (list.length === 0) return null;

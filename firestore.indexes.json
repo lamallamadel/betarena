@@ -361,6 +361,24 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "fantasy_rankings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "season",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "points",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "pseudo",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
@@ -451,6 +469,48 @@
           "queryScope": "COLLECTION_GROUP"
         }
       ]
+    },
+    {
+      "collectionGroup": "fantasy_teams",
+      "fieldPath": "is_mock",
+      "indexes": [
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "DESCENDING",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "arrayConfig": "CONTAINS",
+          "queryScope": "COLLECTION"
+        },
+        {
+          "order": "ASCENDING",
+          "queryScope": "COLLECTION_GROUP"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "fantasy",
+      "fieldPath": "players",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "fantasy_scores",
+      "fieldPath": "gameweeks",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "fantasy",
+      "fieldPath": "packs",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "fantasy_rankings",
+      "fieldPath": "gameweeks",
+      "indexes": []
     }
   ]
 }

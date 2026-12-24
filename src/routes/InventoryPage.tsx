@@ -60,7 +60,10 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ userId, showToast 
 
     return (
         <div className="flex flex-1 flex-col bg-surface">
-            <PageTitle title={t('fantasy.cards')} intro={t('market.cardsIntro')} />
+            <PageTitle title={t('fantasy.cards')} intro={t('market.cardsIntro')}>
+                {/* Sans carte, le message de la page porte déjà ce lien */}
+                {cards !== null && cards.length > 0 && <Link to={PATHS.market} className="inline-flex min-h-12 items-center rounded-xs bg-surface-2 px-5 font-display text-lg font-bold hover:bg-line">{t('market.title')}</Link>}
+            </PageTitle>
             <GameTabs selected="cards" />
             {cards === null && <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
             {cards?.length === 0 && (

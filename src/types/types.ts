@@ -101,6 +101,10 @@ export interface PlayerReference {
   position: PlayerPosition;
   photo?: string;
   base_value: number;
+  /** Prix Fantazia, de 4 à 12. Absent : pas encore fixé. */
+  price?: number;
+  /** Prix qui remplacera `price` au verrouillage de la journée ouverte. */
+  next_price?: number;
   /** Retiré des nouveaux packs. */
   retired?: boolean;
 }
