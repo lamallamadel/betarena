@@ -5,6 +5,8 @@ import { withRouter } from './withRouter';
 import { StandingsTable as StandingsTableBase } from '../src/components/standings/StandingsTable';
 import { LeagueList as LeagueListBase } from '../src/features/leagues/components/LeagueList';
 import { ChoiceLinks as ChoiceLinksBase } from '../src/features/match/components/ChoiceLinks';
+import { MarketRow as MarketRowBase } from '../src/features/fantasy/components/MarketRow';
+import { PackRow as PackRowBase } from '../src/features/fantasy/components/PackRow';
 import { MatchHero as MatchHeroBase } from '../src/features/match/components/MatchHero';
 import { MatchRow as MatchRowBase } from '../src/features/match/components/MatchRow';
 
@@ -14,6 +16,12 @@ export const ChoiceLinks: typeof ChoiceLinksBase = withRouter(ChoiceLinksBase);
 export const MatchHero: typeof MatchHeroBase = withRouter(MatchHeroBase);
 export const MatchRow: typeof MatchRowBase = withRouter(MatchRowBase);
 
+export const MarketRow: typeof MarketRowBase = withRouter(MarketRowBase);
+export const PackRow: typeof PackRowBase = withRouter(PackRowBase);
+
+export { BudgetBar } from '../src/features/fantasy/components/BudgetBar';
+export { PositionFilter } from '../src/features/fantasy/components/PositionFilter';
+export { TransferPair } from '../src/features/fantasy/components/TransferPair';
 export { PageHero } from '../src/components/layout/PageHero';
 export { BannerHero } from '../src/components/ui/BannerHero';
 export { PageTitle } from '../src/components/ui/PageTitle';

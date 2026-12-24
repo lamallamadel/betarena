@@ -35,7 +35,7 @@ export const FantasyTestPanel: React.FC<{ admin: { uid: string; name: string } }
     return (
         <div className="mb-4 flex flex-wrap items-center gap-3 border border-line bg-surface p-4">
             <p className="flex-1 text-sm text-muted">
-                Fantazia de test (développement) : {current ? `journée ${current.number} ${current.status === 'OPEN' ? 'ouverte' : 'en cours'}.` : 'aucune journée ouverte. Les cartes de test vont sur ton compte.'}
+                Fantazia de test (développement) : {current ? `journée ${current.number} ${current.status === 'OPEN' ? 'ouverte' : 'en cours'}.` : 'aucune journée ouverte.'}
                 {error && <span role="alert" className="block font-semibold text-live">{error}</span>}
             </p>
             {!current && <button type="button" disabled={busy} onClick={() => run(() => openMockGameweek(admin, gameweeks))} className={`${BUTTON} bg-accent text-on-accent`}>Ouvrir une journée Fantazia</button>}

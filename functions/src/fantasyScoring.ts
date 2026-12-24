@@ -11,6 +11,11 @@ export const FORMATIONS: Record<string, Record<Position, number>> = {
     "4-5-1": { GK: 1, DEF: 4, MID: 5, FWD: 1 },
 };
 
+/** L'effectif : 15 joueurs, un budget de 100 (sans rapport avec les pièces), 3 joueurs par club au plus. */
+export const SQUAD: Record<Position, number> = { GK: 2, DEF: 5, MID: 5, FWD: 3 };
+export const BUDGET = 100;
+export const MAX_PER_CLUB = 3;
+
 export const STARTERS = 11;
 /** 12 : gardien remplaçant. 13 à 15 : joueurs de champ, par ordre de priorité. */
 export const BENCH_KEEPER_SLOT = 12;
@@ -35,7 +40,6 @@ export interface PlayerStats {
 export type Points = Partial<Record<"presence" | "goals" | "assists" | "cleanSheet" | "conceded" | "yellow" | "red", number>>;
 
 export interface LineupPlayer {
-    card_id: string;
     slot: number;
     player: { id: string; name: string; club: string; position: Position };
 }
@@ -58,7 +62,7 @@ export const pointsFor = (position: Position, stats: PlayerStats): Points => {
     const isDefensive = position === "GK" || position === "DEF";
     const isLong = stats.minutes >= FULL_MATCH_MINUTES;
     const points: Required<Points> = {
-        presence: isLong ? 2 : 0,
+        presence: isLong ? 2 : stats.minutes > 0 ? 1 : 0,
         goals: stats.goals * GOAL[position],
         assists: stats.assists * 3,
         cleanSheet: isDefensive && isLong && stats.conceded === 0 ? 4 : 0,
@@ -69,8 +73,10 @@ export const pointsFor = (position: Position, stats: PlayerStats): Points => {
     return Object.fromEntries(Object.entries(points).filter(([, value]) => value));
 };
 
+export const sumPoints = (points: Points) => Object.values(points).reduce((total, value) => total + value, 0);
+
 /**
- * Note une équipe. Un titulaire à 0 minute (ou retiré faute de carte, RG-M04) laisse sa place
+ * Note une équipe. Un titulaire à 0 minute laisse sa place
  * au premier remplaçant du même poste qui a joué (RG-M03). Le capitaine compte double s'il a joué.
  */
 export const scoreLineup = (
@@ -86,19 +92,19 @@ export const scoreLineup = (
 
     starterPositions(formation).forEach((position, index) => {
         if (played(players.find((p) => p.slot === index + 1))) return;
-        const substitute = bench.find((p) => p.player.position === position && !entered.has(p.card_id) && played(p));
-        if (substitute) entered.set(substitute.card_id, index + 1);
+        const substitute = bench.find((p) => p.player.position === position && !entered.has(p.player.id) && played(p));
+        if (substitute) entered.set(substitute.player.id, index + 1);
     });
 
     const scored = players.map((p): ScoredPlayer => {
         const isStarter = p.slot <= STARTERS;
-        const state = isStarter ? (played(p) ? "played" : "out") : entered.has(p.card_id) ? "in" : "unused";
+        const state = isStarter ? (played(p) ? "played" : "out") : entered.has(p.player.id) ? "in" : "unused";
         const detail = state === "played" || state === "in" ? pointsFor(p.player.position, stats.get(p.player.id)!) : {};
-        const sum = Object.values(detail).reduce((total, value) => total + value, 0);
+        const sum = sumPoints(detail);
         return {
             ...p, state, detail,
-            points: p.card_id === captainId ? sum * 2 : sum,
-            entered_slot: entered.get(p.card_id) ?? null,
+            points: p.player.id === captainId ? sum * 2 : sum,
+            entered_slot: entered.get(p.player.id) ?? null,
         };
     });
     return { total: scored.reduce((sum, p) => sum + p.points, 0), players: scored };

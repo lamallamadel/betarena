@@ -13,6 +13,11 @@ import { ArticlePage } from './routes/ArticlePage';
 import { BlitzPage } from './routes/BlitzPage';
 import { CompetitionPage } from './routes/CompetitionPage';
 import { FantasyPage } from './routes/FantasyPage';
+import { FantasyMarketPage } from './routes/FantasyMarketPage';
+import { FantasyPackPage } from './routes/FantasyPackPage';
+import { FantasyTransfersPage } from './routes/FantasyTransfersPage';
+import { FantasyRankingPage } from './routes/FantasyRankingPage';
+import { FantasyPlayerPage } from './routes/FantasyPlayerPage';
 import { InventoryPage } from './routes/InventoryPage';
 import { LeaguePage } from './routes/LeaguePage';
 import { LeaguesPage } from './routes/LeaguesPage';
@@ -97,6 +102,11 @@ export default function App() {
                     <Route path="/actualites/:slug" element={<ArticlePage userId={user.uid} />} />
                     <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
                     <Route path={PATHS.fantasy} element={<FantasyPage userId={user.uid} showToast={showToast} />} />
+                    <Route path={PATHS.fantasyMarket} element={<FantasyMarketPage userId={user.uid} showToast={showToast} />} />
+                    <Route path={PATHS.fantasyTransfers} element={<FantasyTransfersPage userId={user.uid} showToast={showToast} />} />
+                    <Route path={PATHS.fantasyRanking} element={<FantasyRankingPage userId={user.uid} />} />
+                    <Route path="/fantazia/pack/:id" element={<FantasyPackPage userId={user.uid} />} />
+                    <Route path="/fantazia/joueur/:id" element={<FantasyPlayerPage userId={user.uid} />} />
                     <Route path={PATHS.blitz} element={<BlitzPage user={user} showToast={showToast} />} />
                     <Route path={PATHS.leagues} element={<LeaguesPage user={user} />} />
                     <Route path="/ligues/:id" element={<LeaguePage user={user} showToast={showToast} />} />

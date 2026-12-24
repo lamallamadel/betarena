@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { GameTabs } from '../components/layout/GameTabs';
+import { GameTabs, type GameTab } from '../components/layout/GameTabs';
 import { BannerHero } from '../components/ui/BannerHero';
 import { Notice } from '../components/ui/Notice';
 import { PurchaseDialog } from '../components/ui/PurchaseDialog';
@@ -11,6 +11,7 @@ import { BlitzDraft } from '../features/blitz/components/BlitzDraft';
 import { BlitzList } from '../features/blitz/components/BlitzList';
 import { BlitzPitch } from '../features/blitz/components/BlitzPitch';
 import { BlitzRanking } from '../features/blitz/components/BlitzRanking';
+import { BlitzResults } from '../features/blitz/components/BlitzResults';
 import { useBlitz } from '../features/blitz/useBlitz';
 import { countdown } from '../features/fantasy/countdown';
 import { useNow } from '../features/fantasy/hooks/useNow';
@@ -32,7 +33,7 @@ const Rules: React.FC = () => {
     );
 };
 
-/** Tournois Blitz ; `?tournoi=` ouvre l'un d'eux : inscription, équipe, puis résultat. */
+/** Tournois Blitz ouverts et en cours ; `?vue=resultats` : les terminés ; `?tournoi=` ouvre l'un d'eux. */
 export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     const { t } = useTranslation();
     useDocumentTitle(t('nav.blitz'));
@@ -43,15 +44,32 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     const [joining, setJoining] = useState(false);
     const id = searchParams.get('tournoi');
 
-    const page = (hero: React.ReactNode, content: React.ReactNode) => (
-        <div className="flex flex-1 flex-col bg-surface">{hero}<GameTabs selected="blitz" />{content}</div>
+    const showsResults = searchParams.get('vue') === 'resultats';
+
+    const page = (hero: React.ReactNode, content: React.ReactNode, tab: GameTab = showsResults ? 'results' : 'blitz') => (
+        <div className="flex flex-1 flex-col bg-surface">{hero}<GameTabs selected={tab} />{content}</div>
     );
     if (!tournaments || !entries) return page(<BannerHero title={t('nav.blitz')} />, <p className="px-4 py-10 text-muted lg:px-6">{t('common.loading')}</p>);
 
+    if (!id && showsResults) {
+        const done = tournaments.filter((item) => phaseOf(item, now) === 'done');
+        const mine = done.flatMap((tournament) => {
+            const entry = entries.find((e) => e.tournament_id === tournament.id && e.settled);
+            return entry ? [{ tournament, entry }] : [];
+        });
+        const others = done.filter((item) => !mine.some(({ tournament }) => tournament.id === item.id));
+        return page(
+            <BannerHero title={t('nav.blitz')} subtitle={t('blitz.intro')} />,
+            <>
+                {mine.length > 0 ? <BlitzResults results={mine} /> : <Notice title={t('fantasy.noResultsTitle')} text={t('blitz.noResultsText')} />}
+                <BlitzList tournaments={others} entries={entries} now={now} phases={['done']} />
+            </>
+        );
+    }
     if (!id) {
         return page(
             <BannerHero title={t('nav.blitz')} subtitle={t('blitz.intro')} />,
-            tournaments.length === 0
+            tournaments.every((item) => phaseOf(item, now) === 'done')
                 ? (
                     <Notice title={t('blitz.noneTitle')} text={t('blitz.noneText')}>
                         <h3 className="pt-8 text-2xl font-bold">{t('blitz.rulesTitle')}</h3>
@@ -59,7 +77,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
                         <Link to={PATHS.home} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.soonAction')}</Link>
                     </Notice>
                 )
-                : <BlitzList tournaments={tournaments} entries={entries} now={now} />
+                : <BlitzList tournaments={tournaments} entries={entries} now={now} phases={['open', 'live']} />
         );
     }
 
@@ -119,5 +137,5 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
             <section className="md:border-e md:border-line"><SectionTitle>{t('blitz.ranking')}</SectionTitle><BlitzRanking tournamentId={id} userId={user.uid} /></section>
             {team && <section><SectionTitle>{t('fantasy.team')}</SectionTitle>{team}</section>}
         </div>
-    ));
+    ), 'results');
 };
