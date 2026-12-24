@@ -101,6 +101,8 @@ export interface PlayerReference {
   position: PlayerPosition;
   photo?: string;
   base_value: number;
+  /** Retiré des nouveaux packs. */
+  retired?: boolean;
 }
 
 export interface Card {
@@ -133,7 +135,7 @@ export interface Pack {
   id: string;
   name: string;
   price: number;
-  contents: { scarcity: CardScarcity; count: number }[];
+  contents: { scarcity: CardScarcity; count: number; /** Poste garanti. */ position?: PlayerPosition }[];
   stock: number;
   instance_id: number;
 }

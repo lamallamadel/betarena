@@ -7,6 +7,7 @@ import { MatchOverrideModal } from './MatchOverrideModal';
 import { BlitzTestPanel } from './BlitzTestPanel';
 import { FantasyTestPanel } from './FantasyTestPanel';
 import { NewsPanel } from './NewsPanel';
+import { FantasyPanel } from './fantasy/FantasyPanel';
 import { useAdmin } from '../../hooks/useAdmin';
 import { useAuth } from '../../context/AuthContext';
 import { seedMockMatches, clearMockMatches, isMockEnvironment } from '../../utils/seedMockMatches';
@@ -76,12 +77,12 @@ export const AdminApp: React.FC = () => {
         }
     };
 
-    // Article en cours d'écriture : demander avant de changer d'écran
-    const hasUnsavedNews = useRef(false);
-    const handleNewsDirty = useCallback((dirty: boolean) => { hasUnsavedNews.current = dirty; }, []);
+    // Article ou statistiques non enregistrés : demander avant de changer d'écran
+    const hasUnsavedWork = useRef(false);
+    const handleDirtyChange = useCallback((dirty: boolean) => { hasUnsavedWork.current = dirty; }, []);
     const handleNavigate = (view: string) => {
         if (view === currentView) return;
-        if (hasUnsavedNews.current && !window.confirm('Quitter sans enregistrer tes modifications ?')) return;
+        if (hasUnsavedWork.current && !window.confirm('Quitter sans enregistrer tes modifications ?')) return;
         setCurrentView(view);
     };
 
@@ -144,7 +145,9 @@ export const AdminApp: React.FC = () => {
                     </>
                 );
             case 'news':
-                return <NewsPanel admin={adminUser!} onDirtyChange={handleNewsDirty} />;
+                return <NewsPanel admin={adminUser!} onDirtyChange={handleDirtyChange} />;
+            case 'fantasy':
+                return <FantasyPanel admin={adminUser!} onDirtyChange={handleDirtyChange} />;
             case 'users':
                 return <AdminUserManagement />;
             case 'marketing':

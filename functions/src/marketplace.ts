@@ -1,3 +1,4 @@
+import { drawPack, type PackPlayer } from "./packDraw";
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
@@ -18,6 +19,8 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 const APP_ID = "botola-v1";
+/** Même limite que MAX_PLAYERS dans src/features/fantasy/fantasyAdmin.ts. */
+const MAX_PACK_PLAYERS = 500;
 const MARKET_TAX_RATE = 0.10; // RG-L02
 
 /**
@@ -604,40 +607,27 @@ export const buyPack = onCall(async (request) => {
             t.update(packRef, { stock: FieldValue.increment(-1) });
             partialState.stockDecremented = true;
 
-            // 4. Generate Cards (RNG)
-            // Note: In a production environment, we should fetch random players from DB
-            // For now, we'll fetch a small sample of player references to pick from
-            const playerRefsSnap = await db.collection("artifacts").doc(APP_ID).collection("public").doc("data").collection("player_references").limit(100).get();
-            const playerRefs = playerRefsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+            // 4. Tirage des cartes
+            const playerRefsSnap = await db.collection("artifacts").doc(APP_ID).collection("public").doc("data")
+                .collection("player_references").limit(MAX_PACK_PLAYERS).get();
+            const players = playerRefsSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as PackPlayer);
 
-            if (playerRefs.length === 0) {
-                throw new HttpsError("failed-precondition", "No player references found to generate cards.");
-            }
-
-            const generatedCards = [];
-            for (const item of pack.contents) {
-                // item = { scarcity: 'RARE', count: 2 }
-                for (let i = 0; i < item.count; i++) {
-                    // Pick a random player reference (simple random for now)
-                    const randomPlayer: any = playerRefs[Math.floor(Math.random() * playerRefs.length)];
-
-                    const cardData = {
-                        player_reference_id: randomPlayer.id,
-                        player: randomPlayer,
-                        owner_id: userId,
-                        scarcity: item.scarcity,
-                        serial_number: Math.floor(Math.random() * 100) + 1, // Mock serial
-                        max_supply: 100,
-                        is_locked: false,
-                        instance_id: pack.instance_id || 1,
-                        created_at: Date.now()
-                    };
-
-                    const newCardRef = userCardsRef.doc();
-                    t.set(newCardRef, cardData);
-                    generatedCards.push({ id: newCardRef.id, ...cardData });
-                }
-            }
+            const generatedCards = drawPack(pack.contents, players).map(({ player, scarcity }) => {
+                const cardData = {
+                    player_reference_id: player.id,
+                    player,
+                    owner_id: userId,
+                    scarcity,
+                    serial_number: Math.floor(Math.random() * 100) + 1, // Mock serial
+                    max_supply: 100,
+                    is_locked: false,
+                    instance_id: pack.instance_id || 1,
+                    created_at: Date.now(),
+                };
+                const newCardRef = userCardsRef.doc();
+                t.set(newCardRef, cardData);
+                return { id: newCardRef.id, ...cardData };
+            });
             partialState.cardsGenerated = true;
 
             return { success: true, cards: generatedCards };
