@@ -51,7 +51,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, leagueId, label, u
 
     return (
         <div>
-            {!leagueId && <p className="px-4 pt-3 text-sm text-muted">{t('chat.online', { count: usersOnline })}</p>}
+            {!leagueId && usersOnline !== null && <p className="px-4 pt-3 text-sm text-muted">{t('chat.online', { count: usersOnline })}</p>}
             {messages.length === 0
                 ? <p className="px-4 py-4 text-muted">{t('chat.empty')}</p>
                 : (
