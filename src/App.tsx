@@ -13,6 +13,7 @@ import { LegacyPage } from './components/layout/LegacyPage';
 import { MessagePage } from './components/layout/MessagePage';
 import { ArticlePage } from './routes/ArticlePage';
 import { CompetitionPage } from './routes/CompetitionPage';
+import { FantasyPage } from './routes/FantasyPage';
 import { LeaguePage } from './routes/LeaguePage';
 import { LeaguesPage } from './routes/LeaguesPage';
 import { MatchPage } from './routes/MatchPage';
@@ -27,7 +28,6 @@ import { ProfileView } from './components/profile/ProfileView';
 import { ShopView } from './components/shop/ShopView';
 import { MarketplaceView } from './components/marketplace/MarketplaceView';
 import { InventoryView } from './components/marketplace/InventoryView';
-import { FantasyView } from './components/fantasy/FantasyView';
 import { BlitzView } from './components/blitz/BlitzView';
 import { Onboarding } from './components/auth/Onboarding';
 import { AdminApp } from './components/admin';
@@ -118,7 +118,7 @@ export default function App() {
                     <Route path={PATHS.news} element={<NewsPage />} />
                     <Route path="/actualites/:slug" element={<ArticlePage userId={user.uid} />} />
                     <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
-                    <Route path={PATHS.fantasy} element={<LegacyPage title={t('nav.fantasy')}><FantasyView {...common} /></LegacyPage>} />
+                    <Route path={PATHS.fantasy} element={<FantasyPage userId={user.uid} showToast={showToast} />} />
                     <Route path={PATHS.blitz} element={<LegacyPage title={t('nav.blitz')}><BlitzView {...common} /></LegacyPage>} />
                     <Route path={PATHS.leagues} element={<LeaguesPage user={user} />} />
                     <Route path="/ligues/:id" element={<LeaguePage user={user} showToast={showToast} />} />

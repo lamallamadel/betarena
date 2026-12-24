@@ -125,6 +125,12 @@ export const buyMarketListing = onCall(async (request) => {
             const cardRef = db.collection("artifacts").doc(APP_ID).collection("users").doc(sellerId).collection("cards").doc(cardId);
             const buyerCardRef = db.collection("artifacts").doc(APP_ID).collection("users").doc(buyerId).collection("cards").doc(cardId);
 
+            // Lue avant toute écriture : Firestore refuse une lecture après une écriture dans la même transaction
+            const cardSnap = await t.get(cardRef);
+            if (!cardSnap.exists) {
+                throw new HttpsError("failed-precondition", "The seller no longer owns this card.");
+            }
+
             // 4. Calculations (RG-L02)
             const netSeller = Math.floor(price * (1 - MARKET_TAX_RATE));
 
@@ -145,12 +151,9 @@ export const buyMarketListing = onCall(async (request) => {
             partialState.listingUpdated = true;
 
             // Transfer Card: Delete from seller, set to buyer
-            const cardSnap = await t.get(cardRef);
-            const cardData = cardSnap.exists ? cardSnap.data()! : listing.card;
-
             t.delete(cardRef);
             t.set(buyerCardRef, {
-                ...cardData,
+                ...cardSnap.data()!,
                 is_locked: false, // Unlock for the new owner
                 owner_id: buyerId,
                 updated_at: Date.now()
@@ -280,6 +283,9 @@ export const listCard = onCall(async (request) => {
             }
 
             const card = cardSnap.data()!;
+            if (card.is_mock) {
+                throw new HttpsError("failed-precondition", "Test cards cannot be sold.");
+            }
             if (card.is_locked) {
                 throw new HttpsError("failed-precondition", "Card is already locked (already on sale or in a lineup).");
             }

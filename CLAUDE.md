@@ -44,6 +44,7 @@ Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.en
 - `users/{uid}/data/profile` (coins, xp, `isAdmin`), `users/{uid}/data/favorites`, `users/{uid}/predictions/{matchId}_{type}`, `users/{uid}/blitz_entries/…`, `users/{uid}/cards/…`
 - `public/data/{matches,match_events,messages,presence,admin_logs,gameweeks}`: shared data
 - `public/data/news/{slug}`: articles written in the admin panel (French required, Arabic optional; plain text with `##` subheadings, never HTML). `status` is `draft`, `published` or `test` (samples, only requested on localhost). Code in `src/features/news/`.
+- `public/data/gameweeks/{id}` (admin) with real player stats in its `stats` subcollection, and `users/{uid}/lineups/{gameweekId}` (one doc, players included, written only by `functions/src/fantasy.ts`). Status `LIVE` locks lineups, `FINISHED` scores and pays them; without stats nothing is paid. Scoring is in `functions/src/fantasyScoring.ts`; `src/features/fantasy/team.ts` must keep the same formations and slots.
 - `private_leagues/{id}`: friends' leagues, one doc with the members map and their points (written only by `functions/src/leagues.ts` and match resolution), readable by members; its chat is the `messages` subcollection.
 - `config/feature_flags/environments/{dev|staging|prod}` and `config/feature_flags/logs`
 - `admin/…` (api_health, sync_queue, API quota stats), `analytics/…`

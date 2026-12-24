@@ -1,4 +1,5 @@
 import React from 'react';
+import { PitchField } from '../../../components/ui/PitchField';
 
 interface Player {
     name: string;
@@ -21,13 +22,7 @@ export const SoccerPitch: React.FC<SoccerPitchProps> = ({ starters, isHome }) =>
     const keeperY = Math.max(...placed.map((p) => p.y));
 
     return (
-        <div dir="ltr" className="relative aspect-[4/5] w-full overflow-hidden bg-[repeating-linear-gradient(180deg,#0d6644_0_12.5%,#0b5a3c_12.5%_25%)] text-white sm:aspect-[5/4]">
-            <div aria-hidden="true" className="absolute inset-[3%] border-2 border-white/45">
-                <div className="absolute inset-x-0 top-1/2 border-t-2 border-white/45" />
-                <div className="absolute top-1/2 left-1/2 aspect-square w-[28%] -translate-1/2 rounded-full border-2 border-white/45" />
-                <div className="absolute inset-x-[27%] -top-0.5 h-[15%] border-2 border-white/45" />
-                <div className="absolute inset-x-[27%] -bottom-0.5 h-[15%] border-2 border-white/45" />
-            </div>
+        <PitchField className="aspect-[4/5] sm:aspect-[5/4]">
             <ul>
                 {placed.map((p) => (
                     <li key={`${p.num}-${p.name}`} className="absolute flex w-20 -translate-1/2 flex-col items-center" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
@@ -41,6 +36,6 @@ export const SoccerPitch: React.FC<SoccerPitchProps> = ({ starters, isHome }) =>
                     </li>
                 ))}
             </ul>
-        </div>
+        </PitchField>
     );
 };

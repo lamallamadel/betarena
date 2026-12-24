@@ -307,13 +307,13 @@ export async function clearMockMatches(admin: { uid: string; name: string }): Pr
 }
 
 // RG-G01 : toute action admin est journalisée
-async function logAdminAction(admin: { uid: string; name: string }, action: string, diff: Record<string, unknown>) {
+export async function logAdminAction(admin: { uid: string; name: string }, action: string, diff: Record<string, unknown>, targetId = 'matches') {
     try {
         await addDoc(collection(db, 'artifacts', APP_ID, 'public', 'data', 'admin_logs'), {
             adminId: admin.uid,
             adminName: admin.name,
             action,
-            targetId: 'matches',
+            targetId,
             diff,
             timestamp: serverTimestamp(),
         });

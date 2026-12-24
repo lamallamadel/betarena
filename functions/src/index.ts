@@ -29,6 +29,7 @@ export { resolveMatch, onMatchFinished } from "./resolveMatch";
 
 // Export Fantasy Team (Module M) functions
 export { resolveGameweek, onGameweekLive } from "./resolveGameweek";
+export { saveLineup, scheduledGameweekLock } from "./fantasy";
 
 // Export Blitz (Module N) functions
 export { resolveBlitz } from "./resolveBlitz";

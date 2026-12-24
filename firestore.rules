@@ -40,12 +40,6 @@ service cloud.firestore {
       return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coins']);
     }
     
-    // Check if seller owns the card being listed
-    function sellerOwnsCard(appId, cardId) {
-      return exists(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/cards/$(cardId)) &&
-             get(/databases/$(database)/documents/artifacts/$(appId)/users/$(request.auth.uid)/cards/$(cardId)).data.owner_id == request.auth.uid;
-    }
-    
     // ============================================
     // USER DATA - PRIVATE PER USER
     // ============================================
@@ -73,26 +67,18 @@ service cloud.firestore {
       // User cards (marketplace) - users can read their own, others can read for verification
       match /cards/{cardId} {
         allow read: if isAuthenticated(); // Public read for marketplace verification
-        allow create: if false; // Only Cloud Functions can create cards (from pack opening)
-        allow update: if isOwner(userId) && 
-                         resource.data.owner_id == userId &&
-                         request.resource.data.owner_id == userId &&
-                         // Prevent modification of locked cards
-                         (!resource.data.is_locked || request.resource.data.is_locked == true);
-        allow delete: if false; // Cards cannot be deleted
+        // Packs, ventes et achats passent par les Cloud Functions. Seule exception : les cartes
+        // de test (is_mock) qu'un admin se crée en dev, refusées par le marché.
+        allow create: if isOwner(userId) && isAdmin(appId) && request.resource.data.is_mock == true;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isAdmin(appId) && resource.data.get('is_mock', false) == true;
       }
       
-      // User fantasy lineups - users can read/write their own
+      // Équipes Fantazia : écrites par saveLineup, figées et notées par le serveur
       match /lineups/{lineupId} {
         allow read: if isOwner(userId) || isAdmin(appId);
-        allow create: if isOwner(userId) && 
-                         request.resource.data.user_id == userId;
-        allow update: if isOwner(userId) && 
-                         resource.data.user_id == userId &&
-                         request.resource.data.user_id == userId &&
-                         // Prevent modification of locked lineups
-                         resource.data.status != 'LOCKED';
-        allow delete: if isOwner(userId) && resource.data.status == 'DRAFT';
+        allow create, update: if false;
+        allow delete: if isOwner(userId) && isAdmin(appId) && resource.data.get('is_mock', false) == true;
       }
       
       // User blitz entries - users can read their own, others can read for leaderboard
@@ -148,18 +134,8 @@ service cloud.firestore {
       // Market listings - read for all authenticated, create/update with ownership validation
       match /market_listings/{listingId} {
         allow read: if isAuthenticated();
-        allow create: if isAuthenticated() && 
-                         request.resource.data.seller_id == request.auth.uid &&
-                         sellerOwnsCard(appId, request.resource.data.card_id) &&
-                         request.resource.data.status == 'ACTIVE';
-        allow update: if isAuthenticated() && (
-                         // Seller can cancel
-                         (resource.data.seller_id == request.auth.uid && 
-                          resource.data.status == 'ACTIVE' &&
-                          request.resource.data.status == 'CANCELLED') ||
-                         // System can mark as sold
-                         false // Only Cloud Functions can mark as SOLD
-                      );
+        // listCard et cancelListing verrouillent et libèrent la carte en même temps que l'annonce
+        allow create, update: if false;
         allow delete: if false; // Listings are cancelled, not deleted
       }
       
@@ -185,6 +161,11 @@ service cloud.firestore {
       match /gameweeks/{gameweekId} {
         allow read: if isAuthenticated();
         allow write: if isAdmin(appId);
+
+        // Statistiques des joueurs réels, une par joueur, lues par le calcul des points
+        match /stats/{playerId} {
+          allow read, write: if isAdmin(appId);
+        }
       }
       
       // Blitz tournaments - read for all authenticated, write for admins only

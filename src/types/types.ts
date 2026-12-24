@@ -150,58 +150,6 @@ export interface PriceHistory {
 }
 
 // ============================================
-// MODULE M: Gestion d'Équipe (Ultimate Fantazia)
-// ============================================
-
-export type GameweekStatus = 'OPEN' | 'LIVE' | 'FINISHED' | 'RESOLVED';
-export type Formation = '4-4-2' | '4-3-3' | '3-5-2' | '5-3-2' | '3-4-3' | '4-5-1';
-export type LineupStatus = 'DRAFT' | 'SAVED' | 'LOCKED';
-
-export interface Gameweek {
-  id: string;
-  number: number;
-  deadline_at: number;
-  status: GameweekStatus;
-}
-
-export interface Lineup {
-  id: string;
-  user_id: string;
-  gameweek_id: string;
-  formation: Formation;
-  captain_id?: string;
-  score_total: number;
-  status: LineupStatus;
-}
-
-export interface LineupPlayer {
-  card_id: string;
-  card: Card;
-  position_slot: number;
-  is_subbed_in: boolean;
-  points?: number;
-}
-
-export const SCORING_RULES = {
-  presence_60min: 2,
-  goal: { GK: 6, DEF: 6, MID: 5, FWD: 4 } as Record<PlayerPosition, number>,
-  assist: 3,
-  clean_sheet: 4,
-  yellow_card: -1,
-  red_card: -3,
-  goals_conceded_per_2: -1,
-};
-
-export const VALID_FORMATIONS: Record<Formation, { GK: number; DEF: number; MID: number; FWD: number }> = {
-  '4-4-2': { GK: 1, DEF: 4, MID: 4, FWD: 2 },
-  '4-3-3': { GK: 1, DEF: 4, MID: 3, FWD: 3 },
-  '3-5-2': { GK: 1, DEF: 3, MID: 5, FWD: 2 },
-  '5-3-2': { GK: 1, DEF: 5, MID: 3, FWD: 2 },
-  '3-4-3': { GK: 1, DEF: 3, MID: 4, FWD: 3 },
-  '4-5-1': { GK: 1, DEF: 4, MID: 5, FWD: 1 },
-};
-
-// ============================================
 // MODULE N: Mode Imaginaire (Blitz 5)
 // ============================================
 
