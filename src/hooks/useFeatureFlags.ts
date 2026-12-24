@@ -107,7 +107,7 @@ export const useFeatureFlags = () => {
     };
 
     const getMaintenanceMessage = (): string => {
-        return flags.maintenance.message || 'Application en maintenance. Veuillez réessayer plus tard.';
+        return flags.maintenance.message;
     };
 
     const canAccessDuringMaintenance = (userId: string): boolean => {

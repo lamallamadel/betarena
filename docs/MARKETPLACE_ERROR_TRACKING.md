@@ -66,24 +66,7 @@ All marketplace functions have been enhanced with:
 
 #### 1. Error Tracking Utilities (`src/utils/errorTracking.ts`)
 
-Client-side error handling utilities:
-
-```typescript
-// Wrap operations with error tracking and retry logic
-await withErrorTracking(
-  MarketplaceOperation.BUY_PACK,
-  userId,
-  async () => {
-    const buyPackFn = httpsCallable(functions, 'buyPack');
-    await buyPackFn({ packId });
-  },
-  { packId }
-);
-
-// Format error messages for users (French)
-const userMessage = formatErrorMessage(error);
-// "Solde insuffisant pour effectuer cette action"
-```
+`getMarketplaceErrorStats` reads the server statistics for the admin dashboard. Messages shown to players are translated in `src/features/market/marketActions.ts`.
 
 #### 2. Admin Dashboard (`src/components/admin/MarketplaceErrorMonitor.tsx`)
 

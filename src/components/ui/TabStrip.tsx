@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 interface TabStripProps<T extends string> {
     label: string;
     tabs: { value: T; label: string }[];
@@ -6,8 +8,19 @@ interface TabStripProps<T extends string> {
 }
 
 /** Onglets pleine largeur séparés par des lignes ; défilent sur mobile. */
-export const TabStrip = <T extends string>({ label, tabs, selected, onSelect }: TabStripProps<T>) => (
-    <div role="group" aria-label={label} className="flex overflow-x-auto border-b border-line no-scrollbar">
+export const TabStrip = <T extends string>({ label, tabs, selected, onSelect }: TabStripProps<T>) => {
+    const ref = useRef<HTMLDivElement>(null);
+    // Sur mobile, l'onglet choisi peut être hors de l'écran
+    useEffect(() => {
+        const strip = ref.current;
+        const tab = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+        if (!strip || !tab) return;
+        const [outer, inner] = [strip.getBoundingClientRect(), tab.getBoundingClientRect()];
+        if (inner.right > outer.right) strip.scrollLeft += inner.right - outer.right;
+        else if (inner.left < outer.left) strip.scrollLeft += inner.left - outer.left;
+    }, [selected]);
+    return (
+    <div ref={ref} role="group" aria-label={label} className="flex overflow-x-auto border-b border-line no-scrollbar">
         {tabs.map((tab) => (
             <button
                 key={tab.value}
@@ -20,4 +33,5 @@ export const TabStrip = <T extends string>({ label, tabs, selected, onSelect }: 
             </button>
         ))}
     </div>
-);
+    );
+};

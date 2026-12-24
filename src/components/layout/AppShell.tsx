@@ -6,7 +6,8 @@ import { PATHS } from '../../routes/paths';
 import { setTheme, useTheme } from '../../hooks/useTheme';
 import { intlLocale, LANGUAGES, setLanguage } from '../../i18n';
 import { SearchOverlay } from '../search/SearchOverlay';
-import { NotificationsOverlay } from '../ui/NotificationsOverlay';
+import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
+import { ResultNotifications } from './ResultNotifications';
 
 const DESKTOP_NAV = [
     { to: PATHS.home, label: 'nav.matches' },
@@ -26,12 +27,18 @@ const MOBILE_NAV = [
     { to: PATHS.profile, label: 'nav.profile', icon: User },
 ] as const;
 
+/** Dernière ouverture des notifications, pour signaler les nouveaux résultats. */
+const SEEN_KEY = 'betarena_results_seen';
+const MAX_NOTIFICATIONS = 10;
+
 const ICON_BUTTON = 'grid size-11 shrink-0 place-items-center text-muted hover:text-ink';
 
-/** Une page match fait partie de « Direct » ; équipes et compétitions, de « Classements ». */
+/** Une page match fait partie de « Direct » ; équipes et compétitions, de « Classements » ; les cartes et le marché, de « Fantazia ». */
 const isActivePath = (to: string, pathname: string) => {
     if (to === PATHS.home) return pathname === '/' || pathname.startsWith('/match/');
     if (to === PATHS.standings) return /^\/(classements|competition|equipe)/.test(pathname);
+    if (to === PATHS.fantasy) return /^\/(fantazia|marche|inventaire)/.test(pathname);
+    if (to === PATHS.profile) return /^\/(profil|boutique)/.test(pathname);
     return pathname.startsWith(to);
 };
 
@@ -43,13 +50,26 @@ const useScrollToTop = (pathname: string) => {
     }, [pathname, navigationType]);
 };
 
-export const AppShell: React.FC<{ coins: number }> = ({ coins }) => {
+export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, coins }) => {
     const { t, i18n } = useTranslation();
     const theme = useTheme();
     const { pathname } = useLocation();
     const [showSearch, setShowSearch] = useState(false);
     const [showNotifications, setShowNotifications] = useState(false);
+    const [seenAt, setSeenAt] = useState(() => Number(localStorage.getItem(SEEN_KEY)) || 0);
+    const results = Object.values(useMyPredictions(userId)).flat()
+        .filter((p) => p.status !== 'PENDING' && p.resolvedAt)
+        .sort((a, b) => b.resolvedAt! - a.resolvedAt!)
+        .slice(0, MAX_NOTIFICATIONS);
+    const hasNew = results.length > 0 && results[0].resolvedAt! > seenAt;
     useScrollToTop(pathname);
+
+    const toggleNotifications = () => {
+        setShowNotifications(!showNotifications);
+        if (!hasNew) return;
+        setSeenAt(results[0].resolvedAt!);
+        localStorage.setItem(SEEN_KEY, String(results[0].resolvedAt));
+    };
 
     const otherLanguage = LANGUAGES.find((l) => l.code !== i18n.language) ?? LANGUAGES[0];
     const coinsLabel = t('header.coins', { amount: new Intl.NumberFormat(intlLocale(i18n.language)).format(coins) });
@@ -76,7 +96,10 @@ export const AppShell: React.FC<{ coins: number }> = ({ coins }) => {
                     </nav>
 
                     <button type="button" onClick={() => setShowSearch(true)} aria-label={t('header.search')} className={ICON_BUTTON}><Search size={21} /></button>
-                    <button type="button" onClick={() => setShowNotifications((v) => !v)} aria-expanded={showNotifications} aria-label={t('header.notifications')} className={ICON_BUTTON}><Bell size={21} /></button>
+                    <button type="button" onClick={toggleNotifications} aria-expanded={showNotifications} aria-label={t(hasNew ? 'notifications.new' : 'header.notifications')} className={`${ICON_BUTTON} relative`}>
+                        <Bell size={21} />
+                        {hasNew && <span className="absolute end-2.5 top-2.5 size-2.5 rounded-full bg-live" />}
+                    </button>
                     <button
                         type="button"
                         onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
@@ -94,7 +117,7 @@ export const AppShell: React.FC<{ coins: number }> = ({ coins }) => {
                 </div>
             </header>
 
-            {showNotifications && <NotificationsOverlay onClose={() => setShowNotifications(false)} />}
+            {showNotifications && <ResultNotifications results={results} onClose={() => setShowNotifications(false)} />}
 
             <main id="contenu" className="flex flex-1 flex-col">
                 <Outlet />
@@ -110,7 +133,7 @@ export const AppShell: React.FC<{ coins: number }> = ({ coins }) => {
                     <NavLink
                         key={to}
                         to={to}
-                        className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActivePath(to, pathname) ? 'text-accent' : 'text-muted'}`}
+                        className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActivePath(to, pathname) || (to === PATHS.fantasy && pathname === PATHS.blitz) ? 'text-accent' : 'text-muted'}`}
                     >
                         <Icon size={22} />
                         {t(label)}

@@ -7,45 +7,24 @@ interface ToastNotificationProps {
     type?: 'success' | 'warning' | 'error' | 'info';
 }
 
-export const ToastNotification: React.FC<ToastNotificationProps> = ({ 
-    message, 
-    show, 
-    type = 'success' 
-}) => {
-    if (!show) return null;
+const STYLES = {
+    success: { icon: CheckCircle, color: 'text-accent', border: 'border-accent' },
+    warning: { icon: AlertTriangle, color: 'text-gold', border: 'border-gold' },
+    error: { icon: XCircle, color: 'text-live', border: 'border-live' },
+    info: { icon: Info, color: 'text-ink', border: 'border-ink' },
+};
 
-    const getStyles = () => {
-        switch (type) {
-            case 'warning':
-                return 'bg-yellow-900/90 border-yellow-500 shadow-yellow-500/20';
-            case 'error':
-                return 'bg-red-900/90 border-red-500 shadow-red-500/20';
-            case 'info':
-                return 'bg-blue-900/90 border-blue-500 shadow-blue-500/20';
-            default:
-                return 'bg-slate-900 border-emerald-500 shadow-emerald-500/20';
-        }
-    };
-
-    const getIcon = () => {
-        switch (type) {
-            case 'warning':
-                return <AlertTriangle size={18} className="text-yellow-400" />;
-            case 'error':
-                return <XCircle size={18} className="text-red-400" />;
-            case 'info':
-                return <Info size={18} className="text-blue-400" />;
-            default:
-                return <CheckCircle size={18} className="text-emerald-400" />;
-        }
-    };
-
+/** Message bref sous la barre du haut, annoncé aux lecteurs d'écran. */
+export const ToastNotification: React.FC<ToastNotificationProps> = ({ message, show, type = 'success' }) => {
+    const { icon: Icon, color, border } = STYLES[type];
     return (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[200] animate-slide-up px-4 max-w-md w-full">
-            <div className={`${getStyles()} border-2 px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-md flex items-center gap-3`}>
-                {getIcon()}
-                <p className="text-sm font-black text-white flex-1">{message}</p>
-            </div>
+        <div role={type === 'error' ? 'alert' : 'status'} className="pointer-events-none fixed inset-x-0 top-20 z-[200] mx-auto w-full max-w-md px-4">
+            {show && (
+                <div data-theme="dark" className={`flex min-h-14 animate-slide-up items-center gap-3 border-s-4 bg-surface-2 px-4 py-3 text-ink shadow-xl ${border}`}>
+                    <Icon size={20} aria-hidden="true" className={`shrink-0 ${color}`} />
+                    <p className="flex-1 font-semibold">{message}</p>
+                </div>
+            )}
         </div>
     );
 };

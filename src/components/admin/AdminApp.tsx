@@ -4,6 +4,7 @@ import { AdminDashboard } from './AdminDashboard';
 import { AdminMatchList } from './AdminMatchList';
 import { AdminUserManagement } from './AdminUserManagement';
 import { MatchOverrideModal } from './MatchOverrideModal';
+import { BlitzTestPanel } from './BlitzTestPanel';
 import { FantasyTestPanel } from './FantasyTestPanel';
 import { NewsPanel } from './NewsPanel';
 import { useAdmin } from '../../hooks/useAdmin';
@@ -134,7 +135,7 @@ export const AdminApp: React.FC = () => {
                             </button>
                         </div>
                         )}
-                        {isMockEnvironment() && <FantasyTestPanel admin={adminUser!} />}
+                        {isMockEnvironment() && <><FantasyTestPanel admin={adminUser!} /><BlitzTestPanel admin={adminUser!} /></>}
                         <AdminMatchList
                             onOverrideClick={handleOverrideClick}
                             matches={matches}

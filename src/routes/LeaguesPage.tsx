@@ -2,6 +2,7 @@ import React from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChatPanel } from '../components/social/ChatPanel';
+import { PageTitle } from '../components/ui/PageTitle';
 import { SectionTitle } from '../components/ui/SectionTitle';
 import { LeagueForms } from '../features/leagues/components/LeagueForms';
 import { LeagueList } from '../features/leagues/components/LeagueList';
@@ -17,10 +18,7 @@ export const LeaguesPage: React.FC<{ user: { uid: string; username: string } }> 
 
     return (
         <div className="flex flex-1 flex-col bg-surface">
-            <div className="border-b border-line px-4 pt-8 pb-5 lg:px-6">
-                <h1 className="text-5xl leading-none font-extrabold">{t('league.title')}</h1>
-                <p className="max-w-2xl pt-2 text-muted">{t('league.intro')}</p>
-            </div>
+            <PageTitle title={t('league.title')} intro={t('league.intro')} />
             <div className="flex-1 md:grid md:grid-cols-[1fr_20rem] xl:grid-cols-[1fr_24rem]">
                 <section className="min-w-0">
                     <SectionTitle>{t('league.mine')}</SectionTitle>

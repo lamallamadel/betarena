@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
+import { levelFor } from "./levels";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -35,7 +36,7 @@ const DAILY_BONUS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const DAILY_BONUS_XP = 50;
 
 // Catalogue boutique : la source de vérité des prix est ici, pas dans le client.
-// Garder aligné sur MOCK_SHOP (src/data/mockData.ts), qui sert à l'affichage.
+// Garder aligné sur SHOP_ITEMS (src/features/shop/shop.ts), qui sert à l'affichage.
 const SHOP_CATALOG: Record<number, { price: number; minLevel: number; type: "AVATAR" | "FRAME"; asset: string }> = {
     1: { price: 500, minLevel: 1, type: "AVATAR", asset: "🦁" },
     2: { price: 1200, minLevel: 3, type: "AVATAR", asset: "🥷" },
@@ -251,7 +252,7 @@ export const buyShopItem = onCall(async (request) => {
         const profile = snap.data() || {};
         const inventory: unknown[] = Array.isArray(profile.inventory) ? profile.inventory : [];
         if (inventory.includes(itemId)) throw new HttpsError("already-exists", "Déjà possédé !");
-        if ((Number(profile.level) || 1) < item.minLevel) {
+        if (levelFor(profile.xp) < item.minLevel) {
             throw new HttpsError("failed-precondition", `Niveau ${item.minLevel} requis.`);
         }
         const coins = Number(profile.coins) || 0;

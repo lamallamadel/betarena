@@ -86,7 +86,7 @@ service cloud.firestore {
         allow read: if isAuthenticated(); // Public read for leaderboards
         allow create: if false; // Only Cloud Functions can create entries (entry payment)
         allow update: if false; // Only Cloud Functions can update (scoring)
-        allow delete: if false;
+        allow delete: if isOwner(userId) && isAdmin(appId) && resource.data.get('is_mock', false) == true;
       }
       
       // User favorites - users can read/write their own (chemin utilisé par useFavorites)
@@ -172,6 +172,17 @@ service cloud.firestore {
       match /blitz_tournaments/{tournamentId} {
         allow read: if isAuthenticated();
         allow write: if isAdmin(appId);
+
+        // Classement final publié par le serveur ; un admin peut supprimer celui d'un tournoi de test
+        match /leaderboard/{entryId} {
+          allow read: if isAuthenticated();
+          allow create, update: if false;
+          allow delete: if isAdmin(appId);
+        }
+        // Statistiques des joueurs, dont dépendent les gains
+        match /stats/{playerId} {
+          allow read, write: if isAdmin(appId);
+        }
       }
       
       // Chat messages - read for all authenticated, create with validation

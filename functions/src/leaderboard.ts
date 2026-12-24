@@ -1,6 +1,7 @@
 import { onDocumentWritten } from "firebase-functions/firestore";
 import * as admin from "firebase-admin";
 import { syncLeagueIdentity } from "./leagues";
+import { levelFor } from "./levels";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -10,7 +11,7 @@ const db = admin.firestore();
 const APP_ID = "botola-v1";
 
 /** Champs du profil visibles dans le classement public. */
-const PUBLIC_FIELDS = ["pseudo", "avatar", "level", "coins", "exact_score_count"] as const;
+const PUBLIC_FIELDS = ["pseudo", "avatar", "xp", "coins", "exact_score_count"] as const;
 
 /**
  * Copie publique du profil dans `leaderboard/{uid}`, à chaque changement utile.
@@ -38,7 +39,7 @@ export const onProfileWritten = onDocumentWritten(
                 userId,
                 pseudo: profile.pseudo || "",
                 avatar: profile.avatar || null,
-                level: profile.level || 1,
+                level: levelFor(profile.xp),
                 totalCoins: profile.coins || 0,
                 exactScoreCount: profile.exact_score_count || 0,
                 updatedAt: Date.now(),

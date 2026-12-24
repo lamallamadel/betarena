@@ -1,34 +1,32 @@
 import { useRef, useState } from 'react';
-import { Navigate, Route, Routes, useNavigate } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 // Hooks
 import { useAuth } from './context/AuthContext';
 import { useFeatureFlags } from './hooks/useFeatureFlags';
-import { useGamification } from './hooks/useGamification';
 
 // Structure et adresses
 import { AppShell } from './components/layout/AppShell';
-import { LegacyPage } from './components/layout/LegacyPage';
 import { MessagePage } from './components/layout/MessagePage';
 import { ArticlePage } from './routes/ArticlePage';
+import { BlitzPage } from './routes/BlitzPage';
 import { CompetitionPage } from './routes/CompetitionPage';
 import { FantasyPage } from './routes/FantasyPage';
+import { InventoryPage } from './routes/InventoryPage';
 import { LeaguePage } from './routes/LeaguePage';
 import { LeaguesPage } from './routes/LeaguesPage';
+import { MarketPage } from './routes/MarketPage';
 import { MatchPage } from './routes/MatchPage';
 import { NewsPage } from './routes/NewsPage';
+import { ProfilePage } from './routes/ProfilePage';
+import { ShopPage } from './routes/ShopPage';
 import { StandingsPage } from './routes/StandingsPage';
 import { TeamPage } from './routes/TeamPage';
-import { PATHS, viewToPath } from './routes/paths';
+import { PATHS } from './routes/paths';
 
 // Écrans
 import { HomeView } from './components/layout/HomeView';
-import { ProfileView } from './components/profile/ProfileView';
-import { ShopView } from './components/shop/ShopView';
-import { MarketplaceView } from './components/marketplace/MarketplaceView';
-import { InventoryView } from './components/marketplace/InventoryView';
-import { BlitzView } from './components/blitz/BlitzView';
 import { Onboarding } from './components/auth/Onboarding';
 import { AdminApp } from './components/admin';
 
@@ -38,60 +36,40 @@ import { MaintenanceMode } from './components/ui/MaintenanceMode';
 
 // Types
 import type { RichUserProfile } from './types/types';
+import { levelProgress } from './utils/levels';
 
 type ToastType = 'success' | 'warning' | 'error' | 'info';
 
 export default function App() {
     const { t } = useTranslation();
-    const navigate = useNavigate();
     const { user: authUser, profile, loading, isOnboarding } = useAuth();
     const { canAccessDuringMaintenance, isMaintenanceMode, getMaintenanceMessage } = useFeatureFlags();
-    const { buyItem, equipItem } = useGamification(authUser?.uid, profile);
     const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
     const toastTimer = useRef<number | undefined>(undefined);
 
     // --- ADAPTER USER PROFILE ---
     const user: RichUserProfile = {
         uid: authUser?.uid || 'guest',
-        username: profile?.pseudo || 'Joueur',
+        username: profile?.pseudo || '',
         avatar: profile?.avatar || '👤',
-        frame: profile?.frame || 'border-slate-800',
-        level: profile?.level || 1,
+        frame: profile?.frame || 'border-line',
+        level: levelProgress(profile?.xp || 0).level,
         xp: profile?.xp || 0,
         coins: profile?.coins || 0,
-        badges: profile?.badges || [],
-        stats: {
-            totalPredictions: profile?.stats?.totalPredictions || 0,
-            winRate: profile?.stats?.winRate || '0%',
-            precision: profile?.stats?.precision || '0%',
-            rank: profile?.stats?.rank || '#-',
-        },
-        referralCode: profile?.referralCode || 'REF-1234',
-        predictions: profile?.predictions || [],
-        inventory: profile?.inventory || []
+        referralCode: profile?.referralCode || '',
+        inventory: profile?.inventory || [],
     };
 
     // --- HANDLERS ---
-    const handleNavigate = (view: string) => { navigate(viewToPath(view)); };
-
     const showToast = (message: string, type: ToastType = 'success') => {
         window.clearTimeout(toastTimer.current);
         setToast({ message, type });
         toastTimer.current = window.setTimeout(() => setToast(null), 3000);
     };
 
-    const handleBuyItem = async (item: { id: string, name: string, price: number }) => {
-        try {
-            await buyItem(item.id);
-            showToast(`Achat réussi : ${item.name}`);
-        } catch (e) {
-            showToast((e as Error).message, 'error');
-        }
-    };
-
     // Loading / Onboarding
     if (loading) return <div className="grid min-h-dvh place-items-center text-muted">{t('common.loading')}</div>;
-    if (isOnboarding) return <div data-theme="dark" dir="ltr" lang="fr"><Onboarding /></div>;
+    if (isOnboarding) return <Onboarding />;
 
     // Admin mode (access via ?admin=true in URL) - bypass maintenance mode
     const isAdminMode = window.location.search.includes('admin=true');
@@ -105,12 +83,12 @@ export default function App() {
     // Ancien lien ?standings=true
     if (window.location.search.includes('standings=true')) return <Navigate to={PATHS.standings} replace />;
 
-    const common = { user, onNavigate: handleNavigate };
+    const lastBonusAt = profile?.lastDailyBonus || 0;
 
     return (
         <>
             <Routes>
-                <Route element={<AppShell coins={user.coins} />}>
+                <Route element={<AppShell userId={user.uid} coins={user.coins} />}>
                     <Route index element={<HomeView userId={user.uid} />} />
                     <Route path="/match/:id" element={<MatchPage user={user} showToast={showToast} />} />
                     <Route path="/competition/:id" element={<CompetitionPage userId={user.uid} />} />
@@ -119,13 +97,13 @@ export default function App() {
                     <Route path="/actualites/:slug" element={<ArticlePage userId={user.uid} />} />
                     <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
                     <Route path={PATHS.fantasy} element={<FantasyPage userId={user.uid} showToast={showToast} />} />
-                    <Route path={PATHS.blitz} element={<LegacyPage title={t('nav.blitz')}><BlitzView {...common} /></LegacyPage>} />
+                    <Route path={PATHS.blitz} element={<BlitzPage user={user} showToast={showToast} />} />
                     <Route path={PATHS.leagues} element={<LeaguesPage user={user} />} />
                     <Route path="/ligues/:id" element={<LeaguePage user={user} showToast={showToast} />} />
-                    <Route path={PATHS.profile} element={<LegacyPage title={t('nav.profile')}><ProfileView {...common} /></LegacyPage>} />
-                    <Route path={PATHS.shop} element={<LegacyPage title={t('nav.shop')}><ShopView {...common} onBuyItem={handleBuyItem} onEquipItem={equipItem} /></LegacyPage>} />
-                    <Route path={PATHS.market} element={<LegacyPage title={t('nav.market')}><MarketplaceView {...common} /></LegacyPage>} />
-                    <Route path={PATHS.inventory} element={<LegacyPage title={t('nav.inventory')}><InventoryView {...common} /></LegacyPage>} />
+                    <Route path={PATHS.profile} element={<ProfilePage user={user} lastBonusAt={lastBonusAt} showToast={showToast} />} />
+                    <Route path={PATHS.shop} element={<ShopPage user={user} lastBonusAt={lastBonusAt} showToast={showToast} />} />
+                    <Route path={PATHS.market} element={<MarketPage user={user} showToast={showToast} />} />
+                    <Route path={PATHS.inventory} element={<InventoryPage userId={user.uid} showToast={showToast} />} />
                     <Route path="*" element={<MessagePage title={t('notFound.title')} text={t('notFound.text')} />} />
                 </Route>
             </Routes>

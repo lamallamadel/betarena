@@ -51,6 +51,8 @@ export interface Prediction {
   match_had_extra_time: boolean;
   match_had_penalty_shootout: boolean;
   potentialGain?: number;
+  /** Date du résultat, posée par le serveur. */
+  resolvedAt?: number;
 }
 
 export interface RichUserProfile {
@@ -61,17 +63,7 @@ export interface RichUserProfile {
   level: number;
   xp: number;
   coins: number;
-  season_coins?: number; // RG-B04: Coins de la saison en cours
-  badges: string[];
-  stats: {
-    totalPredictions: number;
-    winRate: string;
-    precision: string;
-    rank: string;
-    seasonRank?: string; // RG-B04: Rang de la saison
-  };
   referralCode: string;
-  predictions: Prediction[];
   inventory?: string[];
 }
 
@@ -121,6 +113,8 @@ export interface Card {
   max_supply: number;
   is_locked: boolean;
   instance_id: number;
+  /** Carte de test créée en dev : refusée par le marché. */
+  is_mock?: boolean;
 }
 
 export interface MarketListing {
@@ -165,7 +159,6 @@ export interface BlitzTournament {
   prize_pool: number;
   participant_count: number;
   status: BlitzStatus;
-  payout_structure: { top_percent: number; share: number }[];
 }
 
 export interface DraftCard {
@@ -184,6 +177,18 @@ export interface BlitzEntry {
   rank: number;
   win_amount: number;
   created_at: number;
+  /** Résultat calculé et gains versés. */
+  settled?: boolean;
+}
+
+/** Ligne du classement final, publiée par le serveur. */
+export interface BlitzRank {
+  user_id: string;
+  pseudo?: string;
+  avatar?: string | null;
+  total_score: number;
+  rank: number;
+  win_amount: number;
 }
 
 // ============================================

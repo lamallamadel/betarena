@@ -32,7 +32,7 @@ export { resolveGameweek, onGameweekLive } from "./resolveGameweek";
 export { saveLineup, scheduledGameweekLock } from "./fantasy";
 
 // Export Blitz (Module N) functions
-export { resolveBlitz } from "./resolveBlitz";
+export { resolveBlitz, onBlitzCompleted } from "./resolveBlitz";
 
 // Export Social (Module Partage) functions
 export { rewardShare } from "./social";

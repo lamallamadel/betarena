@@ -468,5 +468,191 @@
       "card": "Une de tes cartes n’est plus disponible.",
       "other": "L’équipe n’a pas été enregistrée. Réessaie."
     }
+  },
+  "purchase": {
+    "price": "Prix",
+    "balance": "Ton solde",
+    "after": "Après l’achat",
+    "notEnough": "Tu n’as pas assez de pièces. Gagnes-en avec tes pronostics ou le bonus du jour.",
+    "pending": "Un instant…"
+  },
+  "market": {
+    "intro": "Ouvre des packs ou achète les cartes d’autres joueurs pour ton équipe Fantazia.",
+    "cardsIntro": "Aligne tes cartes dans Fantazia, ou vends-les à d’autres joueurs.",
+    "packs": "Packs",
+    "noPacks": "Aucun pack en vente pour l’instant.",
+    "packContent": "{{scarcity}} × {{count}}",
+    "stock": "Reste : {{count}}",
+    "soldOut": "Épuisé",
+    "buyPack": "Ouvrir le pack",
+    "received": "Tes nouvelles cartes",
+    "listings": "En vente par les joueurs",
+    "noListingsTitle": "Aucune carte en vente",
+    "noListingsText": "Mets une de tes cartes en vente depuis « Mes cartes ».",
+    "buyCard": "Acheter la carte",
+    "bought": "{{name}} a rejoint tes cartes.",
+    "soldBy": "Vendue par",
+    "yours": "Ta carte",
+    "position": "Poste",
+    "allPositions": "Tous les postes",
+    "scarcityLabel": "Rareté",
+    "allScarcities": "Toutes les raretés",
+    "sort": "Trier",
+    "sortRecent": "Plus récentes",
+    "sortPrice": "Moins chères",
+    "noMatch": "Aucune carte ne correspond à ces filtres.",
+    "scarcity": {
+      "COMMON": "Commune",
+      "RARE": "Rare",
+      "EPIC": "Épique",
+      "LEGENDARY": "Légendaire"
+    },
+    "noCardsTitle": "Pas encore de cartes",
+    "noCardsText": "Tes cartes de joueurs apparaîtront ici. Tu en trouves sur le marché.",
+    "testCard": "Carte de test, non vendable",
+    "sell": "Vendre",
+    "sellTitle": "Vendre {{name}}",
+    "sellPrice": "Prix de vente, en pièces",
+    "sellNet": "Tu recevras {{amount}}, après 10 % de taxe.",
+    "sellInvalid": "Entre un nombre entier de pièces.",
+    "sellConfirm": "Mettre en vente",
+    "listed": "Carte mise en vente.",
+    "onSaleAt": "En vente : {{price}}",
+    "withdraw": "Retirer",
+    "withdrawn": "Carte retirée de la vente.",
+    "error": {
+      "tooMany": "Trop d’essais à la suite. Réessaie dans un instant.",
+      "soldOut": "Ce pack est épuisé.",
+      "gone": "Cette carte n’est plus en vente.",
+      "locked": "Cette carte est déjà en vente ou bloquée.",
+      "other": "L’opération a échoué. Réessaie."
+    }
+  },
+  "blitz": {
+    "intro": "Un tournoi express : 5 joueurs tirés au sort parmi 15, un seul classement.",
+    "noneTitle": "Aucun tournoi pour l’instant",
+    "noneText": "Le prochain Blitz sera annoncé ici.",
+    "notFoundTitle": "Tournoi introuvable",
+    "notFoundText": "Ce tournoi n’existe plus.",
+    "all": "Tous les tournois",
+    "phase": {
+      "open": "Inscriptions ouvertes",
+      "live": "En cours",
+      "done": "Terminés"
+    },
+    "state": {
+      "join": "S’inscrire",
+      "compose": "Équipe à composer",
+      "ready": "Équipe enregistrée",
+      "noTeam": "Pas d’équipe envoyée",
+      "rank": "Ton rang : {{rank}}"
+    },
+    "startsIn": "Début dans {{delay}}",
+    "start": "Début dans",
+    "pot": "Cagnotte",
+    "fee": "Inscription",
+    "myScore": "Ton score",
+    "rulesTitle": "Comment ça marche",
+    "rule": {
+      "draw": "Tu reçois 15 joueurs tirés au sort, prêtés le temps du tournoi.",
+      "team": "Tu en choisis 5 : 1 gardien, 1 défenseur, 2 milieux et 1 attaquant.",
+      "points": "Leurs matchs rapportent des points, avec le même barème que Fantazia.",
+      "prizes": "Les 10 % premiers sont payés : la moitié de la cagnotte au premier, un quart au deuxième, un quart partagé entre les suivants. À égalité, la première équipe enregistrée passe devant."
+    },
+    "join": "S’inscrire : {{price}}",
+    "joinConfirm": "Confirmer l’inscription",
+    "joinHint": "L’inscription n’est pas remboursable. Pense à enregistrer ton équipe avant le début.",
+    "missing": "Joueurs à choisir : {{value}}",
+    "draftHelp": "Tu peux changer d’équipe jusqu’au début du tournoi.",
+    "remove": "Retirer {{name}}",
+    "tier": {
+      "GOLD": "Or",
+      "SILVER": "Argent",
+      "BRONZE": "Bronze"
+    },
+    "liveTitle": "Tournoi en cours",
+    "liveText": "Ton équipe est verrouillée. Le classement arrive à la fin des matchs.",
+    "liveNoTeam": "Tu n’as pas enregistré d’équipe avant le début.",
+    "liveNotJoined": "Les inscriptions sont fermées. Le classement arrive à la fin des matchs.",
+    "ranking": "Classement",
+    "noRanking": "Le classement sera publié dès que les points seront calculés.",
+    "won": "Gagné : {{amount}}",
+    "error": {
+      "closed": "Trop tard : ce tournoi a commencé.",
+      "joined": "Tu es déjà inscrit à ce tournoi.",
+      "other": "L’opération a échoué. Réessaie."
+    }
+  },
+  "shop": {
+    "intro": "Avatars et cadres pour ton profil. Ils ne donnent aucun avantage dans le jeu.",
+    "type": {
+      "AVATAR": "Avatars",
+      "FRAME": "Cadres"
+    },
+    "item": {
+      "1": "Lion de feu",
+      "2": "Ninja pro",
+      "3": "Cadre émeraude",
+      "4": "Cadre or pur"
+    },
+    "buy": "Acheter",
+    "bought": "Achat réussi. Tu peux l’équiper.",
+    "equip": "Équiper",
+    "equipped": "Équipé",
+    "equipDone": "Profil mis à jour.",
+    "locked": "Niveau {{level}} requis",
+    "failed": "L’opération a échoué. Réessaie.",
+    "bonusTitle": "Bonus du jour",
+    "bonusText": "100 pièces offertes chaque jour, 200 si ton solde est presque vide.",
+    "bonusWait": "Prochain bonus dans {{delay}}.",
+    "bonusClaim": "Récupérer",
+    "bonusDone": "Bonus reçu : {{amount}}.",
+    "bonusFailed": "Bonus indisponible. Réessaie plus tard."
+  },
+  "profile": {
+    "level": "Niveau {{level}}",
+    "xp": "{{current}} / {{needed}} XP",
+    "percent": "{{value}} %",
+    "stat": {
+      "total": "Pronostics",
+      "winRate": "Réussite",
+      "exactRate": "Scores exacts réussis",
+      "rank": "Rang général"
+    },
+    "links": "Autres pages",
+    "noPredictions": "Tes pronostics apparaîtront ici.",
+    "matchGone": "Match supprimé",
+    "more": "Afficher plus",
+    "referral": "Inviter un ami",
+    "referralText": "Donne ce code à un ami : il recevra 200 pièces de plus à son inscription.",
+    "copyFailed": "Copie impossible : sélectionne le code."
+  },
+  "onboarding": {
+    "title": "Le foot se joue aussi dans ta tête",
+    "text": "Pronostique les matchs, défie tes amis et compose ton équipe. Sans argent réel.",
+    "create": "Crée ton profil",
+    "pseudo": "Pseudo",
+    "pseudoHint": "De 3 à 20 caractères, visible par les autres joueurs.",
+    "referral": "Code d’un ami (facultatif)",
+    "referralHint": "Il t’offre 200 pièces en plus des 500 de départ.",
+    "submit": "Commencer",
+    "googleHint": "Tu as déjà un compte lié à Google, ou tu veux pouvoir retrouver le tien ?",
+    "google": "Continuer avec Google",
+    "googleLinked": "Compte Google lié. Il te reste à choisir un pseudo.",
+    "error": {
+      "pseudo": "Le pseudo doit faire entre 3 et 20 caractères.",
+      "referral": "Ce code n’existe pas. Vérifie-le ou laisse le champ vide.",
+      "google": "Connexion Google impossible. Réessaie.",
+      "other": "Inscription impossible. Réessaie."
+    }
+  },
+  "notifications": {
+    "new": "Notifications : nouveaux résultats",
+    "empty": "Les résultats de tes pronostics apparaîtront ici."
+  },
+  "maintenance": {
+    "title": "On revient vite",
+    "text": "BetArena est en maintenance. Tes pièces et tes pronostics sont conservés.",
+    "reload": "Réessayer"
   }
 }
