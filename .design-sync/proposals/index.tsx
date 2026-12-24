@@ -1,5 +1,5 @@
-// Composants PROPOSÉS par la critique design du 24/12/2026 : pas encore utilisés par l'app.
-// Quand l'un d'eux est adopté, le déplacer dans src/ et changer son chemin dans entry.ts et config.json.
+// Composants issus de la critique design du 24/12/2026. L'app a repris leurs principes, parfois sous une autre forme (voir docs/).
+// Quand l'un d'eux est adopté tel quel, le déplacer dans src/ et changer son chemin dans entry.tsx et config.json.
 import React from 'react';
 import { ChevronRight, Minus, Plus } from 'lucide-react';
 

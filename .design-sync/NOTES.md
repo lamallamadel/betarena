@@ -1,13 +1,14 @@
 # design-sync notes: BetArena
 
 ## Mise à jour du 24/12/2026 (à lire en premier)
-- L'entrée est maintenant `.design-sync/entry.tsx` : passer `--entry ./.design-sync/entry.tsx` au convertisseur.
-- `proposals/index.tsx` contient les composants issus de la critique design, pas encore utilisés par l'app. Une fois adopté, un composant va dans `src/`, et son chemin change dans `entry.tsx` et `config.json`.
-- `withRouter.tsx` donne un routeur aux composants qui contiennent des liens.
-- Retirés car l'app ne les affiche plus : Header, Leaderboard, MatchCard, MatchHeader, MatchTimeline, OfflineBanner, Shop.
-- `terrain-nuit.webp` a été intégrée au bundle et les polices copiées dans `fonts/` par un script à part. Le convertisseur `/design-sync` n'a pas été testé avec cette configuration : vérifier photos, polices et thèmes après la première synchronisation.
+- L'entrée est `.design-sync/entry.tsx` : passer `--entry ./.design-sync/entry.tsx` au convertisseur.
+- `docs/<Nom>.md` : texte de chaque fiche et son groupe (`category`), branchés par `docsMap`. L'état (« dans l'app » ou « proposé ») est à revoir quand l'app change.
+- `proposals/index.tsx` : composants de la critique design. `withRouter.tsx` donne un routeur aux composants qui contiennent des liens.
+- `build.mjs` prépare aussi les polices (`.cache/fonts.css`, latin et arabe) et intègre `terrain-nuit.webp` au CSS : le chemin `/images/…` n'existe pas hors de l'app.
+- `build.mjs` écarte aussi l'administration et les anciens écrans du CSS (sinon des dizaines de couleurs génériques reviennent), et donne aux cartes d'aperçu le fond du thème.
+- L'outil régénère `tokens.json` sans les notes d'usage : le rôle des couleurs est dans `conventions.md`.
+- Le 24/12/2026, l'artifact a été modifié avec Cowork, sans `_ds_sync.json` : la synchronisation suivante demande confirmation et revérifie tout.
 - Les notes ci-dessous datent de la première synchronisation ; en cas de contradiction, cette section l'emporte.
-
 
 Target: the Design System artifact in `.design-sync/artifact.json` (first synced 2026-12-10).
 

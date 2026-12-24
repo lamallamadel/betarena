@@ -36,7 +36,8 @@
     "MaintenanceMode": "src/components/ui/MaintenanceMode.tsx",
     "AvatarDisplay": "src/components/ui/AvatarDisplay.tsx",
     "ProgressBar": "src/components/ui/ProgressBar.tsx",
-    "TeamLogo": "src/components/ui/TeamLogo.tsx"
+    "TeamLogo": "src/components/ui/TeamLogo.tsx",
+    "ChoiceLinks": "src/features/match/components/ChoiceLinks.tsx"
   },
   "guidelinesGlob": [],
   "overrides": {
@@ -69,8 +70,56 @@
     },
     "LeagueList": {
       "cardMode": "column"
+    },
+    "ChoiceLinks": {
+      "cardMode": "column"
+    },
+    "ToastNotification": {
+      "cardMode": "single",
+      "primaryStory": "Succes"
+    },
+    "NotificationsOverlay": {
+      "cardMode": "single",
+      "primaryStory": "Resultats"
     }
   },
   "runtimeFontPrefixes": [],
-  "readmeHeader": ".design-sync/conventions.md"
+  "readmeHeader": ".design-sync/conventions.md",
+  "docsMap": {
+    "Button": ".design-sync/docs/Button.md",
+    "TeamChoice": ".design-sync/docs/TeamChoice.md",
+    "MatchPick": ".design-sync/docs/MatchPick.md",
+    "ScorePicker": ".design-sync/docs/ScorePicker.md",
+    "StickyAction": ".design-sync/docs/StickyAction.md",
+    "UnderlineTabs": ".design-sync/docs/UnderlineTabs.md",
+    "PlayerInitials": ".design-sync/docs/PlayerInitials.md",
+    "MatchHero": ".design-sync/docs/MatchHero.md",
+    "MatchRow": ".design-sync/docs/MatchRow.md",
+    "ChoiceLinks": ".design-sync/docs/ChoiceLinks.md",
+    "BetPanel": ".design-sync/docs/BetPanel.md",
+    "PredictionTrends": ".design-sync/docs/PredictionTrends.md",
+    "SoccerPitch": ".design-sync/docs/SoccerPitch.md",
+    "TimelineEvent": ".design-sync/docs/TimelineEvent.md",
+    "StandingsTable": ".design-sync/docs/StandingsTable.md",
+    "FormIndicator": ".design-sync/docs/FormIndicator.md",
+    "LeagueTable": ".design-sync/docs/LeagueTable.md",
+    "LeagueList": ".design-sync/docs/LeagueList.md",
+    "LeagueStrip": ".design-sync/docs/LeagueStrip.md",
+    "PageHero": ".design-sync/docs/PageHero.md",
+    "BannerHero": ".design-sync/docs/BannerHero.md",
+    "PageTitle": ".design-sync/docs/PageTitle.md",
+    "SectionTitle": ".design-sync/docs/SectionTitle.md",
+    "TabStrip": ".design-sync/docs/TabStrip.md",
+    "Notice": ".design-sync/docs/Notice.md",
+    "Dialog": ".design-sync/docs/Dialog.md",
+    "ToastNotification": ".design-sync/docs/ToastNotification.md",
+    "NotificationsOverlay": ".design-sync/docs/NotificationsOverlay.md",
+    "MaintenanceMode": ".design-sync/docs/MaintenanceMode.md",
+    "AvatarDisplay": ".design-sync/docs/AvatarDisplay.md",
+    "ProgressBar": ".design-sync/docs/ProgressBar.md",
+    "TeamLogo": ".design-sync/docs/TeamLogo.md"
+  },
+  "extraFonts": [
+    ".design-sync/.cache/fonts.css"
+  ]
 }

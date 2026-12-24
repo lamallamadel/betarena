@@ -5,12 +5,12 @@ BetArena est une application de pronostics de foot entre amis, sans argent réel
 Ce système décrit deux choses, à ne pas confondre :
 
 - **Dans l'app** : les composants et les valeurs du code actuel (`main`, 24 décembre 2026).
-- **Proposé** : huit composants issus de la critique design. Ils ne sont pas encore dans l'app. Pour un nouvel écran, préférer le composant proposé à l'ancien.
+- **Proposé** : des composants issus de la critique design. L'app en a repris les principes ; chaque fiche dit ce qui existe déjà et quoi utiliser.
 
 ## Les règles
 
 1. **Une action par écran, toujours visible.** Le bouton principal ne passe jamais sous la barre de navigation : le placer dans `StickyAction`.
-2. **`accent` sert à agir et à montrer mon choix.** Pas pour une date, un filtre ou un onglet : ceux-là prennent le trait `ink` de `UnderlineTabs`. L'app colore encore des onglets en vert avec `TabStrip`.
+2. **`accent` sert à agir et à montrer mon choix.** Pas pour une date, un filtre ou un onglet : ceux-là prennent le trait `ink` de `TabStrip`.
 3. **D'abord les matchs à pronostiquer.** Sur téléphone, le premier choix possible apparaît dans la moitié haute de l'écran.
 4. **La ligue avant les jeux.** Ma place est visible sur l'accueil avec `LeagueStrip`. Une page vide, comme Fantazia sans journée ouverte, reste hors de la navigation principale.
 5. **L'écart se compte avec le joueur juste devant.** « À 3 points de Mehdi », jamais « à 9 points de la tête ».
@@ -22,11 +22,11 @@ Tutoiement, phrases courtes, une idée par ligne. Écrire ce que la personne peu
 | À écrire | À éviter |
 |---|---|
 | Pronostic, choix | Pari |
-| Points | Pièces, gain, cote |
+| Pièces (app publique), points (version entreprise) | Coins, argent, euros |
 | Raja CA, Nul, Wydad AC | 1, N, 2 |
-| Valider 2 – 1 | Miser |
+| Valider : Raja CA | Parier, Miser |
 
-L'app grand public utilise encore les pièces et la mise. **Dans une version entreprise, ne montrer que des points.**
+Dans l'app publique, on mise des **pièces** virtuelles, sans argent réel. **Dans une version entreprise, ne montrer que des points :** ni mise, ni gain, ni cote.
 
 ## L'apparence
 
@@ -35,6 +35,24 @@ L'app grand public utilise encore les pièces et la mise. **Dans une version ent
 - **Deux thèmes.** Sombre par défaut, clair avec `data-theme="light"`. Les photos et le bandeau de jeu restent sombres dans les deux.
 - **Barlow Condensed** pour les titres, chiffres et boutons ; **Barlow** pour le texte. En arabe, Changa et Cairo. Aucun texte sous 12 px, et 12 px seulement dans la navigation mobile.
 - **La photo du stade** (`PageHero`, `MatchHero`) est la seule image d'ambiance.
+
+### Rôle des couleurs
+
+| Couleur | Usage |
+|---|---|
+| `app` | Fond de la page et des barres. |
+| `surface` | Fond des blocs de contenu. |
+| `surface-2` | Champs, boutons secondaires, ligne survolée. |
+| `ink` | Texte principal. Aussi le trait de l’onglet choisi. |
+| `muted` | Texte secondaire, sur app, surface ou surface-2. |
+| `line` | Filets de 1 px entre les blocs. Décoratif : ne délimite jamais seul un champ. |
+| `accent` | Action principale et choix du joueur. Rien d’autre dans un nouvel écran. Prend la couleur du client en version entreprise. |
+| `on-accent` | Texte posé sur accent. |
+| `highlight` | Ligne du joueur connecté dans un classement. |
+| `live` | Match en direct, erreur, relégation. |
+| `gold` | Pièces et récompenses du jeu grand public. À éviter en version entreprise. |
+
+Trois couleurs restent écrites en dur : rouge du badge « En direct », vert du bandeau de jeu et pelouse. Les laisser aux composants qui les portent (`MatchHero`, `BannerHero`, `SoccerPitch`).
 
 ## Accessibilité
 
@@ -61,12 +79,11 @@ Vérifier un contraste d'au moins 4,5:1 entre les deux. Prévoir la place du log
 - `components/bundle.css` contient seulement les classes Tailwind déjà utilisées par l'app et les propositions. Pour une valeur ponctuelle, utiliser `style`.
 
 ```tsx
-const { LeagueStrip, UnderlineTabs, SectionTitle, MatchPick } = window.BetArena;
+const { LeagueStrip, SectionTitle, MatchRow } = window.BetArena;
 
 <div className="bg-surface text-ink">
   <LeagueStrip name="Les collègues" rank={4} gap="À 3 points de Mehdi" />
   <SectionTitle>Qui va gagner ?</SectionTitle>
-  <MatchPick time="18:00" competition="Botola Pro" home="Raja CA" away="Wydad AC"
-             selected={pick} saved={!!pick} onSelect={setPick} />
+  <MatchRow match={match} hideScore={false} predictions={[]} />
 </div>
 ```

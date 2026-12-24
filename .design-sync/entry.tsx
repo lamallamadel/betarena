@@ -4,11 +4,13 @@ import '../src/i18n';
 import { withRouter } from './withRouter';
 import { StandingsTable as StandingsTableBase } from '../src/components/standings/StandingsTable';
 import { LeagueList as LeagueListBase } from '../src/features/leagues/components/LeagueList';
+import { ChoiceLinks as ChoiceLinksBase } from '../src/features/match/components/ChoiceLinks';
 import { MatchHero as MatchHeroBase } from '../src/features/match/components/MatchHero';
 import { MatchRow as MatchRowBase } from '../src/features/match/components/MatchRow';
 
 export const StandingsTable: typeof StandingsTableBase = withRouter(StandingsTableBase);
 export const LeagueList: typeof LeagueListBase = withRouter(LeagueListBase);
+export const ChoiceLinks: typeof ChoiceLinksBase = withRouter(ChoiceLinksBase);
 export const MatchHero: typeof MatchHeroBase = withRouter(MatchHeroBase);
 export const MatchRow: typeof MatchRowBase = withRouter(MatchRowBase);
 
