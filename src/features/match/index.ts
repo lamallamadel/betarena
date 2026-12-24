@@ -7,13 +7,16 @@ export type {
 } from './types';
 
 // Export all match hooks
-export { useMatchLive } from './hooks/useMatchLive';
+export { useMatchEvents } from './hooks/useMatchEvents';
 export { useMatchPolling } from './hooks/useMatchPolling';
+export { useMatchById } from './hooks/useMatchById';
 export { useMatchFeed } from './hooks/useMatchFeed';
 
 // Export all match components
 export {
   MatchCard,
+  MatchRow,
+  MatchHero,
   MatchCenterView,
   PredictionTrends,
   SoccerPitch,

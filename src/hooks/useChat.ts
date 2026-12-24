@@ -1,125 +1,91 @@
 import { useState, useEffect, useRef } from 'react';
-import { collection, query, where, limit, onSnapshot, addDoc, doc, setDoc, deleteDoc, serverTimestamp, runTransaction } from 'firebase/firestore';
-import { db, APP_ID } from '../config/firebase';
-import type { MessageType } from "../types/types.ts";
-
+import { collection, query, where, orderBy, limit, onSnapshot, addDoc, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { httpsCallable } from 'firebase/functions';
+import { db, APP_ID, functions } from '../config/firebase';
+import i18n from '../i18n';
 
 // RG-D01 : Auto-Modération (Liste basique à étendre)
-const BLACKLIST = ["merde", "arnaque", "connard", "salaud", "escroc"];
+const BLACKLIST = ['merde', 'arnaque', 'connard', 'salaud', 'escroc'];
 // RG-D01 : Max 280 caractères par message
 const MAX_MESSAGE_LENGTH = 280;
-// RG-D02 : Seuil auto-hide après X signalements
-const AUTO_HIDE_REPORT_THRESHOLD = 3;
+const MAX_MESSAGES = 50;
+// RG-D03 : anti-flood
+const MIN_DELAY_MS = 2000;
 
-export const useChat = (roomId: string, user: any, profile: any, isGuest: boolean) => {
-  const [messages, setMessages] = useState<any[]>([]);
-  const [usersOnline, setUsersOnline] = useState(0);
-  const chatEndRef = useRef<HTMLDivElement>(null);
-  const lastMessageTimeRef = useRef<number>(0);
+export interface ChatMessage {
+    id: string;
+    userId: string;
+    pseudo: string;
+    content: string;
+    timestamp: number;
+    isHidden?: boolean;
+}
 
-  // Presence tracking - mark user as online in room
-  useEffect(() => {
-    if (!user?.uid || isGuest || !roomId) return;
+interface ChatOptions {
+    roomId: string;
+    /** Chat d'une ligue privée : messages rangés dans la ligue, sans liste de présence publique. */
+    leagueId?: string;
+    uid: string;
+    pseudo: string;
+}
 
-    const presenceRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'presence', `${roomId}_${user.uid}`);
+const messagesRef = (leagueId?: string) => (leagueId
+    ? collection(db, 'artifacts', APP_ID, 'private_leagues', leagueId, 'messages')
+    : collection(db, 'artifacts', APP_ID, 'public', 'data', 'messages'));
+const presenceRef = () => collection(db, 'artifacts', APP_ID, 'public', 'data', 'presence');
 
-    // Set presence on mount
-    setDoc(presenceRef, {
-      roomId,
-      odId: user.uid,
-      pseudo: profile?.pseudo || 'Anonyme',
-      timestamp: serverTimestamp()
-    });
+export const useChat = ({ roomId, leagueId, uid, pseudo }: ChatOptions) => {
+    const [messages, setMessages] = useState<ChatMessage[]>([]);
+    const [usersOnline, setUsersOnline] = useState(0);
+    const lastMessageTimeRef = useRef(0);
+    const isPrivate = leagueId !== undefined;
 
-    // Remove presence on unmount
-    return () => {
-      deleteDoc(presenceRef).catch(() => { });
+    // Présence dans le salon
+    useEffect(() => {
+        if (isPrivate) return;
+        const ownPresence = doc(presenceRef(), `${roomId}_${uid}`);
+        setDoc(ownPresence, { roomId, odId: uid, pseudo, timestamp: serverTimestamp() })
+            .catch((error) => console.error('Error setting presence:', error));
+        return () => { deleteDoc(ownPresence).catch(() => { }); };
+    }, [roomId, uid, pseudo, isPrivate]);
+
+    useEffect(() => {
+        if (isPrivate) return;
+        return onSnapshot(query(presenceRef(), where('roomId', '==', roomId)), (snapshot) => setUsersOnline(snapshot.size),
+            (error) => console.error('Error listening to presence:', error));
+    }, [roomId, isPrivate]);
+
+    useEffect(() => {
+        const latest = [orderBy('timestamp', 'desc'), limit(MAX_MESSAGES)];
+        const q = leagueId ? query(messagesRef(leagueId), ...latest) : query(messagesRef(), where('roomId', '==', roomId), ...latest);
+        return onSnapshot(q, (snapshot) => {
+            setMessages(snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as ChatMessage).reverse());
+        }, (error) => console.error('Error listening to messages:', error));
+    }, [roomId, leagueId]);
+
+    const sendMessage = async (content: string) => {
+        const now = Date.now();
+        if (now - lastMessageTimeRef.current < MIN_DELAY_MS) throw new Error(i18n.t('chat.tooFast'));
+        if (content.length > MAX_MESSAGE_LENGTH) throw new Error(i18n.t('chat.tooLong', { max: MAX_MESSAGE_LENGTH }));
+        if (BLACKLIST.some((word) => content.toLowerCase().includes(word))) throw new Error(i18n.t('chat.blocked'));
+
+        lastMessageTimeRef.current = now;
+        await addDoc(messagesRef(leagueId), {
+            roomId,
+            userId: uid, // exigé par firestore.rules, comme le pseudo du profil
+            pseudo,
+            type: 'TEXT',
+            content,
+            timestamp: now,
+            isReported: false,
+            reportCount: 0,
+        });
     };
-  }, [roomId, user?.uid, profile?.pseudo, isGuest]);
 
-  // Listen to online users count
-  useEffect(() => {
-    if (!roomId) return;
+    // RG-D02 : le serveur compte un signalement par joueur et masque le message au 3e
+    const reportMessage = async (messageId: string) => {
+        await httpsCallable(functions, 'reportMessage')({ messageId, ...(leagueId ? { leagueId } : {}) });
+    };
 
-    const presenceQuery = query(
-      collection(db, 'artifacts', APP_ID, 'public', 'data', 'presence'),
-      where('roomId', '==', roomId)
-    );
-
-    const unsubscribe = onSnapshot(presenceQuery, (snapshot) => {
-      setUsersOnline(snapshot.size);
-    });
-
-    return () => unsubscribe();
-  }, [roomId]);
-
-  useEffect(() => {
-    if (!user) return;
-    // Canal Global vs Match Room (Module D.2)
-    const q = query(collection(db, 'artifacts', APP_ID, 'public', 'data', 'messages'), where('roomId', '==', roomId), limit(50));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const msgs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      msgs.sort((a: any, b: any) => a.timestamp - b.timestamp);
-      setMessages(msgs);
-      setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100);
-    });
-    return () => unsubscribe();
-  }, [roomId, user]);
-
-  const sendMessage = async (content: string, type: MessageType = 'TEXT') => {
-    if (!content.trim() || !user) return;
-
-    // Droits d'accès (Module D.3)
-    if (isGuest) throw new Error("Mode Invité : Lecture seule");
-
-    // RG-D03 : Check Anti-Flood (2s)
-    const now = Date.now();
-    if (lastMessageTimeRef.current && now - lastMessageTimeRef.current < 2000) {
-      throw new Error("Veuillez ralentir (2s entre messages)");
-    }
-
-    // RG-D01 : Limite 280 caractères
-    if (content.length > MAX_MESSAGE_LENGTH) {
-      throw new Error(`Message trop long (max ${MAX_MESSAGE_LENGTH} caractères)`);
-    }
-
-    // RG-D01 : Regex Filter
-    if (type === 'TEXT' && BLACKLIST.some(w => content.toLowerCase().includes(w))) {
-      throw new Error("Message bloqué : Contenu inapproprié");
-    }
-
-    lastMessageTimeRef.current = now;
-
-    await addDoc(collection(db, 'artifacts', APP_ID, 'public', 'data', 'messages'), {
-      roomId,
-      odId: user.uid,
-      pseudo: profile?.pseudo || 'Anonyme',
-      type, content,
-      timestamp: Date.now(),
-      isReported: false, reportCount: 0 // RG-D02 Préparation
-    });
-  };
-
-  // RG-D02 : Signalement avec auto-hide après X reports (atomic)
-  const reportMessage = async (messageId: string) => {
-    if (!user) return;
-    const msgRef = doc(db, 'artifacts', APP_ID, 'public', 'data', 'messages', messageId);
-
-    await runTransaction(db, async (t) => {
-      const msgDoc = await t.get(msgRef);
-      if (!msgDoc.exists()) return;
-
-      const data = msgDoc.data();
-      const newCount = (data.reportCount || 0) + 1;
-      const isHidden = newCount >= AUTO_HIDE_REPORT_THRESHOLD;
-
-      t.update(msgRef, {
-        reportCount: newCount,
-        isReported: true,
-        isHidden, // Auto-hide si seuil atteint
-      });
-    });
-  };
-
-  return { messages, sendMessage, reportMessage, chatEndRef, usersOnline, isGuest };
+    return { messages, sendMessage, reportMessage, usersOnline };
 };

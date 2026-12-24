@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { AdminLayout } from './AdminLayout';
 import { AdminDashboard } from './AdminDashboard';
 import { AdminMatchList } from './AdminMatchList';
 import { AdminUserManagement } from './AdminUserManagement';
 import { MatchOverrideModal } from './MatchOverrideModal';
+import { BlitzTestPanel } from './BlitzTestPanel';
+import { FantasyTestPanel } from './FantasyTestPanel';
+import { NewsPanel } from './NewsPanel';
 import { useAdmin } from '../../hooks/useAdmin';
 import { useAuth } from '../../context/AuthContext';
 import { seedMockMatches, clearMockMatches, isMockEnvironment } from '../../utils/seedMockMatches';
@@ -73,6 +76,15 @@ export const AdminApp: React.FC = () => {
         }
     };
 
+    // Article en cours d'écriture : demander avant de changer d'écran
+    const hasUnsavedNews = useRef(false);
+    const handleNewsDirty = useCallback((dirty: boolean) => { hasUnsavedNews.current = dirty; }, []);
+    const handleNavigate = (view: string) => {
+        if (view === currentView) return;
+        if (hasUnsavedNews.current && !window.confirm('Quitter sans enregistrer tes modifications ?')) return;
+        setCurrentView(view);
+    };
+
     const handleLogout = () => {
         window.location.href = '/'; // Return to main app
     };
@@ -123,6 +135,7 @@ export const AdminApp: React.FC = () => {
                             </button>
                         </div>
                         )}
+                        {isMockEnvironment() && <><FantasyTestPanel admin={adminUser!} /><BlitzTestPanel admin={adminUser!} /></>}
                         <AdminMatchList
                             onOverrideClick={handleOverrideClick}
                             matches={matches}
@@ -130,6 +143,8 @@ export const AdminApp: React.FC = () => {
                         />
                     </>
                 );
+            case 'news':
+                return <NewsPanel admin={adminUser!} onDirtyChange={handleNewsDirty} />;
             case 'users':
                 return <AdminUserManagement />;
             case 'marketing':
@@ -168,7 +183,7 @@ export const AdminApp: React.FC = () => {
         <>
             <AdminLayout
                 currentView={currentView}
-                onNavigate={setCurrentView}
+                onNavigate={handleNavigate}
                 adminUser={adminUser!}
                 onLogout={handleLogout}
             >

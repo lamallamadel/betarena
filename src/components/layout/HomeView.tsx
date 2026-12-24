@@ -1,288 +1,349 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Trophy, Bell, Calendar, Star, ChevronDown, Coins, Eye, EyeOff, RefreshCcw, Loader2 } from 'lucide-react';
-import { MOCK_LEAGUES } from '../../data/mockData';
-import { MatchCard } from '../../features/match/components';
-import { TeamLogo } from '../ui/TeamLogo';
-import { AvatarDisplay } from '../ui/AvatarDisplay';
-import { ProgressBar } from '../ui/ProgressBar';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { httpsCallable } from 'firebase/functions';
+import { CalendarDays, Eye, EyeOff, RefreshCcw, X } from 'lucide-react';
+import { functions } from '../../config/firebase';
+import { useAuth } from '../../context/AuthContext';
+import { competitionByName, MAIN_COMPETITION } from '../../features/competition/competitions';
+import { useStandings } from '../../features/competition/hooks/useStandings';
+import { useTeamDirectory } from '../../features/competition/hooks/useTeamDirectory';
+import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
+import { MatchHero, MatchRow, useMatchEvents, useMatchFeed } from '../../features/match';
+import { PredictionLabel } from '../../features/match/components/PredictionLabel';
+import { areScoresHidden, NO_SPOILER_KEY } from '../../features/match/spoiler';
+import { hasScore, is1N2Open, isExactScoreOpen, isInPlay } from '../../features/match/status';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { useFavorites } from '../../hooks/useFavorites';
+import { intlLocale } from '../../i18n';
+import { PATHS } from '../../routes/paths';
+import type { DataStaleness, Match, Prediction } from '../../types/types';
+import { StandingsTable } from '../standings';
+import { LatestNews } from '../../features/news/components/LatestNews';
+import { dayKey } from '../../utils/dates';
 import { FavoriteButton } from '../ui/FavoriteButton';
-import { GuestWallModal } from '../auth/GuestWallModal';
-import { SearchOverlay } from '../search/SearchOverlay';
-import { OfflineBanner } from '../ui/OfflineBanner';
-import type { RichUserProfile } from '../../types/types';
-import { useMatchFeed } from '../../features/match/hooks/useMatchFeed';
-import { useSyncQueue } from '../../hooks/useSyncQueue';
+import { SectionTitle } from '../ui/SectionTitle';
 
-const DAY_LABELS_FR = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'];
+/** Jours proposés autour du jour central de la bande. */
+const DAY_OFFSETS = [-2, -1, 0, 1, 2, 3, 4];
+const NEAR_DAYS = { [-1]: 'home.yesterday', 0: 'home.today', 1: 'home.tomorrow' } as const;
+const FILTERS = ['all', 'live', 'favorites'] as const;
+type Filter = typeof FILTERS[number];
+/** Lignes du classement affichées dans la colonne de droite. */
+const STANDINGS_ROWS = 6;
 
-function generateDateNav() {
-    const dates = [];
-    for (let offset = -2; offset <= 4; offset++) {
-        const d = new Date();
-        d.setDate(d.getDate() + offset);
-        const dayName = DAY_LABELS_FR[d.getDay()];
-        const dayNum = String(d.getDate()).padStart(2, '0');
-        let label: string;
-        if (offset === -1) label = 'HIER';
-        else if (offset === 0) label = "AUJOURD'HUI";
-        else if (offset === 1) label = 'DEMAIN';
-        else label = dayName;
-        dates.push({ id: offset, label, short: `${dayName} ${dayNum}` });
-    }
-    return dates;
-}
+const addDays = (date: Date, days: number) => {
+    const next = new Date(date);
+    next.setDate(next.getDate() + days);
+    return next;
+};
+const parseDay = (value: string | null) => {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+    const date = new Date(`${value}T12:00:00`);
+    return Number.isNaN(date.getTime()) ? null : date;
+};
 
-interface HomeViewProps {
-    user: RichUserProfile;
-    onNavigate: (view: string) => void;
-    onMatchClick: (match: any) => void;
-    toggleNotifications: () => void;
-    showToast?: (message: string, type?: 'success' | 'warning' | 'error' | 'info') => void;
-}
+/** Match à la une : en direct d'abord, sinon le prochain ; Botola en priorité. */
+const pickFeatured = (matches: Match[]) => {
+    const candidates = matches.filter((m) => isInPlay(m.status));
+    const pool = candidates.length > 0 ? candidates : matches.filter((m) => is1N2Open(m.status));
+    return pool.find((m) => m.competition === MAIN_COMPETITION.name) ?? pool[0];
+};
 
-export const HomeView: React.FC<HomeViewProps> = ({ user, onNavigate, onMatchClick, toggleNotifications, showToast }) => {
-    const [selectedDate, setSelectedDate] = useState(0);
-    const [syncing, setSyncing] = useState(false);
+const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean }> = ({ match, hideScore }) => {
+    const { t } = useTranslation();
+    const { events, newGoal } = useMatchEvents(match.id);
+    const button = 'flex min-h-12 items-center rounded-xs px-5 font-display text-lg font-bold';
+    return (
+        <MatchHero match={match} events={events} newGoal={newGoal} hideScore={hideScore} as="h2">
+            {isExactScoreOpen(match.status) && (
+                <Link to={PATHS.match(match.id)} className={`${button} bg-accent text-on-accent hover:brightness-110`}>
+                    {t(is1N2Open(match.status) ? 'home.predict' : 'home.predictScore')}
+                </Link>
+            )}
+            {hasScore(match.status) && <Link to={PATHS.match(match.id)} className={`${button} bg-white text-[#0a0f14] hover:bg-white/85`}>{t('home.openLive')}</Link>}
+        </MatchHero>
+    );
+};
 
-    const dateNav = useMemo(() => generateDateNav(), []);
+const MyPredictions: React.FC<{ matches: Match[]; byMatch: Record<string, Prediction[]> }> = ({ matches, byMatch }) => {
+    const { t } = useTranslation();
+    const items = matches.flatMap((match) => (byMatch[match.id] ?? []).map((prediction) => ({ match, prediction })));
+    if (items.length === 0) return <p className="px-4 py-4 text-muted">{t('home.noPredictions')}</p>;
+    return (
+        <ul className="divide-y divide-line">
+            {items.map(({ match, prediction: p }) => (
+                <li key={p.id}>
+                    <Link to={PATHS.match(match.id)} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-surface-2">
+                        <span className="min-w-0">
+                            <span className="block truncate text-sm text-muted"><bdi>{match.home}</bdi> – <bdi>{match.away}</bdi></span>
+                            <span className="font-semibold"><PredictionLabel match={match} prediction={p} /></span>
+                        </span>
+                        <span className={`font-display text-lg font-bold whitespace-nowrap ${p.status === 'WON' ? 'text-accent' : 'text-muted'}`}>
+                            {p.status === 'WON' ? t('match.won', { amount: p.gain ?? 0 })
+                                : p.status === 'LOST' ? t('bet.lost')
+                                : p.status === 'VOID' ? t('bet.refunded')
+                                : t('bet.stakeOf', { amount: p.amount })}
+                        </span>
+                    </Link>
+                </li>
+            ))}
+        </ul>
+    );
+};
 
-    // Convert selected offset to a local date string YYYY-MM-DD (pas toISOString : UTC décale le jour)
-    const dateObj = new Date();
-    dateObj.setDate(dateObj.getDate() + selectedDate);
-    const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+const MainStandings: React.FC = () => {
+    const { t } = useTranslation();
+    const { data, loading } = useStandings(MAIN_COMPETITION.id);
+    return (
+        <div className="border-t border-line">
+            <SectionTitle>{t('home.standings', { name: MAIN_COMPETITION.name })}</SectionTitle>
+            {data
+                ? <StandingsTable compact standings={data.standings.slice(0, STANDINGS_ROWS)} />
+                : <p className="px-4 py-4 text-muted">{t(loading ? 'common.loading' : 'standings.unavailable')}</p>}
+            <Link to={PATHS.standings} className="flex min-h-12 items-center border-y border-line px-4 font-semibold text-accent hover:bg-surface-2">{t('standings.all')}</Link>
+        </div>
+    );
+};
 
-    const { matches, loading, staleness } = useMatchFeed(dateStr);
-    const { apiHealth, queueJob, processQueue } = useSyncQueue(showToast);
+/** Prévenir seulement quand un match en direct n'est plus à jour. */
+const LiveDelay: React.FC<{ matches: Match[]; staleness: DataStaleness }> = ({ matches, staleness }) => {
+    const { t } = useTranslation();
+    const minutes = Math.round(staleness.minutesSinceUpdate ?? 0);
+    if (staleness.isFresh || minutes < 1 || !matches.some((m) => isInPlay(m.status))) return null;
+    const delay = minutes < 60 ? t('home.minutes', { value: minutes }) : t('home.hours', { value: Math.floor(minutes / 60) });
+    return <p role="status" className="border-b border-line bg-surface px-4 py-2.5 text-sm text-gold">{t('home.liveDelay', { delay })}</p>;
+};
+
+export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
+    const { t, i18n } = useTranslation();
+    useDocumentTitle();
+    const locale = intlLocale(i18n.language);
+    const { isAdmin } = useAuth();
+    const { favorites } = useFavorites();
+    const predictions = useMyPredictions(userId);
+    const directory = useTeamDirectory(favorites.teams.length > 0);
+
+    // Jour et filtres sont dans l'adresse : le retour depuis un match retrouve la même liste.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const setParam = (name: string, value: string | null) => setSearchParams((params) => {
+        const next = new URLSearchParams(params);
+        if (value) next.set(name, value); else next.delete(name);
+        return next;
+    }, { replace: true });
+
+    const [today] = useState(() => new Date());
+    const selectedDate = parseDay(searchParams.get('jour')) ?? today;
+    const selectedKey = dayKey(selectedDate);
+    const nearbyDays = DAY_OFFSETS.map((offset) => addDays(today, offset));
+    // Date choisie dans le calendrier, hors de la semaine affichée : la bande se place autour d'elle
+    const days = nearbyDays.some((d) => dayKey(d) === selectedKey) ? nearbyDays : [-3, -2, -1, 0, 1, 2, 3].map((offset) => addDays(selectedDate, offset));
+
+    const filter: Filter = FILTERS.find((f) => f === searchParams.get('filtre')) ?? 'all';
+    const league = searchParams.get('ligue');
+
+    const { matches, loading, staleness } = useMatchFeed(selectedKey);
+    const featured = pickFeatured(matches);
+    const leagues = [...new Set(matches.map((m) => m.competition))]
+        .sort((a, b) => Number(b === MAIN_COMPETITION.name) - Number(a === MAIN_COMPETITION.name)
+            || Number(favorites.leagues.includes(b)) - Number(favorites.leagues.includes(a)));
+
+    const isFavorite = (m: Match) => favorites.leagues.includes(m.competition) || favorites.teams.includes(m.home)
+        || favorites.teams.includes(m.away) || favorites.matches.includes(m.id);
+    const visible = matches.filter((m) => (!league || m.competition === league)
+        && (filter === 'all' || (filter === 'live' ? isInPlay(m.status) : isFavorite(m))));
+    const visibleLeagues = leagues.filter((name) => visible.some((m) => m.competition === name));
 
     // No Spoiler Mode - persisté dans localStorage
-    const [isSpoilerFree, setIsSpoilerFree] = useState(() => {
-        const saved = localStorage.getItem('betarena_no_spoiler');
-        return saved === 'true';
-    });
-
-    // Sauvegarder le mode No Spoiler dans localStorage
+    const [hideScores, setHideScores] = useState(areScoresHidden);
     useEffect(() => {
-        localStorage.setItem('betarena_no_spoiler', String(isSpoilerFree));
-    }, [isSpoilerFree]);
+        localStorage.setItem(NO_SPOILER_KEY, String(hideScores));
+    }, [hideScores]);
 
-    const toggleSpoilerMode = () => setIsSpoilerFree(!isSpoilerFree);
+    // Réservé aux admins : chaque appel consomme le quota API-Football
+    const [syncing, setSyncing] = useState(false);
+    const handleSync = async () => {
+        setSyncing(true);
+        try {
+            await httpsCallable(functions, 'syncFixtures')({ date: selectedKey });
+        } catch (e) {
+            console.error('Sync error', e);
+        } finally {
+            setSyncing(false);
+        }
+    };
 
-    // Guest Wall Modal state
-    const [showGuestWall, setShowGuestWall] = useState(false);
-    // Search Overlay state
-    const [showSearch, setShowSearch] = useState(false);
+    // Sur mobile la bande des jours défile : amener le jour choisi à l'écran
+    const selectedDayRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        selectedDayRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }, [selectedKey]);
+    const dateInputRef = useRef<HTMLInputElement>(null);
 
-    // Grouper les matchs par ligue
-    const matchesByLeague = matches.reduce((acc: Record<string, any[]>, match) => {
-        if (!acc[match.competition]) acc[match.competition] = [];
-        acc[match.competition].push(match);
-        return acc;
-    }, {});
-
-    // Matchs favoris pour le carousel (Exemple: Premier League ou IDs spécifiques)
-    const favoriteMatches = matches.filter(m => m.competition === 'Premier League' || m.competition === 'Champions League');
+    const iconButton = 'grid size-12 shrink-0 place-items-center text-muted hover:text-ink disabled:opacity-50';
+    const leagueButton = (name: string | null, label: string, count: number) => (
+        <li key={label}>
+            <button
+                type="button"
+                aria-pressed={league === name}
+                onClick={() => setParam('ligue', name)}
+                className={`flex min-h-12 w-full items-center justify-between gap-3 px-4 text-start hover:bg-surface-2 ${league === name ? 'bg-surface-2 font-bold' : ''}`}
+            >
+                <bdi className="truncate">{label}</bdi>
+                <span className="text-muted tabular-nums">{count}</span>
+            </button>
+        </li>
+    );
 
     return (
-        <div className="flex flex-col h-full overflow-y-auto">
-            {/* Offline/Staleness Banner */}
-            <OfflineBanner 
-                apiHealth={apiHealth}
-                staleness={staleness}
-                onRetry={() => processQueue()}
-            />
-            
-            <header className="pt-12 pb-2 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30 border-b border-slate-900">
-                {/* Top Bar */}
-                <div className="px-5 flex justify-between items-center mb-4">
-                    <div className="flex items-center gap-3 cursor-pointer" onClick={() => onNavigate('PROFILE')}>
-                        <AvatarDisplay avatar={user.avatar} frame={user.frame} level={user.level} />
-                        <div>
-                            <h2 className="text-sm font-black text-white leading-none">{user.username}</h2>
-                            <div className="flex items-center gap-2 mt-1">
-                                <div className="w-16"><ProgressBar value={user.xp} /></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        {/* No Spoiler Toggle */}
-                        <button
-                            onClick={toggleSpoilerMode}
-                            className={`p-2.5 rounded-full border transition-all active:scale-95 ${isSpoilerFree
-                                ? 'bg-indigo-600 border-indigo-500 text-white'
-                                : 'bg-slate-900 border-slate-800 text-slate-400'
-                                }`}
-                            title={isSpoilerFree ? 'Afficher les scores' : 'Masquer les scores'}
-                        >
-                            {isSpoilerFree ? <EyeOff size={18} /> : <Eye size={18} />}
-                        </button>
-                        {/* Refresh / Sync Button */}
-                        <button
-                            onClick={async () => {
-                                setSyncing(true);
-                                try {
-                                    const { getFunctions, httpsCallable } = await import('firebase/functions');
-                                    const functions = getFunctions();
-                                    const syncFixturesFn = httpsCallable(functions, 'syncFixtures');
-                                    const result: any = await syncFixturesFn({ date: dateStr });
-                                    console.log('Sync result:', result.data);
-                                } catch (e) {
-                                    console.error('Sync error', e);
-                                    // Queue the job for retry if it failed
-                                    await queueJob('FIXTURES', { date: dateStr });
-                                } finally {
-                                    setSyncing(false);
-                                }
-                            }}
-                            disabled={syncing}
-                            className={`p-2.5 bg-slate-900 rounded-full border border-slate-800 text-slate-400 active:scale-95 transition-transform ${syncing ? 'animate-spin' : ''}`}
-                            title="Synchroniser les matchs"
-                        >
-                            {syncing ? <Loader2 size={18} /> : <RefreshCcw size={18} />}
-                        </button>
-                        {/* Search Button */}
-                        <button onClick={() => setShowSearch(true)} className="relative p-2 text-slate-400 hover:text-white transition-colors">
-                            <div className="w-8 h-8 bg-slate-900 rounded-full flex items-center justify-center border border-slate-800">
-                                <span className="text-xs">🔍</span>
-                            </div>
-                        </button>
-                        <button onClick={toggleNotifications} className="p-2.5 bg-slate-900 rounded-full border border-slate-800 relative text-slate-400 active:scale-95 transition-transform">
-                            <Bell size={18} />
-                            <div className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-slate-950 shadow-lg" />
-                        </button>
-                        <div onClick={() => onNavigate('SHOP')} className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-full border border-slate-800 cursor-pointer active:scale-95 transition-transform">
-                            <Coins size={14} className="text-yellow-500" />
-                            <span className="text-sm font-black text-white">{user.coins.toLocaleString()}</span>
-                        </div>
-                    </div>
-                </div>
+        <div className="flex flex-1 flex-col bg-surface">
+            <h1 className="sr-only">{t('home.title')}</h1>
+            {featured && <FeaturedMatch key={featured.id} match={featured} hideScore={hideScores} />}
+            <LiveDelay matches={matches} staleness={staleness} />
 
-                {/* Date Selector */}
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-2">
-                    <button className="p-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-slate-400 flex-shrink-0">
-                        <Calendar size={18} />
-                    </button>
-                    {dateNav.map((date) => (
+            <div role="group" aria-label={t('home.days')} className="sticky top-[var(--bar-top)] z-20 grid auto-cols-[minmax(6rem,1fr)] grid-flow-col gap-px overflow-x-auto border-b border-line bg-line no-scrollbar">
+                {days.map((date) => {
+                    const key = dayKey(date);
+                    const isSelected = key === selectedKey;
+                    const offset = DAY_OFFSETS.find((o) => dayKey(addDays(today, o)) === key);
+                    const near = NEAR_DAYS[offset as keyof typeof NEAR_DAYS];
+                    return (
                         <button
-                            key={date.id}
-                            onClick={() => setSelectedDate(date.id)}
-                            className={`flex flex-col items-center justify-center px-4 py-1.5 rounded-2xl min-w-[70px] transition-all border ${selectedDate === date.id
-                                ? 'bg-emerald-500 border-emerald-500 text-black shadow-lg shadow-emerald-500/20 scale-105'
-                                : 'bg-slate-900 border-slate-800 text-slate-500'
-                                }`}
+                            key={key}
+                            type="button"
+                            aria-pressed={isSelected}
+                            ref={isSelected ? selectedDayRef : undefined}
+                            onClick={() => setParam('jour', offset === 0 ? null : key)}
+                            className={`min-h-13 px-2 font-display text-lg font-bold whitespace-nowrap ${isSelected ? 'bg-accent text-on-accent' : 'bg-surface text-muted hover:bg-surface-2 hover:text-ink'}`}
                         >
-                            <span className="text-[9px] font-black uppercase tracking-wider opacity-80">{date.label === "AUJOURD'HUI" ? "AUJ." : date.label}</span>
-                            <span className="text-xs font-bold leading-none mt-0.5">{date.short.split(' ')[1]}</span>
+                            {near ? t(near) : new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' }).format(date)}
                         </button>
-                    ))}
-                </div>
-            </header>
+                    );
+                })}
+            </div>
 
-            <main className="flex-1 overflow-y-auto px-4 pt-4 pb-24 no-scrollbar">
-                {loading && (
-                    <div className="flex items-center justify-center py-8">
-                        <Loader2 size={24} className="text-emerald-500 animate-spin" />
-                        <span className="text-xs text-slate-500 ml-2">Chargement...</span>
-                    </div>
-                )}
-                {!loading && matches.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <Calendar size={32} className="text-slate-700 mb-3" />
-                        <p className="text-sm font-bold text-slate-400">Aucun match ce jour</p>
-                        <p className="text-xs text-slate-600 mt-1">Choisis un autre jour ou synchronise les matchs.</p>
-                    </div>
-                )}
-                {/* Matchs Favoris (Carousel Horizontal) */}
-                {favoriteMatches.length > 0 && (
-                <div className="mb-6">
-                    <div className="flex justify-between items-end mb-3 px-1">
-                        <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                            <Star size={12} className="text-yellow-500 fill-yellow-500" /> A l'affiche
-                        </h3>
-                        <span className="text-[10px] font-bold text-emerald-500">Voir tout</span>
-                    </div>
-                    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-2">
-                        {favoriteMatches.map(match => {
-                            const isMatchLive = match.status === 'LIVE' || match.status === 'LIVE_1ST_HALF' || match.status === 'LIVE_2ND_HALF' || match.status === 'HALF_TIME';
-                            return (
-                                <div
-                                    key={match.id}
-                                    onClick={() => onMatchClick(match)}
-                                    className="min-w-[260px] bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-4 relative overflow-hidden group cursor-pointer active:scale-[0.98] transition-transform"
+            <div className="flex-1 md:grid md:grid-cols-[1fr_20rem] xl:grid-cols-[14rem_1fr_21rem]">
+                <aside className="hidden border-e border-line xl:block">
+                    <SectionTitle>{t('home.competitions')}</SectionTitle>
+                    <ul className="divide-y divide-line border-b border-line">
+                        {leagueButton(null, t('home.allCompetitions'), matches.length)}
+                        {leagues.map((name) => leagueButton(name, name, matches.filter((m) => m.competition === name).length))}
+                    </ul>
+                    <SectionTitle>{t('home.myTeams')}</SectionTitle>
+                    {favorites.teams.length === 0
+                        ? <p className="px-4 py-4 text-muted">{t('home.noTeams')}</p>
+                        : (
+                            <ul className="divide-y divide-line border-b border-line">
+                                {favorites.teams.map((name) => {
+                                    const team = directory.teams.find((entry) => entry.name === name);
+                                    return (
+                                        <li key={name} className="flex items-center justify-between ps-4 hover:bg-surface-2">
+                                            {team
+                                                ? <Link to={PATHS.team(team.id)} className="flex min-h-12 min-w-0 flex-1 items-center"><bdi className="truncate">{name}</bdi></Link>
+                                                : <bdi className="truncate">{name}</bdi>}
+                                            <FavoriteButton entityType="TEAM" entityId={name} />
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                </aside>
+
+                <div className="min-w-0">
+                    <div className="flex items-center border-b border-line">
+                        <div role="group" aria-label={t('home.filters')} className="me-auto flex">
+                            {FILTERS.map((value) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={filter === value}
+                                    onClick={() => setParam('filtre', value === 'all' ? null : value)}
+                                    className={`min-h-12 px-3 font-display text-lg font-bold sm:px-4 ${filter === value ? 'text-ink shadow-[inset_0_-4px_0_var(--accent)]' : 'text-muted hover:text-ink'}`}
                                 >
-                                    <div className="absolute top-0 right-0 p-3 opacity-10 group-hover:opacity-20 transition-opacity"><Trophy size={40} /></div>
-                                    <div className="flex justify-between text-[10px] font-black text-slate-500 uppercase mb-3">
-                                        <span>{match.competition}</span>
-                                        {isMatchLive && <span className="text-red-500 animate-pulse">LIVE {match.minute}'</span>}
-                                    </div>
-                                    <div className="flex items-center justify-between gap-4">
-                                        <div className="flex flex-col items-center gap-1">
-                                            <TeamLogo src={match.homeLogo} alt={match.home} size="lg" />
-                                            <span className="text-xs font-bold text-white">{match.home}</span>
-                                        </div>
-                                        <div className="text-2xl font-black text-white bg-slate-900/50 px-3 py-1 rounded-lg backdrop-blur-sm">
-                                            {match.status === 'SCHEDULED'
-                                                ? 'VS'
-                                                : isSpoilerFree
-                                                    ? '? - ?'
-                                                    : `${match.score.h}-${match.score.a}`
-                                            }
-                                        </div>
-                                        <div className="flex flex-col items-center gap-1">
-                                            <TeamLogo src={match.awayLogo} alt={match.away} size="lg" />
-                                            <span className="text-xs font-bold text-white">{match.away}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-                )}
-
-                {/* Ligues Groupées */}
-                <div className="space-y-6">
-                    {Object.entries(matchesByLeague).map(([leagueName, matches]) => (
-                        <div key={leagueName} className="animate-slide-up">
-                            <div className="flex items-center gap-2 mb-3 px-1 sticky top-0 bg-slate-950/50 backdrop-blur-sm py-2 z-10">
-                                <span className="text-xl">{(MOCK_LEAGUES as Record<string, { country: string; logo: string }>)[leagueName]?.country || '🌍'}</span>
-                                <h3 className="text-sm font-black text-white uppercase tracking-wide flex-1">{leagueName}</h3>
-                                <FavoriteButton
-                                    entityType="LEAGUE"
-                                    entityId={leagueName}
-                                    size="sm"
-                                    onGuestBlock={() => setShowGuestWall(true)}
-                                />
-                                <ChevronDown size={14} className="text-slate-600" />
-                            </div>
-                            <div className="space-y-2">
-                                {matches.map((match: any) => (
-                                    <MatchCard key={match.id} match={match} onClick={() => onMatchClick(match)} noSpoiler={isSpoilerFree} />
-                                ))}
-                            </div>
+                                    {t(`home.filter.${value}`)}
+                                </button>
+                            ))}
                         </div>
-                    ))}
+                        {isAdmin && (
+                            <button type="button" onClick={handleSync} disabled={syncing} aria-label={t('home.sync')} className={`${iconButton} max-sm:hidden`}>
+                                <RefreshCcw size={20} className={syncing ? 'animate-spin' : ''} />
+                            </button>
+                        )}
+                        <button type="button" onClick={() => setHideScores((v) => !v)} aria-label={t(hideScores ? 'home.showScores' : 'home.hideScores')} className={iconButton}>
+                            {hideScores ? <EyeOff size={20} /> : <Eye size={20} />}
+                        </button>
+                        <div className="relative">
+                            <button type="button" onClick={() => dateInputRef.current?.showPicker()} aria-label={t('home.pickDate')} className={iconButton}><CalendarDays size={20} /></button>
+                            <input
+                                ref={dateInputRef}
+                                type="date"
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                value={selectedKey}
+                                onChange={(e) => e.target.value && setParam('jour', e.target.value === dayKey(today) ? null : e.target.value)}
+                                className="pointer-events-none absolute inset-0 size-full opacity-0"
+                            />
+                        </div>
+                    </div>
+
+                    {league && (
+                        <button type="button" onClick={() => setParam('ligue', null)} className="flex min-h-12 w-full items-center gap-2 border-b border-line px-4 font-semibold xl:hidden">
+                            <X size={18} aria-hidden="true" /> {t('home.onlyCompetition', { name: league })}
+                        </button>
+                    )}
+
+                    {loading && <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
+                    {!loading && visible.length === 0 && (
+                        <div className="px-4 py-14">
+                            <h2 className="text-3xl font-extrabold">{t(matches.length === 0 ? 'home.emptyTitle' : 'home.emptyFilterTitle')}</h2>
+                            <p className="pt-1 text-muted">{t(matches.length === 0 ? 'home.emptyText' : filter === 'favorites' ? 'home.emptyFavorites' : 'home.emptyFilterText')}</p>
+                        </div>
+                    )}
+
+                    {visibleLeagues.map((name) => {
+                        const competition = competitionByName(name);
+                        return (
+                        <section key={name} className="border-b border-line">
+                            <div className="flex min-h-12 items-center gap-1 bg-surface-2 ps-4 pe-1">
+                                <h2 className="text-xl font-bold">
+                                    {competition
+                                        ? <Link to={PATHS.competition(competition.id)} className="flex min-h-11 items-center hover:underline"><bdi>{name}</bdi></Link>
+                                        : <bdi>{name}</bdi>}
+                                </h2>
+                                <FavoriteButton entityType="LEAGUE" entityId={name} />
+                                {visible.some((m) => m.competition === name && is1N2Open(m.status)) && (
+                                    <span className="ms-auto pe-3 text-sm text-muted max-sm:hidden">{t('home.votesLegend')}</span>
+                                )}
+                            </div>
+                            <ul className="divide-y divide-line">
+                                {visible.filter((m) => m.competition === name).map((match) => (
+                                    <li key={match.id}><MatchRow match={match} hideScore={hideScores} predictions={predictions[match.id]} /></li>
+                                ))}
+                            </ul>
+                        </section>
+                        );
+                    })}
                 </div>
-            </main>
 
-            {/* Guest Wall Modal */}
-            <GuestWallModal
-                isOpen={showGuestWall}
-                onClose={() => setShowGuestWall(false)}
-                onLogin={() => setShowGuestWall(false)}
-                onSignup={() => setShowGuestWall(false)}
-            />
+                <aside className="md:border-s md:border-line">
+                    <SectionTitle>{t('home.myPredictions')}</SectionTitle>
+                    <MyPredictions matches={matches} byMatch={predictions} />
+                    <LatestNews />
+                    <MainStandings />
+                </aside>
+            </div>
 
-            {/* Search Overlay */}
-            <SearchOverlay
-                isOpen={showSearch}
-                onClose={() => setShowSearch(false)}
-                onNavigate={(type, id) => {
-                    console.log('Navigate to:', type, id);
-                    if (type === 'LEAGUE') {
-                        // Scroll to header logic or nav
-                    }
-                }}
-            />
+            <section className="grid bg-[#0b5a3c] text-white md:grid-cols-[1fr_1.2fr]">
+                <div className="px-4 py-9 md:px-6">
+                    <h2 className="text-5xl leading-none font-extrabold">{t('nav.fantasy')}</h2>
+                    <p className="max-w-md pt-3 text-lg">{t('home.fantasyText')}</p>
+                    <Link to={PATHS.fantasy} className="mt-5 inline-flex min-h-12 items-center rounded-xs bg-white px-5 font-display text-lg font-bold text-[#0b5a3c] hover:bg-white/85">{t('home.fantasyAction')}</Link>
+                </div>
+                <div aria-hidden="true" className="relative hidden overflow-hidden bg-[repeating-linear-gradient(180deg,#0d6644_0_3.75rem,#0b5a3c_3.75rem_7.5rem)] md:block">
+                    <div className="absolute inset-x-[30%] -top-0.5 h-20 border-2 border-white/45" />
+                    <div className="absolute -bottom-20 left-1/2 size-40 -translate-x-1/2 rounded-full border-2 border-white/45" />
+                </div>
+            </section>
         </div>
     );
 };

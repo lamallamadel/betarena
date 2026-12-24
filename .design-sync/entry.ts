@@ -1,6 +1,8 @@
 // Curated design-sync entry: re-exports BetArena's presentational components only.
 // Data-bound views (Firebase hooks, AuthContext) are intentionally excluded.
 export { AvatarDisplay } from '../src/components/ui/AvatarDisplay';
+// Textes des composants traduits (react-i18next)
+import "../src/i18n";
 export { ProgressBar } from '../src/components/ui/ProgressBar';
 export { TeamLogo } from '../src/components/ui/TeamLogo';
 export { ToastNotification } from '../src/components/ui/ToastNotification';

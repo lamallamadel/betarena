@@ -1,5 +1,6 @@
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import {
@@ -110,13 +111,24 @@ interface ApiOddsResponse {
     }>;
 }
 
+interface ApiStandingRecord {
+    played: number;
+    win: number;
+    draw: number;
+    lose: number;
+    goals: { for: number; against: number };
+}
+
 interface ApiStanding {
     rank: number;
     team: { id: number; name: string; logo: string };
     points: number;
     goalsDiff: number;
-    form: string;
-    all: { played: number; win: number; draw: number; lose: number; goals: { for: number; against: number } };
+    form: string | null;
+    description: string | null;
+    all: ApiStandingRecord;
+    home: ApiStandingRecord;
+    away: ApiStandingRecord;
 }
 
 // ============================================
@@ -179,7 +191,7 @@ function gridToCoordinates(grid: string | null, formation: string): { x: number;
 // ============================================
 
 interface ApiQuotaLog {
-    timestamp: admin.firestore.FieldValue;
+    timestamp: FieldValue;
     endpoint: string;
     success: boolean;
     status_code?: number;
@@ -203,7 +215,7 @@ async function logApiCall(
         const dateKey = now.toISOString().split('T')[0]; // YYYY-MM-DD
 
         const logData: ApiQuotaLog = {
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
+            timestamp: FieldValue.serverTimestamp(),
             endpoint,
             success,
             status_code: statusCode,
@@ -225,11 +237,11 @@ async function logApiCall(
 
         await dailyRef.set({
             date: dateKey,
-            total_calls: admin.firestore.FieldValue.increment(1),
-            successful_calls: admin.firestore.FieldValue.increment(success ? 1 : 0),
-            failed_calls: admin.firestore.FieldValue.increment(success ? 0 : 1),
-            total_response_time: admin.firestore.FieldValue.increment(responseTimeMs),
-            last_updated: admin.firestore.FieldValue.serverTimestamp(),
+            total_calls: FieldValue.increment(1),
+            successful_calls: FieldValue.increment(success ? 1 : 0),
+            failed_calls: FieldValue.increment(success ? 0 : 1),
+            total_response_time: FieldValue.increment(responseTimeMs),
+            last_updated: FieldValue.serverTimestamp(),
             last_remaining: quotaHeaders?.remaining,
             last_limit: quotaHeaders?.limit,
         }, { merge: true });
@@ -252,7 +264,7 @@ async function updateApiHealth(success: boolean, error?: string) {
         if (success) {
             await healthRef.set({
                 isOnline: true,
-                lastSuccessfulCall: admin.firestore.FieldValue.serverTimestamp(),
+                lastSuccessfulCall: FieldValue.serverTimestamp(),
                 consecutiveFailures: 0,
             }, { merge: true });
         } else {
@@ -269,7 +281,7 @@ async function updateApiHealth(success: boolean, error?: string) {
                 consecutiveFailures: newFailures,
                 lastError: error || 'Unknown error',
                 estimatedRecoveryTime: Date.now() + retryDelay,
-                lastFailure: admin.firestore.FieldValue.serverTimestamp(),
+                lastFailure: FieldValue.serverTimestamp(),
             }, { merge: true });
         }
     } catch (err) {
@@ -617,7 +629,7 @@ function mapFixtureToMatch(f: ApiFixture) {
         homeLogo: f.teams.home.logo,
         awayLogo: f.teams.away.logo,
         time,
-        kickoff_at: admin.firestore.Timestamp.fromMillis(f.fixture.timestamp * 1000),
+        kickoff_at: Timestamp.fromMillis(f.fixture.timestamp * 1000),
         status,
         minute: f.fixture.status.elapsed || 0,
         score: {
@@ -634,7 +646,7 @@ function mapFixtureToMatch(f: ApiFixture) {
             a: f.score.penalty.away ?? 0,
         } : null,
         referee: f.fixture.referee,
-        updated_at: admin.firestore.FieldValue.serverTimestamp(),
+        updated_at: FieldValue.serverTimestamp(),
     };
 }
 
@@ -705,6 +717,50 @@ function getStandingsRef(leagueId: number) {
     return db.collection("artifacts").doc(APP_ID)
         .collection("public").doc("data")
         .collection("standings").doc(`league_${leagueId}`);
+}
+
+/** Zone du classement, déduite du champ `description` de l'API (RG-I03). */
+function mapZone(description: string | null): string {
+    const text = (description || "").toLowerCase();
+    if (text.includes("relegation")) return "RELEGATION";
+    if (text.includes("conference")) return "CONFERENCE";
+    if (text.includes("champions league")) return "CHAMPIONS_LEAGUE";
+    if (text.includes("europa") || text.includes("confederation cup")) return "EUROPA";
+    return "NONE";
+}
+
+function mapRecord(record: ApiStandingRecord) {
+    return {
+        played: record.played,
+        won: record.win,
+        drawn: record.draw,
+        lost: record.lose,
+        goals_for: record.goals.for,
+        goals_against: record.goals.against,
+    };
+}
+
+/** Enregistre un classement ; l'ordre est celui du fournisseur (RG-I01). */
+async function saveStandings(leagueId: number, standings: ApiStanding[]) {
+    await getStandingsRef(leagueId).set({
+        league_id: leagueId,
+        league_name: SUPPORTED_LEAGUES[leagueId],
+        season: CURRENT_SEASON,
+        standings: standings.map((s) => ({
+            rank: s.rank,
+            team: s.team.name,
+            team_id: s.team.id,
+            team_logo: s.team.logo,
+            points: s.points,
+            goal_diff: s.goalsDiff,
+            form: s.form || "",
+            zone: mapZone(s.description),
+            ...mapRecord(s.all),
+            home: mapRecord(s.home),
+            away: mapRecord(s.away),
+        })),
+        updated_at: FieldValue.serverTimestamp(),
+    });
 }
 
 // ============================================
@@ -875,29 +931,7 @@ export const syncStandings = onCall(async (request) => {
             const standings = (response[0] as any)?.league?.standings?.[0] as ApiStanding[] | undefined;
             if (!standings) continue;
 
-            const mapped = standings.map((s) => ({
-                rank: s.rank,
-                team: s.team.name,
-                team_id: s.team.id,
-                team_logo: s.team.logo,
-                points: s.points,
-                played: s.all.played,
-                won: s.all.win,
-                drawn: s.all.draw,
-                lost: s.all.lose,
-                goals_for: s.all.goals.for,
-                goals_against: s.all.goals.against,
-                goal_diff: s.goalsDiff,
-                form: s.form,
-            }));
-
-            await getStandingsRef(lid).set({
-                league_id: lid,
-                league_name: SUPPORTED_LEAGUES[lid],
-                season: CURRENT_SEASON,
-                standings: mapped,
-                updated_at: admin.firestore.FieldValue.serverTimestamp(),
-            });
+            await saveStandings(lid, standings);
         } catch (error: any) {
             hasErrors = true;
             logger.error(`Error syncing standings for league ${lid}`, { error: error.message });
@@ -1085,28 +1119,7 @@ export const scheduledFixtureSync = onSchedule(
                 if (response && response.length > 0) {
                     const standings = (response[0] as any)?.league?.standings?.[0] as ApiStanding[] | undefined;
                     if (standings) {
-                        const mapped = standings.map((s) => ({
-                            rank: s.rank,
-                            team: s.team.name,
-                            team_id: s.team.id,
-                            team_logo: s.team.logo,
-                            points: s.points,
-                            played: s.all.played,
-                            won: s.all.win,
-                            drawn: s.all.draw,
-                            lost: s.all.lose,
-                            goals_for: s.all.goals.for,
-                            goals_against: s.all.goals.against,
-                            goal_diff: s.goalsDiff,
-                            form: s.form,
-                        }));
-                        await getStandingsRef(leagueId).set({
-                            league_id: leagueId,
-                            league_name: SUPPORTED_LEAGUES[leagueId],
-                            season: CURRENT_SEASON,
-                            standings: mapped,
-                            updated_at: admin.firestore.FieldValue.serverTimestamp(),
-                        });
+                        await saveStandings(leagueId, standings);
                     }
                 }
             } catch (err) {

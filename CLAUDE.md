@@ -14,6 +14,8 @@ Stack: React 19 + TypeScript 5.9 + Vite (`rolldown-vite`, pinned via `overrides`
 # Frontend (repo root)
 npm run dev                 # Vite dev server
 npm run build               # validate:env → tsc -b → vite build (fails if .env is incomplete)
+npm run emulators           # local Auth + Firestore + Functions emulators (needs Java; build functions first)
+npm run dev:emulators       # Vite against those emulators instead of the shared crossteamz project
 npm run lint                # ESLint 9 flat config; ignores functions/**
 npm run validate:env        # scripts/validate-env.js (--frontend / --functions variants exist)
 
@@ -41,19 +43,27 @@ Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.en
 `APP_ID = "botola-v1"` everywhere; each functions file declares its own `const APP_ID`. Most data sits under `artifacts/botola-v1/`:
 - `users/{uid}/data/profile` (coins, xp, `isAdmin`), `users/{uid}/data/favorites`, `users/{uid}/predictions/{matchId}_{type}`, `users/{uid}/blitz_entries/…`, `users/{uid}/cards/…`
 - `public/data/{matches,match_events,messages,presence,admin_logs,gameweeks}`: shared data
+- `public/data/news/{slug}`: articles written in the admin panel (French required, Arabic optional; plain text with `##` subheadings, never HTML). `status` is `draft`, `published` or `test` (samples, only requested on localhost). Code in `src/features/news/`.
+- `public/data/gameweeks/{id}` (admin) with real player stats in its `stats` subcollection, and `users/{uid}/lineups/{gameweekId}` (one doc, players included, written only by `functions/src/fantasy.ts`). Status `LIVE` locks lineups, `FINISHED` scores and pays them; without stats nothing is paid. Scoring is in `functions/src/fantasyScoring.ts`; `src/features/fantasy/team.ts` must keep the same formations and slots.
+- `public/data/blitz_tournaments/{id}` (admin) with real player stats in `stats`, and a `leaderboard` subcollection published by the server. Entries are `users/{uid}/blitz_entries/{tournamentId}`, written only by `functions/src/blitz.ts` (join and lineup close at `start_time`). Setting the status to `COMPLETED` triggers `onBlitzCompleted` (`functions/src/resolveBlitz.ts`), which scores with the Fantazia scale and pays once; without stats nothing is paid.
+- `private_leagues/{id}`: friends' leagues, one doc with the members map and their points (written only by `functions/src/leagues.ts` and match resolution), readable by members; its chat is the `messages` subcollection.
 - `config/feature_flags/environments/{dev|staging|prod}` and `config/feature_flags/logs`
 - `admin/…` (api_health, sync_queue, API quota stats), `analytics/…`
-- `leaderboard/{userId}` is a **top-level** collection, outside `artifacts/`.
+- `leaderboard/{userId}` is a **top-level** collection, outside `artifacts/`. It is the public copy of a profile (pseudo, avatar, level, coins), written only by the `onProfileWritten` trigger.
+- `public/data/standings/league_{id}` holds team standings (written by `syncStandings`); `mock_{id}` are test ones, shown on localhost only.
 
-**Path mismatch to watch for:** `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers on top-level `matches/{matchId}`, but the frontend and the sync functions use `artifacts/botola-v1/public/data/matches/{id}`. Check which path is authoritative before touching match resolution. `onGameweekLive` already uses the `artifacts/…` path.
+Match resolution: `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers on `artifacts/botola-v1/public/data/matches/{id}`. The `resolveMatch` HTTP endpoint is public, so it only takes a `matchId` and reads the score from Firestore.
 
 `firestore.rules` enforces owner and admin checks. Admin = `isAdmin == true` on the user's profile doc, and users cannot set it themselves (`grantAdminAccess`/`revokeAdminAccess` callables manage it). Adding a collection usually means adding a rule and possibly an index in `firestore.indexes.json`.
 
 ### Frontend structure
-- **No router.** `App.tsx` holds a `currentView` string (`HOME`, `MATCH`, `SOCIAL`, `LEADERBOARD`, `PROFILE`, `SHOP`, `MARKETPLACE`, `INVENTORY`, `FANTASY`, `BLITZ`) and renders by conditional. A new view needs a branch there, plus a bottom-nav button if it should be reachable. Query-string modes: `?admin=true` (AdminApp, bypasses maintenance), `?standings=true`.
-- Feature-module layout (in migration): betting and match live in `src/features/{betting,match}/` with `components/`, `hooks/`, `types.ts`, and a barrel `index.ts`. Other domains still use `src/components/{domain}/` and `src/hooks/use*.ts`. `useBetting` is at `src/features/betting/hooks/useBetting.ts`, not `src/hooks/`.
+- **Routing:** `react-router` (declarative mode, `BrowserRouter` in `main.tsx`). `App.tsx` holds auth/maintenance gates and `<Routes>`; paths live in `src/routes/paths.ts` (never hard-code them). A new page needs a path, a `<Route>`, and an entry in `AppShell` navigation if it should be reachable. Query-string mode: `?admin=true` (AdminApp, bypasses maintenance).
+- **Shell:** `src/components/layout/AppShell.tsx` (top bar, mobile bottom bar, footer). The page itself scrolls; use `--bar-top` / `--bar-bottom` for sticky or fixed-height blocks. Only the admin panel keeps the old `slate-*` look (dark, LTR, French).
+- **Theme and language:** semantic colours in `src/index.css` (`bg-app`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-accent`…), dark by default, `data-theme="light"` optional (`useTheme`). Strings in `src/locales/{fr,ar}.json` via `react-i18next`; Arabic is RTL, so use logical classes (`ms-`, `pe-`, `start-`, `text-start`). Dialogs use `src/components/ui/Dialog.tsx`.
+- Feature-module layout (in migration): betting and match live in `src/features/{betting,match}/` with `components/`, `hooks/`, `types.ts`, and a barrel `index.ts`. Other domains still use `src/components/{domain}/` and `src/hooks/use*.ts`. `useBetting` is at `src/features/betting/hooks/useBetting.ts`, not `src/hooks/`. Competitions, standings, fixtures and team lookup live in `src/features/competition/` (`COMPETITIONS` must match `SUPPORTED_LEAGUES` in `functions/src/sportsapi.ts`; the client reads `useStandings`, `useFixtures`, `useTeamDirectory`). Status rules for the UI (live, 1N2 open, exact score open, vote %) live in `src/features/match/status.ts`; use them instead of comparing `match.status` by hand.
+- Cards, packs and sales are in `src/features/market/`, Blitz in `src/features/blitz/`, shop and daily bonus in `src/features/shop/`, profile in `src/features/profile/`. Keep `SHOP_ITEMS` (`src/features/shop/shop.ts`) in step with `functions/src/economy.ts`, and `src/utils/levels.ts` with `functions/src/levels.ts` (a level is always computed from XP, never stored on the profile).
 - Shared types are in `src/types/types.ts`. Feature-local types are in `src/features/*/types.ts`.
-- `main.tsx` wraps only `<AuthProvider>`. Feature flags come from the `useFeatureFlags` hook (`src/hooks/useFeatureFlags.ts`, with Firestore `onSnapshot` and defaults); `useFeatureFlag` is a re-export. `FeatureFlagsContext`/`FeatureFlagsProvider` exists but is **not mounted**, so don't call `useFeatureFlagsContext`. The environment is picked from the hostname (localhost → dev).
+- `main.tsx` wraps `<BrowserRouter>` and `<AuthProvider>` only. Feature flags come from the `useFeatureFlags` hook (`src/hooks/useFeatureFlags.ts`, with Firestore `onSnapshot` and defaults); `useFeatureFlag` is a re-export. `FeatureFlagsContext`/`FeatureFlagsProvider` exists but is **not mounted**, so don't call `useFeatureFlagsContext`. The environment is picked from the hostname (localhost → dev).
 - Auth is anonymous Firebase auth. Onboarding then creates the profile (500 coins, +200 with referral).
 - The client calls functions through `httpsCallable` (e.g. `syncLiveMatch`, `getMarketplaceErrorStats`). Rule RG-C01: never call API-Football from the client; go through functions.
 - Offline support: `useOfflineMode` + `useSyncQueue` (see `docs/OFFLINE_MODE.md`).
@@ -62,7 +72,7 @@ Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.en
 - RG-A01: 1N2 locked once `status !== 'PRE_MATCH'`.
 - RG-A02: exact score editable until `LIVE_2ND_HALF`/`FINISHED`.
 - RG-A03: stakes debited in a Firestore `runTransaction`. Predictions are upserts keyed `{matchId}_{type}`, and changing a bet refunds the old stake in the same transaction.
-- RG-A04: friends' picks hidden pre-match; global vote % public.
+- RG-A04: friends' picks hidden pre-match; global vote % public. Votes are counters on the match doc (`votes.{h,n,a}`), written only by the `placeBet` function.
 - RG-B01–B03: results include extra time and penalties. Payout mode is `ODDS_MULTIPLIER` | `FIXED` | `PARI_MUTUEL`. A penalty-miss bet wins if a penalty is missed and is void if none is taken.
 - RG-B05: leaderboard ties break alphabetically by pseudo.
 - RG-F01/F02: +10 coins per share, max 3 rewarded per day (server-side `rewardShare`).
@@ -73,7 +83,7 @@ Match statuses: `PRE_MATCH | SCHEDULED | LIVE_1ST_HALF | HALF_TIME | LIVE_2ND_HA
 ## Conventions
 - UI strings and most code comments are in **French**. Identifiers are in English.
 - Components use named exports (only `App.tsx` is a default export). File names mix PascalCase and camelCase (`bettingForm.tsx`, `matchHeader.tsx`), so match the existing file when importing.
-- Dark, mobile-first styling: `max-w-md` container, `bg-slate-950`, accents `emerald-500` / `yellow-500`.
+- New UI: flush full-width sections separated by 1px lines, not floating rounded cards; semantic colours, no `slate-*`.
 - `any` is common in older code. Prefer the real types from `types.ts` in new code.
 
 ## Reference docs

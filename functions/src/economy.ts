@@ -1,6 +1,8 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
+import { levelFor } from "./levels";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -34,7 +36,7 @@ const DAILY_BONUS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const DAILY_BONUS_XP = 50;
 
 // Catalogue boutique : la source de vérité des prix est ici, pas dans le client.
-// Garder aligné sur MOCK_SHOP (src/data/mockData.ts), qui sert à l'affichage.
+// Garder aligné sur SHOP_ITEMS (src/features/shop/shop.ts), qui sert à l'affichage.
 const SHOP_CATALOG: Record<number, { price: number; minLevel: number; type: "AVATAR" | "FRAME"; asset: string }> = {
     1: { price: 500, minLevel: 1, type: "AVATAR", asset: "🦁" },
     2: { price: 1200, minLevel: 3, type: "AVATAR", asset: "🥷" },
@@ -122,7 +124,7 @@ export const createProfile = onCall(async (request) => {
             dailyShareCount: 0,
             lastShareDate: "",
             isAdmin: false,
-            createdAt: admin.firestore.FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
         });
     });
 
@@ -133,6 +135,9 @@ export const createProfile = onCall(async (request) => {
 // ============================================
 // PARIS (RG-A01, RG-A02, RG-A03)
 // ============================================
+
+/** Choix 1N2 → champ du match (cotes et votes). */
+const VOTE_KEYS: Record<string, "h" | "n" | "a"> = { "1": "h", "N": "n", "2": "a" };
 
 export const placeBet = onCall(async (request) => {
     const uid = requireUid(request);
@@ -190,11 +195,24 @@ export const placeBet = onCall(async (request) => {
         }
 
         // Cote lue sur le match (1N2) ; sinon barème forfaitaire proportionnel à la mise
-        const oddKey = sel === "1" ? "h" : sel === "N" ? "n" : "a";
+        const oddKey = VOTE_KEYS[sel];
         const odd = type === "1N2" && match.odds && typeof match.odds[oddKey] === "number" ? match.odds[oddKey] : null;
         const potentialGain = odd
             ? Math.floor(stake * odd)
             : Math.floor(stake * (FIXED_GAIN_PER_100[type] / 100));
+
+        // Votes de la communauté (RG-A04), affichés en % sur le match. Un vote par joueur :
+        // changer de choix déplace le vote. voteCounted distingue les paris d'avant ce compteur.
+        // Limite : ~1 écriture/s par match ; au-delà, passer à un compteur réparti.
+        if (type === "1N2") {
+            const previousKey = previous?.voteCounted ? VOTE_KEYS[String(previous.selection)] : undefined;
+            if (previousKey !== VOTE_KEYS[sel]) {
+                t.update(matchRef, {
+                    [`votes.${VOTE_KEYS[sel]}`]: FieldValue.increment(1),
+                    ...(previousKey ? { [`votes.${previousKey}`]: FieldValue.increment(-1) } : {}),
+                });
+            }
+        }
 
         t.update(userRef, { coins: available - stake });
         t.set(predRef, {
@@ -209,6 +227,7 @@ export const placeBet = onCall(async (request) => {
             timestamp: Date.now(),
             // Seuls les paris marqués "server" voient leur potentialGain payé tel quel
             source: "server",
+            ...(type === "1N2" ? { voteCounted: true } : {}),
         });
         return { balance: available - stake, potentialGain };
     });
@@ -233,7 +252,7 @@ export const buyShopItem = onCall(async (request) => {
         const profile = snap.data() || {};
         const inventory: unknown[] = Array.isArray(profile.inventory) ? profile.inventory : [];
         if (inventory.includes(itemId)) throw new HttpsError("already-exists", "Déjà possédé !");
-        if ((Number(profile.level) || 1) < item.minLevel) {
+        if (levelFor(profile.xp) < item.minLevel) {
             throw new HttpsError("failed-precondition", `Niveau ${item.minLevel} requis.`);
         }
         const coins = Number(profile.coins) || 0;
@@ -241,7 +260,7 @@ export const buyShopItem = onCall(async (request) => {
 
         t.update(userRef, {
             coins: coins - item.price,
-            inventory: admin.firestore.FieldValue.arrayUnion(itemId),
+            inventory: FieldValue.arrayUnion(itemId),
         });
         return { balance: coins - item.price };
     });

@@ -1,0 +1,20 @@
+/** Adresses de l'app. Toujours passer par ici plutôt que d'écrire un chemin en dur. */
+export const PATHS = {
+    home: '/',
+    match: (id: string) => `/match/${encodeURIComponent(id)}`,
+    competition: (id: number | string) => `/competition/${id}`,
+    team: (id: number | string) => `/equipe/${id}`,
+    news: '/actualites',
+    article: (slug: string) => `/actualites/${slug}`,
+    standings: '/classements',
+    fantasy: '/fantazia',
+    fantasyResults: '/fantazia?vue=resultats',
+    leagues: '/ligues',
+    league: (id: string) => `/ligues/${id}`,
+    blitz: '/blitz',
+    blitzTournament: (id: string) => `/blitz?tournoi=${encodeURIComponent(id)}`,
+    profile: '/profil',
+    shop: '/boutique',
+    market: '/marche',
+    inventory: '/inventaire',
+} as const;

@@ -1,129 +1,70 @@
-import { useState, useEffect, useMemo } from 'react';
-import { MOCK_MATCHES, MOCK_LEAGUES } from '../data/mockData';
+import { useMemo, useState } from 'react';
+import { COMPETITIONS } from '../features/competition/competitions';
+import { useTeamDirectory } from '../features/competition/hooks/useTeamDirectory';
 
 export interface SearchResult {
-    id: string;
     type: 'TEAM' | 'LEAGUE';
+    id: number;
     name: string;
-    description?: string; // Country for team
-    logo: string;
+    /** Équipe seulement. */
+    logo?: string;
+    /** Compétition de l'équipe. */
+    detail?: string;
 }
 
-interface UseSearchReturn {
-    query: string;
-    setQuery: (q: string) => void;
-    results: SearchResult[];
-    history: SearchResult[];
-    addToHistory: (item: SearchResult) => void;
-    clearHistory: () => void;
-    isSearching: boolean;
-}
+const HISTORY_KEY = 'betarena_recent_searches';
+const MAX_HISTORY = 5;
+const MAX_RESULTS = 12;
 
-const HISTORY_KEY = 'betarena_search_history';
+/** Sans accents ni majuscules : « barca » trouve « Barça ». */
+const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
-/**
- * Hook de recherche globale
- * Extrait les données depuis les Mock Data existants
- * Gère le debounce et l'historique
- */
-export const useSearch = (): UseSearchReturn => {
+const readHistory = (): SearchResult[] => {
+    try {
+        const saved: unknown = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]');
+        return Array.isArray(saved) ? saved : [];
+    } catch {
+        return [];
+    }
+};
+
+/** Recherche d'équipes et de compétitions, à partir des classements synchronisés. */
+export const useSearch = () => {
     const [query, setQuery] = useState('');
-    const [debouncedQuery, setDebouncedQuery] = useState('');
-    const [history, setHistory] = useState<SearchResult[]>(() => {
-        try {
-            const saved = localStorage.getItem(HISTORY_KEY);
-            return saved ? JSON.parse(saved) : [];
-        } catch {
-            return [];
-        }
-    });
+    const [history, setHistory] = useState(readHistory);
+    const { teams, loading } = useTeamDirectory();
 
-    // Debounce Logic (300ms)
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            setDebouncedQuery(query);
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [query]);
-
-    // Save History
-    useEffect(() => {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    }, [history]);
-
-    // Derived Data Source (Aggregated from Matches & Leagues)
-    const dataSource = useMemo(() => {
-        const teamsMap = new Map<string, SearchResult>();
-        const leaguesMap = new Map<string, SearchResult>();
-
-        // Extract Leagues
-        Object.entries(MOCK_LEAGUES).forEach(([name, data]: [string, any]) => {
-            if (!leaguesMap.has(name)) {
-                leaguesMap.set(name, {
-                    id: name,
-                    type: 'LEAGUE',
-                    name: name,
-                    logo: data.logo,
-                    description: data.country
-                });
-            }
-        });
-
-        // Extract Teams from Matches
-        MOCK_MATCHES.forEach((match) => {
-            // Home Team
-            if (!teamsMap.has(match.home)) {
-                teamsMap.set(match.home, {
-                    id: match.home,
-                    type: 'TEAM',
-                    name: match.home,
-                    logo: match.homeLogo,
-                    description: match.competition
-                });
-            }
-            // Away Team
-            if (!teamsMap.has(match.away)) {
-                teamsMap.set(match.away, {
-                    id: match.away,
-                    type: 'TEAM',
-                    name: match.away,
-                    logo: match.awayLogo,
-                    description: match.competition
-                });
-            }
-        });
-
-        return [...teamsMap.values(), ...leaguesMap.values()];
-    }, []);
-
-    // Perform Search
     const results = useMemo(() => {
-        if (!debouncedQuery || debouncedQuery.length < 2) return [];
+        const wanted = normalize(query);
+        if (wanted.length < 2) return [];
+        const all: SearchResult[] = [
+            ...COMPETITIONS.map((c) => ({ type: 'LEAGUE' as const, id: c.id, name: c.name })),
+            ...teams.map((team) => ({
+                type: 'TEAM' as const, id: team.id, name: team.name, logo: team.logo,
+                detail: COMPETITIONS.find((c) => c.id === team.leagueId)?.name,
+            })),
+        ];
+        const starts = (item: SearchResult) => Number(normalize(item.name).startsWith(wanted));
+        return all.filter((item) => normalize(item.name).includes(wanted))
+            .sort((a, b) => starts(b) - starts(a))
+            .slice(0, MAX_RESULTS);
+    }, [query, teams]);
 
-        const normalizedQuery = debouncedQuery.toLowerCase().trim();
-
-        return dataSource.filter(item =>
-            item.name.toLowerCase().includes(normalizedQuery)
-        ).slice(0, 10); // Limit to 10 results
-    }, [debouncedQuery, dataSource]);
-
-    // Actions
-    const addToHistory = (item: SearchResult) => {
-        setHistory(prev => {
-            const filtered = prev.filter(i => i.id !== item.id);
-            return [item, ...filtered].slice(0, 5); // Max 5 items
-        });
+    const saveHistory = (next: SearchResult[]) => {
+        setHistory(next);
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
     };
-
-    const clearHistory = () => setHistory([]);
 
     return {
         query,
         setQuery,
         results,
+        loading,
+        isTooShort: normalize(query).length < 2,
         history,
-        addToHistory,
-        clearHistory,
-        isSearching: query.length > 0
+        addToHistory: (item: SearchResult) => saveHistory(
+            [item, ...history.filter((h) => h.type !== item.type || h.id !== item.id)].slice(0, MAX_HISTORY)
+        ),
+        clearHistory: () => saveHistory([]),
     };
 };

@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
+import { Star } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useFavorites, type FavoriteEntityType } from '../../hooks/useFavorites';
 
 interface FavoriteButtonProps {
     entityType: FavoriteEntityType;
     entityId: string;
-    size?: 'sm' | 'md' | 'lg';
     onGuestBlock?: () => void;
+    /** Bouton blanc « Suivre », pour l'en-tête d'une page. */
+    withLabel?: boolean;
 }
 
 /**
@@ -15,19 +18,14 @@ interface FavoriteButtonProps {
 export const FavoriteButton: React.FC<FavoriteButtonProps> = ({
     entityType,
     entityId,
-    size = 'md',
-    onGuestBlock
+    onGuestBlock,
+    withLabel = false
 }) => {
+    const { t } = useTranslation();
     const { isFavorite, toggleFavorite } = useFavorites();
     const [isAnimating, setIsAnimating] = useState(false);
 
     const isFav = isFavorite(entityType, entityId);
-
-    const sizeClasses = {
-        sm: 'w-7 h-7',
-        md: 'w-9 h-9',
-        lg: 'w-11 h-11'
-    };
 
     const handleClick = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -47,24 +45,14 @@ export const FavoriteButton: React.FC<FavoriteButtonProps> = ({
 
     return (
         <button
+            type="button"
             onClick={handleClick}
-            className={`
-                ${sizeClasses[size]} 
-                flex items-center justify-center rounded-full 
-                transition-all duration-200 active:scale-90
-                border-2
-                ${isFav
-                    ? 'bg-yellow-500 border-yellow-400'
-                    : 'bg-slate-700 border-slate-600 hover:border-yellow-500'
-                }
-                ${isAnimating ? 'scale-125' : ''}
-            `}
-            aria-label={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+            aria-pressed={isFav}
+            aria-label={withLabel ? undefined : t(isFav ? 'favorites.remove' : 'favorites.add')}
+            className={withLabel ? 'flex min-h-12 items-center gap-2 rounded-xs bg-white px-5 font-display text-lg font-bold text-[#0a0f14] hover:bg-white/85' : `grid size-11 place-items-center transition-transform ${isFav ? 'text-gold' : 'text-muted hover:text-ink'} ${isAnimating ? 'scale-125' : ''}`}
         >
-            <span className={`text-sm ${isFav ? '' : 'opacity-80'}`}>
-                {isFav ? '⭐' : '☆'}
-            </span>
+            <Star size={20} className={isFav ? 'fill-current' : ''} />
+            {withLabel && t(isFav ? 'favorites.following' : 'favorites.follow')}
         </button>
     );
 };
-

@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -58,11 +59,11 @@ export const rewardShare = onCall(async (request) => {
 
             // Grant Reward
             t.update(userRef, {
-                coins: admin.firestore.FieldValue.increment(SHARE_REWARD),
+                coins: FieldValue.increment(SHARE_REWARD),
                 lastShareTimestamp: now,
                 lastShareDate: today,
                 dailyShareCount: dailyShareCount + 1,
-                shareCount: admin.firestore.FieldValue.increment(1)
+                shareCount: FieldValue.increment(1)
             });
 
             return { success: true, reward: SHARE_REWARD };

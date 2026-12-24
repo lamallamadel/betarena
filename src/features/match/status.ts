@@ -1,0 +1,29 @@
+import type { Match, MatchStatus } from './types';
+
+const LIVE: MatchStatus[] = ['LIVE', 'LIVE_1ST_HALF', 'LIVE_2ND_HALF'];
+const NOT_PLAYED: MatchStatus[] = ['SCHEDULED', 'PRE_MATCH', 'POSTPONED', 'CANCELLED'];
+
+export const isLive = (status: MatchStatus) => LIVE.includes(status);
+/** En cours, mi-temps comprise. */
+export const isInPlay = (status: MatchStatus) => isLive(status) || status === 'HALF_TIME';
+export const hasScore = (status: MatchStatus) => !NOT_PLAYED.includes(status);
+/** RG-A01 : 1N2 ouvert jusqu'au coup d'envoi (SCHEDULED = PRE_MATCH venu de la synchro). */
+export const is1N2Open = (status: MatchStatus) => status === 'PRE_MATCH' || status === 'SCHEDULED';
+/** RG-A02 : score exact modifiable jusqu'au début de la 2e mi-temps. */
+export const isExactScoreOpen = (status: MatchStatus) => !['LIVE_2ND_HALF', 'FINISHED', 'CANCELLED', 'POSTPONED'].includes(status);
+
+export type Choice = '1' | 'N' | '2';
+export const CHOICES: Choice[] = ['1', 'N', '2'];
+/** Choix 1N2 → clé des cotes et des votes du match. */
+export const CHOICE_KEY = { '1': 'h', N: 'n', '2': 'a' } as const;
+
+/** Votes de la communauté en %, ou null si personne n'a encore voté. */
+export const votePercents = (votes: Match['votes']): Record<Choice, number> | null => {
+    const count = { '1': votes?.h ?? 0, N: votes?.n ?? 0, '2': votes?.a ?? 0 };
+    const total = count['1'] + count.N + count['2'];
+    if (total <= 0) return null;
+    const home = Math.round((count['1'] / total) * 100);
+    const away = Math.round((count['2'] / total) * 100);
+    // Le nul prend le reste, pour que le total fasse toujours 100
+    return { '1': home, N: Math.max(0, 100 - home - away), '2': away };
+};

@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 import {
     logMarketplaceError,
     logTransactionRollback,
@@ -124,16 +125,22 @@ export const buyMarketListing = onCall(async (request) => {
             const cardRef = db.collection("artifacts").doc(APP_ID).collection("users").doc(sellerId).collection("cards").doc(cardId);
             const buyerCardRef = db.collection("artifacts").doc(APP_ID).collection("users").doc(buyerId).collection("cards").doc(cardId);
 
+            // Lue avant toute écriture : Firestore refuse une lecture après une écriture dans la même transaction
+            const cardSnap = await t.get(cardRef);
+            if (!cardSnap.exists) {
+                throw new HttpsError("failed-precondition", "The seller no longer owns this card.");
+            }
+
             // 4. Calculations (RG-L02)
             const netSeller = Math.floor(price * (1 - MARKET_TAX_RATE));
 
             // 5. Execute Transfers
             // Update Buyer wallet
-            t.update(buyerRef, { coins: admin.firestore.FieldValue.increment(-price) });
+            t.update(buyerRef, { coins: FieldValue.increment(-price) });
             partialState.balanceDeducted = true;
 
             // Update Seller wallet
-            t.update(sellerRef, { coins: admin.firestore.FieldValue.increment(netSeller) });
+            t.update(sellerRef, { coins: FieldValue.increment(netSeller) });
 
             // Update Listing status
             t.update(listingRef, {
@@ -144,12 +151,9 @@ export const buyMarketListing = onCall(async (request) => {
             partialState.listingUpdated = true;
 
             // Transfer Card: Delete from seller, set to buyer
-            const cardSnap = await t.get(cardRef);
-            const cardData = cardSnap.exists ? cardSnap.data()! : listing.card;
-
             t.delete(cardRef);
             t.set(buyerCardRef, {
-                ...cardData,
+                ...cardSnap.data()!,
                 is_locked: false, // Unlock for the new owner
                 owner_id: buyerId,
                 updated_at: Date.now()
@@ -279,6 +283,9 @@ export const listCard = onCall(async (request) => {
             }
 
             const card = cardSnap.data()!;
+            if (card.is_mock) {
+                throw new HttpsError("failed-precondition", "Test cards cannot be sold.");
+            }
             if (card.is_locked) {
                 throw new HttpsError("failed-precondition", "Card is already locked (already on sale or in a lineup).");
             }
@@ -591,10 +598,10 @@ export const buyPack = onCall(async (request) => {
             }
 
             // 3. Deduct coins and decrement stock
-            t.update(profileRef, { coins: admin.firestore.FieldValue.increment(-pack.price) });
+            t.update(profileRef, { coins: FieldValue.increment(-pack.price) });
             partialState.balanceDeducted = true;
 
-            t.update(packRef, { stock: admin.firestore.FieldValue.increment(-1) });
+            t.update(packRef, { stock: FieldValue.increment(-1) });
             partialState.stockDecremented = true;
 
             // 4. Generate Cards (RNG)

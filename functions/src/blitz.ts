@@ -11,7 +11,6 @@ const APP_ID = "botola-v1";
 /**
  * Blitz côté serveur : inscription (débit du droit d'entrée, RG-N03) et
  * composition (RG-N04). Les règles Firestore interdisent ces écritures au client.
- * Le tirage et la validation reprennent la logique de src/hooks/useBlitz.ts.
  */
 
 type PlayerPosition = "GK" | "DEF" | "MID" | "FWD";
@@ -19,7 +18,7 @@ type DraftCardTier = "GOLD" | "SILVER" | "BRONZE";
 interface PlayerReference { id: string; name: string; club: string; position: PlayerPosition; base_value: number }
 interface DraftCard { player_reference_id: string; player: PlayerReference; tier: DraftCardTier }
 
-// Pool fictif de joueurs pour le tirage (copie de useBlitz.ts)
+// Pool fictif de joueurs pour le tirage (les statistiques du tournoi utilisent ces identifiants)
 const MOCK_PLAYER_POOL: PlayerReference[] = [
   // GOLD tier
   { id: 'p1', name: 'Mbappé', club: 'PSG', position: 'FWD', base_value: 5000 },
@@ -104,6 +103,18 @@ const generateDraftPool = (): DraftCard[] => {
 };
 
 
+const tournamentRef = (id: string) => db.doc(`artifacts/${APP_ID}/public/data/blitz_tournaments/${id}`);
+
+/** Inscriptions et équipes se ferment au départ, même si le statut n'a pas encore changé. */
+const assertOpen = (tournament: admin.firestore.DocumentData | undefined) => {
+    if (!tournament) throw new HttpsError("not-found", "Tournoi introuvable.");
+    if (tournament.status !== "OPEN" || Number(tournament.start_time) <= Date.now()) {
+        throw new HttpsError("failed-precondition", "Tournoi fermé.");
+    }
+};
+
+const isId = (value: unknown): value is string => typeof value === "string" && value !== "" && !value.includes("/");
+
 const entryRef = (uid: string, tournamentId: string) =>
     db.collection("artifacts").doc(APP_ID).collection("users").doc(uid)
         .collection("blitz_entries").doc(tournamentId);
@@ -111,18 +122,17 @@ const entryRef = (uid: string, tournamentId: string) =>
 export const joinBlitz = onCall(async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
     const uid = request.auth.uid;
-    const tournamentId = String((request.data || {}).tournamentId || "");
-    if (!tournamentId) throw new HttpsError("invalid-argument", "Tournoi manquant.");
+    const tournamentId = request.data?.tournamentId;
+    if (!isId(tournamentId)) throw new HttpsError("invalid-argument", "Tournoi manquant.");
 
-    const tournamentRef = db.collection("artifacts").doc(APP_ID)
-        .collection("public").doc("data").collection("blitz_tournaments").doc(tournamentId);
+    const tournament = tournamentRef(tournamentId);
     const userRef = db.collection("artifacts").doc(APP_ID)
         .collection("users").doc(uid).collection("data").doc("profile");
     const myEntry = entryRef(uid, tournamentId);
 
     await db.runTransaction(async (t) => {
-        const [tournDoc, userDoc, entryDoc] = await Promise.all([t.get(tournamentRef), t.get(userRef), t.get(myEntry)]);
-        if (!tournDoc.exists) throw new HttpsError("not-found", "Tournoi introuvable.");
+        const [tournDoc, userDoc, entryDoc] = await Promise.all([t.get(tournament), t.get(userRef), t.get(myEntry)]);
+        assertOpen(tournDoc.data());
         if (!userDoc.exists) throw new HttpsError("failed-precondition", "Profil introuvable.");
         // Sans ce contrôle, un double clic débitait deux fois le droit d'entrée
         if (entryDoc.exists) throw new HttpsError("already-exists", "Déjà inscrit à ce tournoi.");
@@ -130,19 +140,19 @@ export const joinBlitz = onCall(async (request) => {
         const tourn = tournDoc.data() || {};
         const coins = Number(userDoc.data()?.coins) || 0;
         const fee = Number(tourn.entry_fee) || 0;
-        if (tourn.status !== "OPEN") throw new HttpsError("failed-precondition", "Tournoi fermé.");
-        if (coins < fee) throw new HttpsError("failed-precondition", "Solde insuffisant.");
+        if (coins < fee) throw new HttpsError("out-of-range", "Solde insuffisant.");
 
         // RG-N03 : rake prélevé sur le droit d'entrée
         const rake = Math.floor(fee * ((Number(tourn.rake_percent) || 0) / 100));
         t.update(userRef, { coins: coins - fee });
-        t.update(tournamentRef, {
+        t.update(tournament, {
             prize_pool: (Number(tourn.prize_pool) || 0) + (fee - rake),
             participant_count: (Number(tourn.participant_count) || 0) + 1,
         });
         t.set(myEntry, {
             tournament_id: tournamentId,
             user_id: uid,
+            is_mock: Boolean(tourn.is_mock),
             draft_pool: generateDraftPool(),
             selected_lineup: [],
             total_score: 0,
@@ -158,14 +168,15 @@ export const submitBlitzLineup = onCall(async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
     const uid = request.auth.uid;
     const { tournamentId, playerIds } = (request.data || {}) as { tournamentId?: string; playerIds?: string[] };
-    if (!tournamentId) throw new HttpsError("invalid-argument", "Tournoi manquant.");
+    if (!isId(tournamentId)) throw new HttpsError("invalid-argument", "Tournoi manquant.");
     if (!Array.isArray(playerIds) || playerIds.length !== 5 || new Set(playerIds).size !== 5) {
         throw new HttpsError("invalid-argument", "Sélectionnez exactement 5 joueurs différents.");
     }
 
     const myEntry = entryRef(uid, tournamentId);
     await db.runTransaction(async (t) => {
-        const entryDoc = await t.get(myEntry);
+        const [entryDoc, tournament] = await t.getAll(myEntry, tournamentRef(tournamentId));
+        assertOpen(tournament.data());
         if (!entryDoc.exists) throw new HttpsError("not-found", "Entrée introuvable.");
         const pool: DraftCard[] = entryDoc.data()?.draft_pool || [];
 

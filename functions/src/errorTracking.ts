@@ -1,5 +1,6 @@
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
 
 const db = admin.firestore();
 const APP_ID = "botola-v1";
@@ -90,7 +91,7 @@ export async function logMarketplaceError(context: MarketplaceErrorContext): Pro
     await errorRef.add({
       ...context,
       id: errorRef.doc().id,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     // Log critical errors with structured logging for Cloud Logging
@@ -129,7 +130,7 @@ export async function logTransactionRollback(log: TransactionRollbackLog): Promi
     await rollbackRef.add({
       ...log,
       id: rollbackRef.doc().id,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     logger.warn("TRANSACTION_ROLLBACK", log);
@@ -370,7 +371,7 @@ async function triggerAlert(alert: {
     await alertRef.add({
       ...alert,
       timestamp: Date.now(),
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     // Log with appropriate severity for Cloud Logging/Monitoring
@@ -399,9 +400,9 @@ async function incrementRollbackCounter(functionName: MarketplaceFunctionType): 
 
     await counterRef.set(
       {
-        rollbackCount: admin.firestore.FieldValue.increment(1),
+        rollbackCount: FieldValue.increment(1),
         lastRollback: Date.now(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     );

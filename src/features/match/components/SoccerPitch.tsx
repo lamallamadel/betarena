@@ -1,4 +1,5 @@
 import React from 'react';
+import { PitchField } from '../../../components/ui/PitchField';
 
 interface Player {
     name: string;
@@ -10,28 +11,31 @@ interface Player {
 
 interface SoccerPitchProps {
     starters: Player[];
+    /** Les positions de l'équipe extérieure sont enregistrées à l'envers (y de 100 à 0). */
     isHome: boolean;
 }
 
-export const SoccerPitch: React.FC<SoccerPitchProps> = ({ starters, isHome }) => (
-    <div className={`relative w-full aspect-[2/3] bg-emerald-900 rounded-3xl overflow-hidden border-4 border-emerald-800 shadow-2xl mb-6 mx-auto max-w-[320px] ${!isHome ? 'rotate-180' : ''}`}>
-        <div className="absolute inset-4 border-2 border-white/10 rounded-xl" />
-        <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-white/20" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 border-2 border-white/20 rounded-full" />
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-16 border-2 border-t-0 border-white/20 rounded-b-xl" />
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-32 h-16 border-2 border-b-0 border-white/20 rounded-t-xl" />
+/** Terrain vu de dessus, l'équipe attaque vers le haut. */
+export const SoccerPitch: React.FC<SoccerPitchProps> = ({ starters, isHome }) => {
+    // y le plus bas du terrain = gardien
+    const placed = starters.map((p) => ({ ...p, y: isHome ? p.y : 100 - p.y }));
+    const keeperY = Math.max(...placed.map((p) => p.y));
 
-        {starters.map((p, i) => (
-            p.x && (
-                <div key={i} className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center ${!isHome ? 'rotate-180' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-                    <div className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-black shadow-lg ${p.num === 1 || p.num === 99 || p.num === 31 || p.num === 22 ? 'bg-yellow-500 text-black border-white' : 'bg-slate-900 text-white border-white/50'}`}>
-                        {p.num}
-                    </div>
-                    <span className="text-[8px] font-bold text-white mt-1 bg-black/60 px-1.5 py-0.5 rounded backdrop-blur-[2px] shadow-sm whitespace-nowrap">
-                        {p.name}
-                    </span>
-                </div>
-            )
-        ))}
-    </div>
-);
+    return (
+        <PitchField className="aspect-[4/5] sm:aspect-[5/4]">
+            <ul>
+                {placed.map((p) => (
+                    <li key={`${p.num}-${p.name}`} className="absolute flex w-20 -translate-1/2 flex-col items-center" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+                        <span className="relative grid size-10 place-items-center">
+                            <svg viewBox="0 0 40 40" aria-hidden="true" className={`absolute inset-0 ${p.y === keeperY ? 'fill-[#e3a008]' : 'fill-[#0a0f14]'}`} stroke="#fff" strokeWidth="1.5" strokeLinejoin="round">
+                                <path d="M14 4 4 10l4 8 4-2v20h16V16l4 2 4-8-10-6c-1 3-3 4-6 4s-5-1-6-4Z" />
+                            </svg>
+                            <span className="relative pt-1 font-display text-sm font-bold">{p.num}</span>
+                        </span>
+                        <bdi className="max-w-full truncate bg-[#0a0f14]/80 px-1.5 text-sm font-semibold">{p.name}</bdi>
+                    </li>
+                ))}
+            </ul>
+        </PitchField>
+    );
+};

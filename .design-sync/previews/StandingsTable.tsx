@@ -1,26 +1,26 @@
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { StandingsTable } from 'funkora';
 
-const row = (rank: number, id: string, name: string, shortName: string, logo: string, w: number, d: number, l: number, gf: number, ga: number, form: ('W' | 'D' | 'L')[], zone: 'CHAMPIONS_LEAGUE' | 'EUROPA' | 'CONFERENCE' | 'RELEGATION' | 'NONE') => ({
-  rank, team: { id, name, shortName, logo }, played: w + d + l, won: w, drawn: d, lost: l,
-  goalsFor: gf, goalsAgainst: ga, goalsDiff: gf - ga, points: w * 3 + d, form, zone,
+type Zone = 'CHAMPIONS_LEAGUE' | 'EUROPA' | 'CONFERENCE' | 'RELEGATION' | 'NONE';
+const row = (rank: number, team_id: number, team: string, team_logo: string, w: number, d: number, l: number, gf: number, ga: number, form: string, zone: Zone) => ({
+  rank, team, team_id, team_logo, played: w + d + l, won: w, drawn: d, lost: l,
+  goals_for: gf, goals_against: ga, goal_diff: gf - ga, points: w * 3 + d, form, zone,
 });
 
 const BOTOLA = [
-  row(1, 'rca', 'Raja Club Athletic', 'Raja', '🟢', 14, 4, 1, 35, 10, ['W', 'W', 'D', 'W', 'W'], 'CHAMPIONS_LEAGUE'),
-  row(2, 'far', 'AS FAR Rabat', 'AS FAR', '⚫', 13, 4, 2, 31, 12, ['W', 'D', 'W', 'W', 'L'], 'CHAMPIONS_LEAGUE'),
-  row(3, 'wac', 'Wydad Athletic Club', 'Wydad', '🔴', 11, 5, 3, 28, 15, ['D', 'W', 'W', 'D', 'W'], 'EUROPA'),
-  row(4, 'rsb', 'RS Berkane', 'Berkane', '🟠', 10, 6, 3, 24, 14, ['W', 'D', 'L', 'W', 'D'], 'EUROPA'),
-  row(5, 'fus', 'FUS Rabat', 'FUS', '🔵', 9, 5, 5, 22, 18, ['L', 'W', 'D', 'W', 'W'], 'NONE'),
-  row(6, 'mas', 'Maghreb de Fès', 'MAS', '🟡', 7, 7, 5, 19, 19, ['D', 'D', 'W', 'L', 'D'], 'NONE'),
-  row(15, 'jss', 'Jeunesse Sportive Soualem', 'JS Soualem', '⚪', 3, 6, 10, 12, 27, ['L', 'D', 'L', 'L', 'D'], 'RELEGATION'),
-  row(16, 'cayb', 'CA Youssoufia Berrechid', 'CAYB', '🟣', 2, 5, 12, 9, 31, ['L', 'L', 'L', 'D', 'L'], 'RELEGATION'),
+  row(1, 1, 'Raja CA', '🟢', 14, 4, 1, 35, 10, 'WWDWW', 'CHAMPIONS_LEAGUE'),
+  row(2, 2, 'AS FAR', '⚫', 13, 4, 2, 31, 12, 'WDWWL', 'CHAMPIONS_LEAGUE'),
+  row(3, 3, 'Wydad AC', '🔴', 11, 5, 3, 28, 15, 'DWWDW', 'EUROPA'),
+  row(4, 4, 'RS Berkane', '🟠', 10, 6, 3, 24, 14, 'WDLWD', 'NONE'),
+  row(5, 5, 'FUS Rabat', '🔵', 9, 5, 5, 22, 18, 'LWDWW', 'NONE'),
+  row(6, 6, 'CA Berrechid', '🟣', 2, 5, 12, 9, 31, 'LLLDL', 'RELEGATION'),
 ];
 
-export const BotolaPro = () => (
-  <div style={{ width: 540 }}><StandingsTable competitionName="Botola Pro" standings={BOTOLA} /></div>
+export const Full = () => (
+  <MemoryRouter><div className="bg-surface text-ink" style={{ width: 900 }}><StandingsTable standings={BOTOLA} /></div></MemoryRouter>
 );
 
-export const Ligue1Default = () => (
-  <div style={{ width: 540 }}><StandingsTable /></div>
+export const Compact = () => (
+  <MemoryRouter><div className="bg-surface text-ink" style={{ width: 340 }}><StandingsTable compact standings={BOTOLA} highlightTeamId={4} /></div></MemoryRouter>
 );

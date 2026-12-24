@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:emulators": "VITE_USE_EMULATORS=true VITE_FIREBASE_PROJECT_ID=demo-betarena vite",
+    "emulators": "firebase emulators:start --project demo-betarena --only auth,firestore,functions",
     "build": "npm run validate:env && tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
@@ -14,12 +16,19 @@
   },
   "dependencies": {
     "@dataconnect/generated": "file:src/dataconnect-generated",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/cairo": "^5.3.1",
+    "@fontsource/changa": "^5.3.1",
     "@tailwindcss/vite": "^4.1.18",
     "firebase": "^12.9.0",
     "html-to-image": "^1.11.13",
+    "i18next": "^27.2.16",
     "lucide-react": "^0.563.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-i18next": "^18.0.4",
+    "react-router": "^8.5.5",
     "recharts": "^3.7.0"
   },
   "devDependencies": {
@@ -41,5 +50,9 @@
   },
   "overrides": {
     "vite": "npm:rolldown-vite@7.2.5"
+  },
+  "allowScripts": {
+    "@firebase/util@1.13.0": true,
+    "protobufjs@7.5.4": true
   }
 }

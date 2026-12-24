@@ -30,6 +30,8 @@ export interface Match {
     n: number;
     a: number;
   };
+  /** Votes 1N2 de la communauté, tenus par la fonction placeBet. */
+  votes?: { h?: number; n?: number; a?: number };
   favorite?: boolean;
   lineups?: {
     confirmed: boolean;

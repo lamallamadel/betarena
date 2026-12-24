@@ -1,21 +1,150 @@
 @import "tailwindcss";
 
-:root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
+/*
+ * Couleurs sémantiques (bg-app, bg-surface, text-ink, border-line, bg-accent…).
+ * Les variables changent avec data-theme ; poser data-theme="dark" sur un bloc
+ * le garde sombre dans les deux thèmes (en-tête, pied de page, anciens écrans).
+ */
+:root,
+[data-theme="dark"] {
+  --app: #0a0f14;
+  --surface: #121920;
+  --surface-2: #1b242d;
+  --ink: #f4f6f8;
+  --muted: #a3afbb;
+  --line: #2a3540;
+  --accent: #19d392;
+  --on-accent: #0a0f14;
+  --live: #ff5a5f;
+  --gold: #ffd21f;
+  --highlight: #0f2a22;
   color-scheme: dark;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-body {
-  margin: 0;
-  min-width: 320px;
-  background-color: #0f172a;
-  color: white;
+[data-theme="light"] {
+  --app: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #edf0f3;
+  --ink: #0b1220;
+  --muted: #4f5b68;
+  --line: #d3d9e0;
+  --accent: #00704e;
+  --on-accent: #ffffff;
+  --live: #c8001e;
+  --gold: #7a5200;
+  --highlight: #e2f5ec;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-live: var(--live);
+  --color-gold: var(--gold);
+  --color-highlight: var(--highlight);
+}
+
+@theme {
+  --font-sans: "Barlow", "Cairo", system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Changa", "Barlow", sans-serif;
+
+  /* Anciens écrans (classes slate/emerald/yellow) : alignés sur la nouvelle
+     palette en attendant leur passage aux couleurs sémantiques. */
+  --color-slate-950: #0a0f14;
+  --color-slate-900: #121920;
+  --color-slate-800: #22303a;
+  --color-slate-700: #35424f;
+  --color-slate-600: #7f8c99;
+  --color-slate-500: #909ca8;
+  --color-slate-400: #a3afbb;
+  --color-emerald-500: #19d392;
+  --color-yellow-500: #ffd21f;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+}
+
+:root {
+  /* Hauteur prise par les barres, pour les écrans à hauteur fixe (chat) */
+  --bar-top: 56px;
+  --bar-bottom: calc(58px + env(safe-area-inset-bottom));
+}
+
+@media (width >= 48rem) {
+  :root {
+    --bar-top: 60px;
+    --bar-bottom: 0px;
+  }
+}
+
+@layer base {
+  body {
+    min-width: 320px;
+    background-color: var(--app);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* L'arabe se lie : l'espacement des lettres casserait les mots */
+  :lang(ar) {
+    letter-spacing: 0 !important;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+}
+@keyframes slide-down {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+}
+.animate-slide-up {
+  animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.animate-slide-down {
+  animation: slide-down 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

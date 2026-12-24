@@ -1,0 +1,114 @@
+import React, { useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { GameTabs } from '../components/layout/GameTabs';
+import { Dialog } from '../components/ui/Dialog';
+import { Notice } from '../components/ui/Notice';
+import { PageTitle } from '../components/ui/PageTitle';
+import { PurchaseDialog } from '../components/ui/PurchaseDialog';
+import { SectionTitle } from '../components/ui/SectionTitle';
+import { ALL_CARDS, matchesFilter } from '../features/market/cardFilter';
+import { CardFilters, FILTER_SELECT } from '../features/market/components/CardFilters';
+import { CardGrid, CardTile } from '../features/market/components/CardTile';
+import { buyListing, buyPack, marketErrorKey } from '../features/market/marketActions';
+import { useListings, usePacks } from '../features/market/useMarket';
+import { useCoins } from '../hooks/useCoins';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import type { Card, MarketListing, Pack } from '../types/types';
+
+interface MarketPageProps {
+    user: { uid: string; coins: number };
+    showToast: (message: string, type?: 'success' | 'error') => void;
+}
+
+const BUY = 'min-h-11 rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100';
+
+/** Packs vendus par la banque, puis cartes vendues par les joueurs. `?tri=prix` : les moins chères d'abord. */
+export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
+    const { t } = useTranslation();
+    useDocumentTitle(t('nav.market'));
+    const coins = useCoins();
+    const packs = usePacks();
+    const listings = useListings();
+    const [filter, setFilter] = useState(ALL_CARDS);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [pack, setPack] = useState<Pack | null>(null);
+    const [listing, setListing] = useState<MarketListing | null>(null);
+    const [received, setReceived] = useState<Card[] | null>(null);
+
+    const byPrice = searchParams.get('tri') === 'prix';
+    const shown = (listings ?? []).filter((l) => matchesFilter(l.card, filter));
+    if (byPrice) shown.sort((a, b) => a.price - b.price);
+    const errorText = (error: unknown) => t(marketErrorKey(error));
+
+    return (
+        <div className="flex flex-1 flex-col bg-surface">
+            <PageTitle title={t('nav.market')} intro={t('market.intro')} />
+            <GameTabs selected="market" />
+
+            <section>
+                <SectionTitle>{t('market.packs')}</SectionTitle>
+                {packs === null && <p className="border-b border-line px-4 py-6 text-muted">{t('common.loading')}</p>}
+                {packs?.length === 0 && <p className="border-b border-line px-4 py-6 text-muted">{t('market.noPacks')}</p>}
+                <ul className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                    {packs?.map((p) => (
+                        <li key={p.id} className="flex flex-col gap-3 border-e border-b border-line p-4">
+                            <div>
+                                <h3 className="text-2xl font-bold"><bdi>{p.name}</bdi></h3>
+                                <p className="text-muted">{p.contents.map((c) => t('market.packContent', { count: c.count, scarcity: t(`market.scarcity.${c.scarcity}`) })).join(' · ')}</p>
+                            </div>
+                            <div className="mt-auto flex items-center justify-between gap-3">
+                                <span className="text-sm text-muted">{p.stock > 0 ? t('market.stock', { count: p.stock }) : t('market.soldOut')}</span>
+                                <button type="button" disabled={p.stock <= 0} onClick={() => setPack(p)} aria-label={`${p.name}, ${coins(p.price)}`} className={BUY}>{coins(p.price)}</button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+
+            <section>
+                <SectionTitle>{t('market.listings')}</SectionTitle>
+                {listings === null && <p className="px-4 py-6 text-muted">{t('common.loading')}</p>}
+                {listings?.length === 0 && <Notice title={t('market.noListingsTitle')} text={t('market.noListingsText')} />}
+                {listings !== null && listings.length > 0 && (
+                    <>
+                        <CardFilters filter={filter} onChange={setFilter}>
+                            <select aria-label={t('market.sort')} value={byPrice ? 'prix' : ''} onChange={(e) => setSearchParams(e.target.value ? { tri: e.target.value } : {}, { replace: true })} className={FILTER_SELECT}>
+                                <option value="">{t('market.sortRecent')}</option>
+                                <option value="prix">{t('market.sortPrice')}</option>
+                            </select>
+                        </CardFilters>
+                        {shown.length === 0
+                            ? <p className="px-4 py-10 text-muted">{t('market.noMatch')}</p>
+                            : (
+                                <CardGrid>
+                                    {shown.map((l) => (
+                                        <CardTile key={l.id} card={l.card}>
+                                            <span className="min-w-0 truncate text-sm text-muted">{l.seller_id === user.uid ? t('market.yours') : <>{t('market.soldBy')} <bdi>{l.seller_pseudo}</bdi></>}</span>
+                                            {l.seller_id === user.uid
+                                                ? <span className="font-display text-lg font-bold text-gold">{coins(l.price)}</span>
+                                                : <button type="button" onClick={() => setListing(l)} aria-label={`${l.card.player.name}, ${coins(l.price)}`} className={BUY}>{coins(l.price)}</button>}
+                                        </CardTile>
+                                    ))}
+                                </CardGrid>
+                            )}
+                    </>
+                )}
+            </section>
+
+            {pack && (
+                <PurchaseDialog
+                    title={pack.name} price={pack.price} balance={user.coins} confirmLabel={t('market.buyPack')} errorText={errorText} onClose={() => setPack(null)}
+                    onConfirm={async () => { setReceived(await buyPack(pack.id)); setPack(null); }}
+                />
+            )}
+            {listing && (
+                <PurchaseDialog
+                    title={listing.card.player.name} price={listing.price} balance={user.coins} confirmLabel={t('market.buyCard')} errorText={errorText} onClose={() => setListing(null)}
+                    onConfirm={async () => { await buyListing(listing.id); setListing(null); showToast(t('market.bought', { name: listing.card.player.name })); }}
+                />
+            )}
+            {received && <Dialog title={t('market.received')} onClose={() => setReceived(null)}><ul>{received.map((card) => <CardTile key={card.id} card={card} />)}</ul></Dialog>}
+        </div>
+    );
+};

@@ -12,18 +12,13 @@ interface AvatarDisplayProps {
 
 export const AvatarDisplay: React.FC<AvatarDisplayProps> = ({ size = "w-10 h-10", avatar, frame, level, showShop = false, onShopClick }) => (
     <div className="relative">
-        <div className={`${size} rounded-full bg-slate-800 flex items-center justify-center text-xl border-4 ${frame} transition-all duration-500 shadow-lg overflow-hidden`}>
+        <div className={`${size} flex items-center justify-center overflow-hidden rounded-full border-4 bg-surface-2 text-xl ${frame}`}>
             {avatar}
         </div>
-        <div className="absolute -bottom-1 -right-1 bg-emerald-500 text-black text-[8px] font-black px-1 rounded border border-slate-900">
-            {level}
-        </div>
+        <div className="absolute -end-1 -bottom-1 rounded-xs bg-accent px-1 text-xs font-bold text-on-accent">{level}</div>
         {showShop && (
-            <button
-                onClick={onShopClick}
-                className="absolute top-0 -right-2 bg-yellow-500 text-black p-1.5 rounded-full border-2 border-slate-950 shadow-lg active:scale-90 transition-transform"
-            >
-                <ShoppingBag size={10} />
+            <button type="button" onClick={onShopClick} aria-label="Boutique" className="absolute -end-2 top-0 rounded-full bg-gold p-1.5 text-app">
+                <ShoppingBag size={12} />
             </button>
         )}
     </div>

@@ -1,11 +1,11 @@
-/**
- * Module N: Blitz 5 Resolution - Cloud Function
- * Scores all entries, ranks participants, distributes prize pool.
- */
+/** Module N : résultat d'un tournoi Blitz terminé. Barème identique à Fantazia (module M). */
 
 import { onRequest } from "firebase-functions/https";
+import { onDocumentUpdated } from "firebase-functions/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { FieldValue } from "firebase-admin/firestore";
+import { pointsFor, type PlayerStats, type Position } from "./fantasyScoring";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -13,185 +13,105 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 const APP_ID = "botola-v1";
+const TIMEOUT_SECONDS = 300;
+const BATCH_SIZE = 20;
+/** Part des participants payés, et partage du pot : 50 % au premier, 25 % au deuxième, 25 % entre les suivants. */
+const PAID_SHARE = 0.1;
 
-// Reuse scoring rules from Module M
-const SCORING = {
-    presence_60min: 2,
-    goal: { GK: 6, DEF: 6, MID: 5, FWD: 4 } as Record<string, number>,
-    assist: 3,
-    clean_sheet: 4,
-    yellow_card: -1,
-    red_card: -3,
-    goals_conceded_per_2: -1,
+interface BlitzPlayer { player_reference_id: string; player: { position: Position } }
+
+const tournamentRef = (id: string) => db.doc(`artifacts/${APP_ID}/public/data/blitz_tournaments/${id}`);
+
+const prizeFor = (index: number, paidCount: number, pool: number): number => {
+    if (index >= paidCount) return 0;
+    if (index === 0) return Math.floor(pool * 0.5);
+    if (index === 1) return Math.floor(pool * 0.25);
+    return Math.floor(Math.floor(pool * 0.25) / (paidCount - 2));
 };
 
-const getMockPlayerStats = (playerRefId: string) => {
-    const hash = playerRefId.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-    const seed = (hash * 9301 + 49297) % 233280;
-    const rng = seed / 233280;
-    return {
-        minutes_played: rng > 0.1 ? Math.floor(60 + rng * 30) : 0,
-        goals: rng > 0.65 ? Math.floor(rng * 2) : 0,
-        assists: rng > 0.7 ? 1 : 0,
-        yellow_cards: rng > 0.85 ? 1 : 0,
-        red_cards: 0,
-        clean_sheet: rng > 0.5,
-        goals_conceded: rng > 0.5 ? 0 : Math.floor(rng * 2),
-    };
-};
-
-const calculatePlayerPoints = (position: string, stats: ReturnType<typeof getMockPlayerStats>): number => {
-    let points = 0;
-    if (stats.minutes_played === 0) return 0;
-    if (stats.minutes_played >= 60) points += SCORING.presence_60min;
-    points += stats.goals * (SCORING.goal[position] || 4);
-    points += stats.assists * SCORING.assist;
-    if (stats.clean_sheet && (position === "GK" || position === "DEF") && stats.minutes_played >= 60) {
-        points += SCORING.clean_sheet;
-    }
-    points += stats.yellow_cards * SCORING.yellow_card;
-    if (position === "GK" || position === "DEF") {
-        points += Math.floor(stats.goals_conceded / 2) * SCORING.goals_conceded_per_2;
-    }
-    return points;
-};
+const scoreOf = (lineup: BlitzPlayer[], stats: Map<string, PlayerStats>) => lineup.reduce((total, { player_reference_id: id, player }) => {
+    const playerStats = stats.get(id);
+    if (!playerStats || playerStats.minutes <= 0) return total;
+    return total + Object.values(pointsFor(player.position, playerStats)).reduce((sum, value) => sum + value, 0);
+}, 0);
 
 /**
- * POST /resolveBlitz
- * Body: { tournamentId: string }
+ * Classe les équipes, paie les gagnants et publie le classement. Peut être relancé sans
+ * payer deux fois. Sans statistiques, rien n'est calculé : les équipes attendent.
  */
-export const resolveBlitz = onRequest(async (req, res) => {
-    if (req.method !== "POST") {
-        res.status(405).send("Method Not Allowed");
-        return;
-    }
+export const settleBlitz = async (tournamentId: string) => {
+    const ref = tournamentRef(tournamentId);
+    const [tournament, statsSnap, entriesSnap] = await Promise.all([
+        ref.get(),
+        ref.collection("stats").get(),
+        // Les documents users/{uid} n'existent pas : on passe par le groupe de collections
+        db.collectionGroup("blitz_entries").where("tournament_id", "==", tournamentId).get(),
+    ]);
+    if (tournament.data()?.settled_at) return;
+    if (statsSnap.empty) throw new Error(`No player stats for blitz ${tournamentId}`);
+    const stats = new Map(statsSnap.docs.map((d) => [d.id, d.data() as PlayerStats]));
 
-    const { tournamentId } = req.body;
-    if (!tournamentId) {
-        res.status(400).json({ error: "tournamentId required" });
-        return;
-    }
+    // RG-N05 : à égalité, la première équipe validée passe devant
+    const ranked = entriesSnap.docs
+        .filter((d) => d.data().selected_lineup?.length > 0)
+        .map((d) => ({ ref: d.ref, userId: d.data().user_id as string, createdAt: Number(d.data().created_at) || 0, score: scoreOf(d.data().selected_lineup, stats) }))
+        .sort((a, b) => b.score - a.score || a.createdAt - b.createdAt);
+    const paidCount = Math.max(1, Math.floor(ranked.length * PAID_SHARE));
+    const pool = Number(tournament.data()?.prize_pool) || 0;
 
-    try {
-        const tournRef = db.collection("artifacts").doc(APP_ID)
-            .collection("public").doc("data")
-            .collection("blitz_tournaments").doc(tournamentId);
-
-        const tournDoc = await tournRef.get();
-        if (!tournDoc.exists || tournDoc.data()?.status !== "LIVE") {
-            res.status(400).json({ error: "Tournament not in LIVE status" });
-            return;
-        }
-
-        const tournament = tournDoc.data()!;
-        logger.info(`Resolving blitz ${tournamentId}`);
-
-        // Collect all entries from all users
-        const usersSnap = await db.collection("artifacts").doc(APP_ID)
-            .collection("users").get();
-
-        interface ScoredEntry {
-            userId: string;
-            entryRef: admin.firestore.DocumentReference;
-            totalScore: number;
-            createdAt: number;
-        }
-
-        const entries: ScoredEntry[] = [];
-
-        for (const userDoc of usersSnap.docs) {
-            const entryRef = db.collection("artifacts").doc(APP_ID)
-                .collection("users").doc(userDoc.id)
-                .collection("blitz_entries").doc(tournamentId);
-
-            const entryDoc = await entryRef.get();
-            if (!entryDoc.exists) continue;
-
-            const entry = entryDoc.data()!;
-            if (!entry.selected_lineup || entry.selected_lineup.length === 0) continue;
-
-            // Score each of the 5 players
-            let totalScore = 0;
-            for (const card of entry.selected_lineup) {
-                const stats = getMockPlayerStats(card.player_reference_id);
-                totalScore += calculatePlayerPoints(card.player?.position || "MID", stats);
-            }
-
-            // Update entry score
-            await entryRef.update({ total_score: totalScore });
-
-            entries.push({
-                userId: userDoc.id,
-                entryRef,
-                totalScore,
-                createdAt: entry.created_at || 0,
-            });
-        }
-
-        // Rank: total_score DESC, then created_at ASC (RG-N05)
-        entries.sort((a, b) => {
-            if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
-            return a.createdAt - b.createdAt;
-        });
-
-        // Distribute prize pool: top 10% get prizes
-        const prizePool = tournament.prize_pool || 0;
-        const payoutCount = Math.max(1, Math.floor(entries.length * 0.1));
-
-        const stats = { resolved: entries.length, winners: 0, totalDistributed: 0 };
-
-        for (let i = 0; i < entries.length; i++) {
-            const entry = entries[i];
-            const rank = i + 1;
-            let winAmount = 0;
-
-            if (i < payoutCount && prizePool > 0) {
-                // Distribution: 1st=50%, 2nd=25%, rest split 25%
-                if (i === 0) {
-                    winAmount = Math.floor(prizePool * 0.5);
-                } else if (i === 1) {
-                    winAmount = Math.floor(prizePool * 0.25);
-                } else {
-                    const remaining = Math.floor(prizePool * 0.25);
-                    const restCount = payoutCount - 2;
-                    winAmount = restCount > 0 ? Math.floor(remaining / restCount) : 0;
-                }
-            }
-
-            // Update entry rank + winnings
-            await entry.entryRef.update({ rank, win_amount: winAmount });
-
-            // Credit winner's wallet
-            if (winAmount > 0) {
-                await db.runTransaction(async (t: admin.firestore.Transaction) => {
-                    const profileRef = db.collection("artifacts").doc(APP_ID)
-                        .collection("users").doc(entry.userId)
-                        .collection("data").doc("profile");
-                    const profileDoc = await t.get(profileRef);
-                    const currentCoins = profileDoc.data()?.coins || 0;
-                    t.update(profileRef, { coins: currentCoins + winAmount });
-                });
-                stats.winners++;
-                stats.totalDistributed += winAmount;
-            }
-
-            // Write to public leaderboard
-            await tournRef.collection("leaderboard").doc(entry.userId).set({
+    for (let i = 0; i < ranked.length; i += BATCH_SIZE) {
+        await Promise.all(ranked.slice(i, i + BATCH_SIZE).map((entry, offset) => db.runTransaction(async (t) => {
+            const profileRef = db.doc(`artifacts/${APP_ID}/users/${entry.userId}/data/profile`);
+            const [current, profile] = await t.getAll(entry.ref, profileRef);
+            if (current.data()?.settled) return;
+            const rank = i + offset + 1;
+            const winAmount = prizeFor(rank - 1, paidCount, pool);
+            t.update(entry.ref, { total_score: entry.score, rank, win_amount: winAmount, settled: true });
+            t.set(ref.collection("leaderboard").doc(entry.userId), {
                 user_id: entry.userId,
-                total_score: entry.totalScore,
+                pseudo: profile.data()?.pseudo || "",
+                avatar: profile.data()?.avatar || null,
+                total_score: entry.score,
                 rank,
                 win_amount: winAmount,
                 created_at: entry.createdAt,
             });
+            if (winAmount > 0 && profile.exists) t.update(profileRef, { coins: FieldValue.increment(winAmount) });
+        })));
+    }
+    await ref.update({ settled_at: Date.now() });
+    logger.info("Blitz settled", { tournamentId, entries: ranked.length });
+};
+
+/** POST /resolveBlitz { tournamentId } : relance le calcul d'un tournoi déjà terminé. */
+export const resolveBlitz = onRequest({ timeoutSeconds: TIMEOUT_SECONDS }, async (req, res) => {
+    if (req.method !== "POST") {
+        res.status(405).send("Method Not Allowed");
+        return;
+    }
+    const tournamentId = req.body?.tournamentId;
+    if (typeof tournamentId !== "string" || !tournamentId || tournamentId.includes("/")) {
+        res.status(400).json({ error: "tournamentId required" });
+        return;
+    }
+    try {
+        if ((await tournamentRef(tournamentId).get()).data()?.status !== "COMPLETED") {
+            res.status(400).json({ error: "Tournament is not completed" });
+            return;
         }
-
-        // Update tournament status
-        await tournRef.update({ status: "COMPLETED" });
-
-        logger.info(`Blitz ${tournamentId} resolved`, { stats });
-        res.json({ success: true, stats });
+        await settleBlitz(tournamentId);
+        res.json({ success: true });
     } catch (error) {
-        logger.error("Error resolving blitz", { error });
+        logger.error("Error resolving blitz", { tournamentId, error: String(error) });
         res.status(500).json({ error: "Internal server error" });
     }
 });
+
+export const onBlitzCompleted = onDocumentUpdated(
+    { document: `artifacts/${APP_ID}/public/data/blitz_tournaments/{tournamentId}`, timeoutSeconds: TIMEOUT_SECONDS },
+    async (event) => {
+        const status = event.data?.after.data()?.status;
+        if (status !== "COMPLETED" || event.data?.before.data()?.status === status) return;
+        await settleBlitz(event.params.tournamentId);
+    }
+);

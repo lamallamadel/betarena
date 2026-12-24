@@ -29,9 +29,10 @@ export { resolveMatch, onMatchFinished } from "./resolveMatch";
 
 // Export Fantasy Team (Module M) functions
 export { resolveGameweek, onGameweekLive } from "./resolveGameweek";
+export { saveLineup, scheduledGameweekLock } from "./fantasy";
 
 // Export Blitz (Module N) functions
-export { resolveBlitz } from "./resolveBlitz";
+export { resolveBlitz, onBlitzCompleted } from "./resolveBlitz";
 
 // Export Social (Module Partage) functions
 export { rewardShare } from "./social";
@@ -74,3 +75,8 @@ export {
 //   logger.info("Hello logs!", {structuredData: true});
 //   response.send("Hello from Firebase!");
 // });
+
+// Chat (signalements)
+export { reportMessage } from "./chat";
+export { onProfileWritten } from "./leaderboard";
+export { createLeague, joinLeague, leaveLeague } from "./leagues";
