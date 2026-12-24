@@ -1,7 +1,7 @@
-// Composants issus de la critique design du 24/12/2026. L'app a repris leurs principes, parfois sous une autre forme (voir docs/).
-// Quand l'un d'eux est adopté tel quel, le déplacer dans src/ et changer son chemin dans entry.tsx et config.json.
+// Composants proposés, absents de l'app : MatchPick et ScorePicker sont pour la version entreprise (points, sans mise).
+// Quand l'un d'eux est adopté, le déplacer dans src/ et changer son chemin dans entry.tsx et config.json.
 import React from 'react';
-import { ChevronRight, Minus, Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
     /** primary : l'action de l'écran, une seule fois. secondary : tout le reste. */
@@ -16,39 +16,16 @@ export const Button: React.FC<ButtonProps> = ({ variant = 'primary', fullWidth =
     />
 );
 
-export interface UnderlineTabsProps {
-    label: string;
-    tabs: { value: string; label: string }[];
-    selected: string;
-    onSelect: (value: string) => void;
-}
-/** Navigation et filtres : trait neutre. L'accent reste libre pour l'action et le choix du joueur. */
-export const UnderlineTabs: React.FC<UnderlineTabsProps> = ({ label, tabs, selected, onSelect }) => (
-    <div role="group" aria-label={label} className="flex overflow-x-auto border-b border-line no-scrollbar">
-        {tabs.map((tab) => (
-            <button
-                key={tab.value}
-                type="button"
-                aria-pressed={tab.value === selected}
-                onClick={() => onSelect(tab.value)}
-                className={`min-h-12 grow px-3 font-display text-lg font-bold whitespace-nowrap ${tab.value === selected ? 'text-ink shadow-[inset_0_-3px_0_var(--ink)]' : 'text-muted hover:text-ink'}`}
-            >
-                <bdi>{tab.label}</bdi>
-            </button>
-        ))}
-    </div>
-);
-
 export type TeamPick = '1' | 'N' | '2';
-export interface TeamChoiceProps {
+interface TeamChoiceProps {
     home: string;
     away: string;
     selected?: TeamPick | null;
     onSelect: (pick: TeamPick) => void;
     drawLabel?: string;
 }
-/** « Qui va gagner ? » avec le nom des équipes, sans code 1 N 2 ni cote. */
-export const TeamChoice: React.FC<TeamChoiceProps> = ({ home, away, selected = null, onSelect, drawLabel = 'Nul' }) => (
+/** Cases de MatchPick : nom des équipes, sans code 1 N 2 ni cote. */
+const TeamChoice: React.FC<TeamChoiceProps> = ({ home, away, selected = null, onSelect, drawLabel = 'Nul' }) => (
     <div role="group" aria-label={`${home} – ${away}`} className="grid grid-cols-[1fr_4.5rem_1fr] gap-0.5">
         {([['1', home], ['N', drawLabel], ['2', away]] as const).map(([pick, label]) => (
             <button
@@ -105,31 +82,3 @@ export const ScorePicker: React.FC<ScorePickerProps> = ({ home, away, score, onC
     };
     return <div className="grid grid-cols-2 gap-2 text-ink">{side('h', home)}{side('a', away)}</div>;
 };
-
-export interface StickyActionProps { children: React.ReactNode }
-/** Barre d'action toujours visible, au-dessus de la barre de navigation mobile. */
-export const StickyAction: React.FC<StickyActionProps> = ({ children }) => (
-    <div className="sticky bottom-[var(--bar-bottom)] z-30 border-t border-line bg-app px-4 py-3">{children}</div>
-);
-
-export interface LeagueStripProps {
-    name: string;
-    rank: number;
-    /** Écart avec le joueur juste devant, jamais avec le premier. */
-    gap: string;
-    href?: string;
-}
-/** Ma place dans ma ligue, en haut de l'accueil. */
-export const LeagueStrip: React.FC<LeagueStripProps> = ({ name, rank, gap, href = '#' }) => (
-    <a href={href} className="flex min-h-18 items-center gap-3 bg-surface-2 px-4 py-3 text-ink hover:bg-line">
-        <span className="font-display text-4xl leading-none font-extrabold tabular-nums">{rank}<span className="text-xl">{rank === 1 ? 'er' : 'e'}</span></span>
-        <span className="min-w-0 flex-1"><bdi className="block truncate font-bold">{name}</bdi><span className="block text-muted">{gap}</span></span>
-        <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted rtl:-scale-x-100" />
-    </a>
-);
-
-export interface PlayerInitialsProps { name: string }
-/** Remplace la silhouette identique quand le joueur n'a pas d'avatar. */
-export const PlayerInitials: React.FC<PlayerInitialsProps> = ({ name }) => (
-    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-bold text-ink">{[...name.trim()].slice(0, 2).join('').toUpperCase()}</span>
-);
