@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
     LayoutDashboard, Trophy, Users, Bell, Shield, ChevronRight,
-    LogOut, Settings, Menu, Newspaper, X
+    LogOut, Settings, Menu, Newspaper, Shirt, X
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -20,6 +20,7 @@ const NAV_ITEMS = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'MODERATOR'] },
     { id: 'matches', label: 'Matchs', icon: Trophy, roles: ['SUPER_ADMIN', 'MODERATOR'] },
     { id: 'news', label: 'Actualités', icon: Newspaper, roles: ['SUPER_ADMIN', 'MODERATOR'] },
+    { id: 'fantasy', label: 'Fantazia', icon: Shirt, roles: ['SUPER_ADMIN', 'MODERATOR'] },
     { id: 'users', label: 'Utilisateurs', icon: Users, roles: ['SUPER_ADMIN', 'MODERATOR'] },
     { id: 'marketing', label: 'Marketing', icon: Bell, roles: ['SUPER_ADMIN'] },
     { id: 'security', label: 'Sécurité', icon: Shield, roles: ['SUPER_ADMIN'] },

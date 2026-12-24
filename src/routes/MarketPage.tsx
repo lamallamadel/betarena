@@ -7,6 +7,7 @@ import { Notice } from '../components/ui/Notice';
 import { PageTitle } from '../components/ui/PageTitle';
 import { PurchaseDialog } from '../components/ui/PurchaseDialog';
 import { SectionTitle } from '../components/ui/SectionTitle';
+import { POSITIONS } from '../features/fantasy/team';
 import { ALL_CARDS, matchesFilter } from '../features/market/cardFilter';
 import { CardFilters, FILTER_SELECT } from '../features/market/components/CardFilters';
 import { CardGrid, CardTile } from '../features/market/components/CardTile';
@@ -14,7 +15,7 @@ import { buyListing, buyPack, marketErrorKey } from '../features/market/marketAc
 import { useListings, usePacks } from '../features/market/useMarket';
 import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
-import type { Card, MarketListing, Pack } from '../types/types';
+import type { Card, CardScarcity, MarketListing, Pack } from '../types/types';
 
 interface MarketPageProps {
     user: { uid: string; coins: number };
@@ -22,6 +23,13 @@ interface MarketPageProps {
 }
 
 const BUY = 'min-h-11 rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100';
+
+const countByScarcity = (pack: Pack) => {
+    const counts = new Map<CardScarcity, number>();
+    pack.contents.forEach((c) => counts.set(c.scarcity, (counts.get(c.scarcity) ?? 0) + c.count));
+    return [...counts];
+};
+const hasEveryPosition = (pack: Pack) => POSITIONS.every((position) => pack.contents.some((c) => c.position === position));
 
 /** Packs vendus par la banque, puis cartes vendues par les joueurs. `?tri=prix` : les moins chères d'abord. */
 export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
@@ -55,7 +63,8 @@ export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
                         <li key={p.id} className="flex flex-col gap-3 border-e border-b border-line p-4">
                             <div>
                                 <h3 className="text-2xl font-bold"><bdi>{p.name}</bdi></h3>
-                                <p className="text-muted">{p.contents.map((c) => t('market.packContent', { count: c.count, scarcity: t(`market.scarcity.${c.scarcity}`) })).join(' · ')}</p>
+                                <p className="text-muted">{countByScarcity(p).map(([scarcity, count]) => t('market.packContent', { count, scarcity: t(`market.scarcity.${scarcity}`) })).join(' · ')}</p>
+                                {hasEveryPosition(p) && <p className="text-muted">{t('market.packTeam')}</p>}
                             </div>
                             <div className="mt-auto flex items-center justify-between gap-3">
                                 <span className="text-sm text-muted">{p.stock > 0 ? t('market.stock', { count: p.stock }) : t('market.soldOut')}</span>

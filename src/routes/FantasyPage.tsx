@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
 import { GameTabs } from '../components/layout/GameTabs';
@@ -13,6 +13,7 @@ import { useFantasyData } from '../features/fantasy/hooks/useFantasyData';
 import { useNow } from '../features/fantasy/hooks/useNow';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { intlLocale } from '../i18n';
+import { PATHS } from './paths';
 
 interface FantasyPageProps {
     userId: string;
@@ -94,5 +95,21 @@ export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast }) =
         );
     }
 
-    return page(<BannerHero title={t('nav.fantasy')} />, <Notice title={t('fantasy.noneTitle')} text={t('fantasy.noneText')} />);
+    // Entre deux journées, l'annonce suffit ; avant la toute première, on présente le jeu
+    if (gameweeks.length > 0) return page(<BannerHero title={t('nav.fantasy')} />, <Notice title={t('fantasy.noneTitle')} text={t('fantasy.noneText')} />);
+    return page(
+        <BannerHero title={t('nav.fantasy')} />,
+        <Notice title={t('fantasy.soonTitle')} text={t('fantasy.soonText')}>
+            <h3 className="pt-8 text-2xl font-bold">{t('fantasy.howTitle')}</h3>
+            <ol className="mt-3 max-w-2xl divide-y divide-line border-y border-line">
+                {(['cards', 'team', 'points'] as const).map((step, index) => (
+                    <li key={step} className="flex gap-4 py-4">
+                        <span aria-hidden="true" className="w-6 shrink-0 font-display text-3xl leading-none font-extrabold text-muted">{index + 1}</span>
+                        <p><strong className="block">{t(`fantasy.how.${step}.title`)}</strong><span className="text-muted">{t(`fantasy.how.${step}.text`)}</span></p>
+                    </li>
+                ))}
+            </ol>
+            <Link to={PATHS.home} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.soonAction')}</Link>
+        </Notice>
+    );
 };

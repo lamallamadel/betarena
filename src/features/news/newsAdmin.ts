@@ -1,14 +1,12 @@
-import { collection, doc, runTransaction, serverTimestamp, Timestamp, writeBatch, type DocumentData } from 'firebase/firestore';
-import { db, APP_ID } from '../../config/firebase';
+import { doc, runTransaction, serverTimestamp, Timestamp, writeBatch, type DocumentData } from 'firebase/firestore';
+import { db } from '../../config/firebase';
 import { isMockEnvironment } from '../../utils/seedMockMatches';
+import { logEntry, newLog, type Admin } from '../../utils/adminLog';
 import { isTextComplete, newsRef } from './news';
 import { SAMPLE_ARTICLES } from './sampleArticles';
 import type { Article, NewsContent, NewsText } from './types';
 
-export interface Admin {
-    uid: string;
-    name: string;
-}
+export type { Admin };
 
 export type SaveMode = 'save' | 'publish' | 'unpublish';
 
@@ -17,12 +15,6 @@ const MAX_SLUG_TRIES = 20;
 
 export const slugify = (title: string) => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, '-').slice(0, MAX_SLUG).replace(/^-+|-+$/g, '') || 'article';
-
-// RG-G01 : le journal est écrit dans la même opération que l'action
-const newLog = () => doc(collection(db, 'artifacts', APP_ID, 'public', 'data', 'admin_logs'));
-const logEntry = (admin: Admin, action: string, targetId: string, diff: Record<string, unknown>) => ({
-    adminId: admin.uid, adminName: admin.name, action, targetId, diff, timestamp: serverTimestamp(),
-});
 
 const trimText = (text: NewsText): NewsText => ({ title: text.title.trim(), summary: text.summary.trim(), body: text.body.trim() });
 

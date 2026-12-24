@@ -413,6 +413,24 @@
     "backToLive": "Voir l’équipe en cours",
     "noneTitle": "Aucune journée ouverte",
     "noneText": "La prochaine journée sera annoncée ici.",
+    "soonTitle": "Bientôt disponible",
+    "soonText": "La première journée Fantazia sera annoncée ici.",
+    "howTitle": "Comment ça marche",
+    "soonAction": "Pronostiquer les matchs",
+    "how": {
+      "cards": {
+        "title": "Réunis des joueurs",
+        "text": "Tu obtiens des cartes de vrais joueurs sur le marché, avec tes pièces."
+      },
+      "team": {
+        "title": "Compose ton équipe",
+        "text": "11 titulaires, un banc et un capitaine, avant l’heure limite."
+      },
+      "points": {
+        "title": "Marque des points",
+        "text": "Buts, passes et temps de jeu réels rapportent des points, puis des pièces."
+      }
+    },
     "noLineupTitle": "Pas d’équipe cette journée",
     "noLineupText": "Tu n’avais pas enregistré d’équipe avant la limite.",
     "formation": "Formation",
@@ -490,6 +508,7 @@
     "packs": "Packs",
     "noPacks": "Aucun pack en vente pour l’instant.",
     "packContent": "{{scarcity}} × {{count}}",
+    "packTeam": "Une équipe complète : tous les postes sont garantis.",
     "stock": "Reste : {{count}}",
     "soldOut": "Épuisé",
     "buyPack": "Ouvrir le pack",
