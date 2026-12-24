@@ -12,7 +12,7 @@ Ce système décrit deux choses, à ne pas confondre :
 1. **Une action par écran, toujours visible.** Le bouton principal ne passe jamais sous la barre de navigation : comme dans `BetPanel`, le placer dans un bloc `sticky bottom-[var(--bar-bottom)]`.
 2. **`accent` sert à agir et à montrer mon choix.** Pas pour une date, un filtre ou un onglet : ceux-là prennent le trait `ink` de `TabStrip`.
 3. **D'abord les matchs à pronostiquer.** Sur téléphone, le premier choix possible apparaît dans la moitié haute de l'écran.
-4. **La ligue avant les jeux.** Ma place dans ma ligue est visible sur l'accueil. Une page vide, comme Fantazia sans journée ouverte, reste hors de la navigation principale.
+4. **La ligue avant les jeux.** Ma place dans ma ligue est visible sur l'accueil. Fantazia reste toujours dans la navigation, même sans journée ouverte.
 5. **L'écart se compte avec le joueur juste devant.** « À 3 points de Mehdi », jamais « à 9 points de la tête ».
 
 ## Les mots
@@ -34,7 +34,7 @@ Dans l'app publique, on mise des **pièces** virtuelles, sans argent réel. **Da
 - **Couleurs par rôle** (`app`, `surface`, `ink`, `accent`…). Ne pas utiliser les classes `slate-*` ou `emerald-*` : elles viennent de l'ancien style et ne restent que dans l'administration et du code ancien.
 - **Deux thèmes.** Sombre par défaut, clair avec `data-theme="light"`. Les photos et le bandeau de jeu restent sombres dans les deux.
 - **Barlow Condensed** pour les titres, chiffres et boutons ; **Barlow** pour le texte. En arabe, Changa et Cairo. Aucun texte sous 12 px, et 12 px seulement dans la navigation mobile.
-- **La photo du stade** (`PageHero`, `MatchHero`) est la seule image d'ambiance.
+- **Des photos de foot** dans les grands en-têtes (`PageHero`, `MatchHero`) : le derby de Casablanca pour la Botola, les ligues et l'accueil sans match ; le terrain de nuit ailleurs. L'auteur du derby (CC BY 2.0) est cité en pied de page.
 
 ### Rôle des couleurs
 

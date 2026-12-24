@@ -1,15 +1,27 @@
-import React from 'react';
-import { DEFAULT_IMAGE } from '../news';
+import React, { useState } from 'react';
+import { DEFAULT_PHOTOS } from '../news';
+import type { NewsCategory } from '../types';
 
-/** Photo d'un article, décorative : le titre dit déjà le sujet. Lien cassé : photo par défaut. */
-export const ArticleImage: React.FC<{ src: string; className: string; eager?: boolean }> = ({ src, className, eager = false }) => (
-    <img
-        key={src}
-        src={src || DEFAULT_IMAGE}
-        alt=""
-        loading={eager ? 'eager' : 'lazy'}
-        referrerPolicy="no-referrer"
-        onError={(e) => { if (!e.currentTarget.src.endsWith(DEFAULT_IMAGE)) e.currentTarget.src = DEFAULT_IMAGE; }}
-        className={`object-cover ${src ? '' : 'object-bottom'} ${className}`}
-    />
-);
+interface ArticleImageProps {
+    src: string;
+    category: NewsCategory;
+    className: string;
+    eager?: boolean;
+}
+
+/** Photo d'un article, décorative : le titre dit déjà le sujet. Absente ou cassée : photo de la rubrique. */
+export const ArticleImage: React.FC<ArticleImageProps> = ({ src, category, className, eager = false }) => {
+    const [brokenSrc, setBrokenSrc] = useState('');
+    const fallback = DEFAULT_PHOTOS[category];
+    const useFallback = !src || src === brokenSrc;
+    return (
+        <img
+            src={useFallback ? fallback.src : src}
+            alt=""
+            loading={eager ? 'eager' : 'lazy'}
+            referrerPolicy="no-referrer"
+            onError={() => setBrokenSrc(src)}
+            className={`object-cover ${useFallback ? fallback.position : ''} ${className}`}
+        />
+    );
+};

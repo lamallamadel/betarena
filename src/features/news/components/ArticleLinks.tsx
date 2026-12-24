@@ -16,7 +16,7 @@ export const ArticleTile: React.FC<{ article: Article; large?: boolean }> = ({ a
     const { text, lang, dir } = useText(article);
     return (
         <Link to={PATHS.article(article.slug)} data-theme="dark" className="group relative isolate flex min-h-52 items-end overflow-hidden bg-app text-ink focus-visible:-outline-offset-4">
-            <ArticleImage eager src={article.image_url} className="absolute inset-0 -z-20 size-full" />
+            <ArticleImage eager src={article.image_url} category={article.category} className="absolute inset-0 -z-20 size-full" />
             <div className="absolute inset-0 -z-10 bg-linear-to-b from-app/5 via-app/30 to-app/95" />
             <div className="w-full p-4 lg:p-5">
                 <CategoryTag>{t(`news.category.${article.category}`)}</CategoryTag>
@@ -32,7 +32,7 @@ export const ArticleRow: React.FC<{ article: Article }> = ({ article }) => {
     const { text, lang, dir } = useText(article);
     return (
         <Link to={PATHS.article(article.slug)} className="group flex gap-4 p-4 hover:bg-surface-2 md:gap-6 md:p-5">
-            <ArticleImage src={article.image_url} className="h-21 w-28 shrink-0 md:h-38 md:w-65" />
+            <ArticleImage src={article.image_url} category={article.category} className="h-21 w-28 shrink-0 md:h-38 md:w-65" />
             <span className="min-w-0">
                 <span className="block text-sm font-semibold text-accent">{t(`news.category.${article.category}`)}</span>
                 <span lang={lang} className="block pt-1 font-display text-xl leading-tight font-bold group-hover:underline md:text-3xl"><bdi dir={dir}>{text.title}</bdi></span>
@@ -55,7 +55,7 @@ export const ArticleTeasers: React.FC<{ title: string; articles: Article[]; show
                     return (
                         <li key={article.slug}>
                             <Link to={PATHS.article(article.slug)} className="group flex gap-3.5 px-4 py-3.5 hover:bg-surface-2">
-                                <ArticleImage src={article.image_url} className="h-19 w-28 shrink-0" />
+                                <ArticleImage src={article.image_url} category={article.category} className="h-19 w-28 shrink-0" />
                                 <span lang={lang} className="min-w-0 font-display text-xl leading-tight font-bold group-hover:underline"><bdi dir={dir}>{text.title}</bdi></span>
                             </Link>
                         </li>

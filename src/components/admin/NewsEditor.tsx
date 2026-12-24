@@ -151,7 +151,7 @@ export const NewsEditor: React.FC<NewsEditorProps> = ({ admin, article, onDirtyC
 
                 <section aria-label="Aperçu" className="min-w-0 border-line max-xl:border-t xl:border-s">
                     <h2 className="border-b border-line px-4 py-3 text-2xl font-extrabold">Aperçu</h2>
-                    <ArticleHero image={content.image_url.trim()} category={CATEGORY_LABELS[content.category]} title={text.title || 'Titre'} lang={language.code} dir={language.dir} meta={language.label} />
+                    <ArticleHero image={content.image_url.trim()} category={content.category} label={CATEGORY_LABELS[content.category]} title={text.title || 'Titre'} lang={language.code} dir={language.dir} meta={language.label} />
                     <div lang={language.code} dir={language.dir} className="px-4 py-8 md:px-8">
                         <p className="pb-6 text-xl font-semibold break-words">{text.summary}</p>
                         <ArticleBody body={text.body} />

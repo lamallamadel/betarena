@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Bell, CalendarDays, Moon, Newspaper, Search, Shirt, Sun, Trophy, User, Users } from 'lucide-react';
+import { Bell, CalendarDays, Moon, Newspaper, Search, Shirt, Sun, User, Users } from 'lucide-react';
 import { PATHS } from '../../routes/paths';
 import { setTheme, useTheme } from '../../hooks/useTheme';
 import { intlLocale, LANGUAGES, setLanguage } from '../../i18n';
 import { SearchOverlay } from '../search/SearchOverlay';
-import { useHasGameweek } from '../../features/fantasy/hooks/useHasGameweek';
 import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
+import { PhotoCredits } from './PhotoCredits';
 import { ResultNotifications } from './ResultNotifications';
 
 const DESKTOP_NAV = [
@@ -19,12 +19,11 @@ const DESKTOP_NAV = [
     { to: PATHS.blitz, label: 'nav.blitz' },
 ] as const;
 
-/** Cinq entrées au plus : les classements prennent la place de Fantazia quand aucune journée n'est ouverte. */
+/** Cinq entrées au plus : les classements s'ouvrent depuis l'accueil, les compétitions et le profil. */
 const MOBILE_NAV = [
     { to: PATHS.home, label: 'nav.matches', icon: CalendarDays },
     { to: PATHS.news, label: 'nav.newsShort', icon: Newspaper },
     { to: PATHS.fantasy, label: 'nav.fantasy', icon: Shirt },
-    { to: PATHS.standings, label: 'nav.standings', icon: Trophy },
     { to: PATHS.leagues, label: 'nav.leagues', icon: Users },
     { to: PATHS.profile, label: 'nav.profile', icon: User },
 ] as const;
@@ -65,9 +64,6 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
         .slice(0, MAX_NOTIFICATIONS);
     const hasNew = results.length > 0 && results[0].resolvedAt! > seenAt;
     useScrollToTop(pathname);
-    const hasGameweek = useHasGameweek();
-    const desktopNav = DESKTOP_NAV.filter(({ to }) => to !== PATHS.fantasy || hasGameweek);
-    const mobileNav = MOBILE_NAV.filter(({ to }) => to !== (hasGameweek ? PATHS.standings : PATHS.fantasy));
 
     const toggleNotifications = () => {
         setShowNotifications(!showNotifications);
@@ -89,7 +85,7 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
                 <div className="flex h-[calc(var(--bar-top)-1px)] items-center ps-4 pe-1 md:px-3 lg:px-6">
                     <Link to={PATHS.home} className="me-auto font-display text-3xl font-extrabold md:me-3 lg:me-6 lg:text-4xl">BetArena</Link>
                     <nav aria-label={t('nav.main')} className="me-auto hidden h-full md:flex">
-                        {desktopNav.map(({ to, label }) => (
+                        {DESKTOP_NAV.map(({ to, label }) => (
                             <NavLink
                                 key={to}
                                 to={to}
@@ -128,13 +124,14 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
                 <Outlet />
             </main>
 
-            <footer data-theme="dark" className="hidden flex-wrap items-center justify-between gap-x-7 gap-y-2 border-t border-line bg-app px-6 py-5 text-ink md:flex">
-                <strong className="font-display text-2xl font-extrabold">BetArena</strong>
-                <span className="text-sm text-muted">{t('footer.tagline')}</span>
+            <footer data-theme="dark" className="flex flex-wrap items-center justify-between gap-x-7 gap-y-2 border-t border-line bg-app px-4 py-4 text-ink md:px-6 md:py-5">
+                <strong className="font-display text-2xl font-extrabold max-md:hidden">BetArena</strong>
+                <span className="text-sm text-muted max-md:hidden">{t('footer.tagline')}</span>
+                <PhotoCredits />
             </footer>
 
             <nav aria-label={t('nav.main')} className="sticky bottom-0 z-40 flex h-[var(--bar-bottom)] border-t border-line bg-app pb-[env(safe-area-inset-bottom)] md:hidden">
-                {mobileNav.map(({ to, label, icon: Icon }) => (
+                {MOBILE_NAV.map(({ to, label, icon: Icon }) => (
                     <NavLink
                         key={to}
                         to={to}

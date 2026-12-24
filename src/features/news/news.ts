@@ -1,9 +1,16 @@
 import { collection } from 'firebase/firestore';
 import { db, APP_ID } from '../../config/firebase';
 import { isMockEnvironment } from '../../utils/seedMockMatches';
-import type { Article, NewsText } from './types';
+import { PHOTOS, type Photo } from '../../components/ui/photos';
+import type { Article, NewsCategory, NewsText } from './types';
 
-export const DEFAULT_IMAGE = '/images/terrain-nuit.webp';
+/** Photo d'un article qui n'en a pas, selon sa rubrique. */
+export const DEFAULT_PHOTOS: Record<NewsCategory, Photo> = {
+    botola: PHOTOS.duel,
+    europe: PHOTOS.night,
+    fantazia: PHOTOS.ballLine,
+    guides: PHOTOS.ballPitch,
+};
 
 export const newsRef = () => collection(db, 'artifacts', APP_ID, 'public', 'data', 'news');
 
