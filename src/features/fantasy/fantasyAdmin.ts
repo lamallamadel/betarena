@@ -1,10 +1,10 @@
-import { collection, deleteField, doc, getDocs, query, runTransaction, where, writeBatch, type DocumentReference } from 'firebase/firestore';
+import { collection, deleteField, doc, getDocs, query, runTransaction, serverTimestamp, where, writeBatch, type DocumentReference, type UpdateData } from 'firebase/firestore';
 import { db, APP_ID } from '../../config/firebase';
 import type { CardScarcity, Pack, PlayerPosition, PlayerReference } from '../../types/types';
 import { logEntry, newLog, type Admin } from '../../utils/adminLog';
 import type { Match } from '../match';
 import { slugify } from '../news/newsAdmin';
-import { starterPacksRef } from './fantasyRefs';
+import { nextPricesRef, starterPacksRef } from './fantasyRefs';
 import { gameweekWindow } from './gameweekWindow';
 import { toPosition, type NewPlayer } from './playerImport';
 import { starterShare, suggestPrice } from './prices';
@@ -33,7 +33,7 @@ export const gameweeksRef = () => shared('gameweeks');
  */
 const catalogueWrite = (players: PlayerReference[], change: (player: PlayerReference) => object): [DocumentReference, object] =>
     [doc(shared('fantasy'), 'players'), {
-        players: Object.fromEntries(players.map((p) => [p.id, { name: p.name, club: p.club, position: p.position, ...change(p) }])),
+        players: Object.fromEntries(players.map((p) => [p.id, { name: p.name, club: p.club, position: p.position, retired: p.retired ?? false, ...change(p) }])),
     }];
 
 const chunks = <T,>(items: T[], size: number) => Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
@@ -117,13 +117,14 @@ export const suggestMissingPrices = async (admin: Admin, players: PlayerReferenc
 export const savePrices = async (admin: Admin, players: PlayerReference[], prices: ReadonlyMap<string, number>) => {
     const open = (await getDocs(query(gameweeksRef(), where('status', '==', 'OPEN')))).docs.some((d) => !d.data().is_mock);
     const changed = players.filter((p) => prices.has(p.id));
-    const change = (player: PlayerReference) => {
-        const price = prices.get(player.id)!;
-        const waits = open && player.price !== undefined && price !== player.price;
-        return waits ? { next_price: price } : { price, next_price: deleteField() };
-    };
-    await write(admin, 'SAVE_FANTASY_PRICES', 'player_references', { prices: Object.fromEntries(prices), delayed: open },
-        [catalogueWrite(changed, change), ...changed.map((player): [DocumentReference, object] => [doc(playersRef(), player.id), change(player)])]);
+    const waits = (player: PlayerReference) => open && player.price !== undefined && prices.get(player.id) !== player.price;
+    const now = changed.filter((p) => !waits(p));
+    const change = (player: PlayerReference) => ({ price: prices.get(player.id)! });
+    await write(admin, 'SAVE_FANTASY_PRICES', 'player_references', { prices: Object.fromEntries(prices), delayed: open }, [
+        [nextPricesRef(), { prices: Object.fromEntries(changed.map((p) => [p.id, waits(p) ? prices.get(p.id)! : deleteField()])) }],
+        ...(now.length ? [catalogueWrite(now, change)] : []),
+        ...now.map((player): [DocumentReference, object] => [doc(playersRef(), player.id), change(player)]),
+    ]);
     return open;
 };
 
@@ -169,12 +170,17 @@ export const removePack = async (admin: Admin, pack: Pack) => {
 
 const LABELS = { OPEN: 'ouverte', LIVE: 'en cours', FINISHED: 'terminée' };
 
-/** Change une journée seulement si elle a encore le statut attendu. */
-const changeGameweek = (admin: Admin, action: string, gameweek: Gameweek, from: Gameweek['status'], change: Partial<Gameweek> | null) =>
+/**
+ * Change une journée seulement si elle a encore le statut attendu. `beforeDeadline` : et si l'heure limite n'est pas
+ * passée, car le serveur commence alors à figer des équipes.
+ */
+const changeGameweek = (admin: Admin, action: string, gameweek: Gameweek, from: Gameweek['status'], change: UpdateData<Gameweek> | null, beforeDeadline = false) =>
     runTransaction(db, async (t) => {
         const ref = doc(gameweeksRef(), gameweek.id);
-        const status = (await t.get(ref)).data()?.status as Gameweek['status'] | undefined;
+        const current = (await t.get(ref)).data() as Gameweek | undefined;
+        const status = current?.status;
         if (status !== from) throw new Error(status ? `Cette journée est déjà ${LABELS[status]}.` : 'Cette journée n’existe plus.');
+        if (beforeDeadline && current!.deadline_at <= Date.now()) throw new Error('L’heure limite est passée : cette journée ne peut plus changer.');
         if (change) t.update(ref, change);
         else t.delete(ref);
         t.set(newLog(), logEntry(admin, action, gameweek.id, { number: gameweek.number, ...change }));
@@ -186,12 +192,12 @@ export const openGameweek = (admin: Admin, number: number, deadline: number) => 
     t.set(ref, { number, deadline_at: deadline, status: 'OPEN' });
     t.set(newLog(), logEntry(admin, 'OPEN_GAMEWEEK', ref.id, { number, deadline }));
 });
-export const moveDeadline = (admin: Admin, gameweek: Gameweek, deadline: number) => changeGameweek(admin, 'MOVE_GAMEWEEK_DEADLINE', gameweek, 'OPEN', { deadline_at: deadline });
-/** L'heure limite ne change pas : elle fixe aussi les matchs de la journée. */
+export const moveDeadline = (admin: Admin, gameweek: Gameweek, deadline: number) => changeGameweek(admin, 'MOVE_GAMEWEEK_DEADLINE', gameweek, 'OPEN', { deadline_at: deadline }, true);
 /** Trêve hivernale : 5 transferts gratuits pour tous, seulement pour cette journée. */
-export const setRefill = (admin: Admin, gameweek: Gameweek, refill: boolean) => changeGameweek(admin, 'SET_GAMEWEEK_REFILL', gameweek, 'OPEN', { refill });
-export const lockGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'LOCK_GAMEWEEK', gameweek, 'OPEN', { status: 'LIVE', locked_at: Date.now() });
-export const deleteGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'DELETE_GAMEWEEK', gameweek, 'OPEN', null);
+export const setRefill = (admin: Admin, gameweek: Gameweek, refill: boolean) => changeGameweek(admin, 'SET_GAMEWEEK_REFILL', gameweek, 'OPEN', { refill }, true);
+/** L'heure limite ne change pas : elle fixe aussi les matchs de la journée. L'heure du verrouillage est celle du serveur. */
+export const lockGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'LOCK_GAMEWEEK', gameweek, 'OPEN', { status: 'LIVE', locked_at: serverTimestamp() });
+export const deleteGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'DELETE_GAMEWEEK', gameweek, 'OPEN', null, true);
 /** Le serveur calcule alors les points et verse les gains, une seule fois. */
 export const finishGameweek = (admin: Admin, gameweek: Gameweek) => changeGameweek(admin, 'FINISH_GAMEWEEK', gameweek, 'LIVE', { status: 'FINISHED' });
 

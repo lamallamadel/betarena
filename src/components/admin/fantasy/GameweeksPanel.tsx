@@ -46,7 +46,7 @@ const GameweekRow: React.FC<{ admin: Admin; gameweek: Gameweek; now: number; bus
             {gameweek.status === 'OPEN' && (
                 <>
                     <button type="button" disabled={busy} onClick={lock} className={SECONDARY}>Verrouiller</button>
-                    <button type="button" disabled={busy} onClick={remove} className={`${SECONDARY} text-live`}>Supprimer</button>
+                    {!isLate && <button type="button" disabled={busy} onClick={remove} className={`${SECONDARY} text-live`}>Supprimer</button>}
                 </>
             )}
             {gameweek.status !== 'OPEN' && <button type="button" onClick={onEditStats} className={gameweek.status === 'LIVE' ? PRIMARY : SECONDARY}>{gameweek.status === 'LIVE' ? 'Saisir les statistiques' : 'Voir les statistiques'}</button>}

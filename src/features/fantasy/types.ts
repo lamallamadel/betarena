@@ -1,3 +1,4 @@
+import type { Timestamp } from 'firebase/firestore';
 import type { PlayerPosition } from '../../types/types';
 
 export type Formation = '4-3-3' | '4-4-2' | '3-5-2' | '5-3-2' | '3-4-3' | '4-5-1';
@@ -7,7 +8,7 @@ export interface Gameweek {
     number: number;
     deadline_at: number;
     /** Verrouillage par l'admin avant l'heure limite. */
-    locked_at?: number;
+    locked_at?: Timestamp | number;
     status: 'OPEN' | 'LIVE' | 'FINISHED';
     is_mock?: boolean;
     /** Trêve : tout le monde a 5 transferts gratuits pour cette journée. */

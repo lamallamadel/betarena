@@ -103,7 +103,7 @@ export interface PlayerReference {
   base_value: number;
   /** Prix Fantazia, de 4 à 12. Absent : pas encore fixé. */
   price?: number;
-  /** Prix qui remplacera `price` au verrouillage de la journée ouverte. */
+  /** Prix qui remplacera `price` au verrouillage de la journée ouverte. Ajouté par le panneau admin, jamais enregistré ici. */
   next_price?: number;
   /** Retiré des nouveaux packs. */
   retired?: boolean;

@@ -14,6 +14,7 @@ import { useFantasyTeam } from '../features/fantasy/hooks/useFantasyTeam';
 import { useGameweeks } from '../features/fantasy/hooks/useGameweeks';
 import { useStarterPacks } from '../features/fantasy/hooks/useStarterPacks';
 import { useLineups } from '../features/fantasy/hooks/useLineups';
+import { lockTime } from '../features/fantasy/transfers';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { PATHS } from './paths';
 
@@ -64,7 +65,7 @@ export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast, com
     if (live && !isComposing) {
         // Le serveur copie l'équipe peu après l'heure limite : en attendant, on montre celle qui sera figée
         const lineup = lineups.find((l) => l.gameweek_id === live.id)
-            ?? (team && team.updated_at <= Math.min(live.deadline_at, live.locked_at ?? Infinity) ? team : undefined);
+            ?? (team && team.updated_at <= lockTime(live) ? team : undefined);
         if (lineup) return page(<LockedTeam gameweek={live} lineup={lineup} state={state} />);
         return page(
             <Notice title={t('fantasy.noLineupTitle')} text={t('fantasy.noLineupText')}>

@@ -5,7 +5,7 @@ import { useLiveDoc } from '../../../hooks/useLiveDoc';
 import { useStoredDraft } from '../draftStore';
 import { saveFantasyTeam } from '../fantasyActions';
 import { BUDGET, draftFromTeam, EMPTY_DRAFT, isSameDraft, keepAvailable, spent, SQUAD_SIZE, type Draft } from '../team';
-import { currentTransfers, transfersOf } from '../transfers';
+import { currentTransfers, isGoneFrom, transfersOf } from '../transfers';
 import type { FantasyPlayer, FantasyTeam, Gameweek } from '../types';
 
 type Catalogue = { players: Record<string, Partial<Omit<FantasyPlayer, 'id'>> & { retired?: boolean }> };
@@ -20,7 +20,7 @@ export const useFantasyTeam = (userId: string, { live, next, isMock }: { live?: 
     const [saving, setSaving] = useState(false);
     const loading = catalogue === undefined || team === undefined;
 
-    const start = useMemo(() => currentTransfers(team, live, next, (id) => catalogue?.players?.[id]?.retired ?? !catalogue?.players?.[id]), [team, live, next, catalogue]);
+    const start = useMemo(() => currentTransfers(team, live, next, isGoneFrom(catalogue?.players)), [team, live, next, catalogue]);
     const { players, market } = useMemo(() => {
         // Un joueur vendu depuis le dernier verrouillage peut revenir à son ancien prix
         const paid = new Map([...(start?.base ?? []), ...(team?.players ?? [])].map((p) => [p.player.id, { ...p.player, price: p.price }]));
@@ -61,8 +61,7 @@ export const useFantasyTeam = (userId: string, { live, next, isMock }: { live?: 
     const season = useMemo(() => {
         if (!start) return null;
         const baseIds = start.base.map((p) => p.player.id);
-        const isGone = (id: string) => catalogue?.players?.[id]?.retired ?? !catalogue?.players?.[id];
-        return { free: start.free, baseCost: start.base.reduce((sum, p) => sum + p.price, 0), ...transfersOf(baseIds, start.free, draft, players, isGone) };
+        return { free: start.free, reserve: start.reserve, baseCost: start.base.reduce((sum, p) => sum + p.price, 0), ...transfersOf(baseIds, start.free, draft, players, isGoneFrom(catalogue?.players)) };
     }, [start, draft, players, catalogue]);
     const isSaved = saved !== null && isSameDraft(draft, saved, players);
     return {

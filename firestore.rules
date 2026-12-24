@@ -170,6 +170,11 @@ service cloud.firestore {
         allow write: if isAdmin(appId);
       }
 
+      // Prix corrigés en attente du verrouillage : cachés aux joueurs, qui achèteraient avant la hausse
+      match /fantasy_private/{docId} {
+        allow read, write: if isAdmin(appId);
+      }
+
       // Points des joueurs par journée, écrits au calcul
       // Classement de la saison, écrit par le serveur au calcul de chaque journée
       match /fantasy_rankings/{entryId} {

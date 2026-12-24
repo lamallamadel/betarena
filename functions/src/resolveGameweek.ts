@@ -4,6 +4,7 @@ import { onRequest } from "firebase-functions/https";
 import { onDocumentUpdated } from "firebase-functions/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { isAdmin } from "./adminManagement";
 import { lockLineups, settleGameweek } from "./fantasy";
 import { applyNextPrices } from "./fantasyPrices";
 
@@ -16,12 +17,18 @@ const APP_ID = "botola-v1";
 const TIMEOUT_SECONDS = 300;
 
 /**
- * POST /resolveGameweek { gameweekId } : relance le calcul d'une journée déjà terminée,
+ * POST /resolveGameweek { gameweekId }, avec le jeton d'un admin (Authorization: Bearer …) : relance le calcul d'une journée déjà terminée,
  * par exemple si ses statistiques sont arrivées après coup. Rien d'autre n'est lu dans la requête.
  */
 export const resolveGameweek = onRequest({ timeoutSeconds: TIMEOUT_SECONDS }, async (req, res) => {
     if (req.method !== "POST") {
         res.status(405).send("Method Not Allowed");
+        return;
+    }
+    const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
+    const caller = token ? await admin.auth().verifyIdToken(token).catch(() => null) : null;
+    if (!caller || !await isAdmin(caller.uid)) {
+        res.status(403).json({ error: "Admins only" });
         return;
     }
     const gameweekId = req.body?.gameweekId;

@@ -1,4 +1,4 @@
-/** Règles des transferts, à garder identiques dans src/features/fantasy/transfers.ts. */
+/** Règles des transferts (sauf la réserve, calculée par `freeze` dans fantasy.ts), à garder identiques dans src/features/fantasy/transfers.ts. */
 export const MAX_FREE_TRANSFERS = 5;
 export const TRANSFER_COST = 4;
 

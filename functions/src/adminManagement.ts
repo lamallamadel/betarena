@@ -14,7 +14,7 @@ const APP_ID = 'botola-v1';
 /**
  * Helper function to check if a user is an admin
  */
-async function isAdmin(userId: string): Promise<boolean> {
+export async function isAdmin(userId: string): Promise<boolean> {
   try {
     const profileDoc = await admin.firestore()
       .doc(`artifacts/${APP_ID}/users/${userId}/data/profile`)

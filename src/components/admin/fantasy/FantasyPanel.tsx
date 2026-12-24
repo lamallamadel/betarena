@@ -1,9 +1,11 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { query } from 'firebase/firestore';
 import { TabStrip } from '../../ui/TabStrip';
+import { nextPricesRef } from '../../../features/fantasy/fantasyRefs';
 import { gameweeksRef, playersRef } from '../../../features/fantasy/fantasyAdmin';
 import type { Gameweek } from '../../../features/fantasy/types';
 import { usePacks } from '../../../features/market/useMarket';
+import { useLiveDoc } from '../../../hooks/useLiveDoc';
 import { useLiveList } from '../../../hooks/useLiveList';
 import type { PlayerReference } from '../../../types/types';
 import type { Admin } from '../../../utils/adminLog';
@@ -37,10 +39,11 @@ export const FantasyPanel: React.FC<FantasyPanelProps> = ({ admin, onDirtyChange
     };
     const [editing, setEditing] = useState<string | null>(null);
     const players = useLiveList<PlayerReference>('admin/player_references', () => query(playersRef()));
+    const nextPrices = useLiveDoc<{ prices?: Record<string, number> }>(nextPricesRef, 'admin/next_prices');
     const packs = usePacks();
     const allGameweeks = useLiveList<Gameweek>('admin/gameweeks', () => query(gameweeksRef()));
 
-    if (!players || !packs || !allGameweeks) return <p className="border border-line bg-surface p-4 text-muted">Chargement…</p>;
+    if (!players || nextPrices === undefined || !packs || !allGameweeks) return <p className="border border-line bg-surface p-4 text-muted">Chargement…</p>;
     const gameweeks = allGameweeks.filter((g) => !g.is_mock).sort((a, b) => b.number - a.number);
     const edited = gameweeks.find((g) => g.id === editing);
     if (edited) return <StatsEditor key={edited.id} admin={admin} gameweek={edited} players={players} onDirtyChange={onDirtyChange} onClose={() => setEditing(null)} />;
@@ -80,7 +83,7 @@ export const FantasyPanel: React.FC<FantasyPanelProps> = ({ admin, onDirtyChange
             )}
             {tab === 'players' && (
                 <>
-                    <PricesPanel admin={admin} players={players} onDirtyChange={handleDirty} />
+                    <PricesPanel admin={admin} players={players.map((p) => ({ ...p, next_price: nextPrices?.prices?.[p.id] }))} onDirtyChange={handleDirty} />
                     <details open={players.length === 0}>
                         <summary className="min-h-13 cursor-pointer px-4 py-3 font-display text-xl font-bold">Ajouter des joueurs</summary>
                         <div className="border-t border-line"><PlayersPanel admin={admin} players={players} /></div>
