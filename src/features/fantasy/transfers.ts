@@ -11,21 +11,29 @@ const countTransfers = (base: string[], ids: string[], free: number, isGone: (id
     const counted = base.filter((id) => !ids.includes(id) && !isGone(id)).length;
     return { cost: Math.max(0, counted - free) * TRANSFER_COST, left: Math.max(0, free - counted) };
 };
+
+/** Moment où les équipes d'une journée se figent, comme `lockTime` sur le serveur. */
+export const lockTime = ({ deadline_at: deadline, locked_at: lockedAt }: Gameweek) =>
+    Math.min(deadline, (typeof lockedAt === 'object' ? lockedAt?.toMillis() : lockedAt) ?? Infinity);
+
+/** Un joueur retiré du marché ou absent de la liste a quitté le championnat. */
+export const isGoneFrom = (players: Record<string, { retired?: boolean }> | undefined) => (id: string) => players?.[id]?.retired ?? !players?.[id];
+
 const idsOf = (players: TeamPlayers) => players.map((p) => p.player.id);
 
 /**
- * Équipe de départ et transferts gratuits de la prochaine journée ; null avant la première journée de l'utilisateur.
+ * Équipe de départ, transferts gratuits (5 pendant une trêve) et réserve, que la trêve ne touche pas, de la prochaine journée ; null avant la première journée de l'utilisateur.
  * Entre l'heure limite et le passage du serveur, on calcule ici ce qu'il va enregistrer.
  */
 export const currentTransfers = (team: FantasyTeam | null | undefined, live: Gameweek | undefined, next: Gameweek | undefined, isGone: (id: string) => boolean) => {
     if (!team) return null;
     let { transfers } = team;
-    const isLocked = live && team.updated_at <= Math.min(live.deadline_at, live.locked_at ?? Infinity);
+    const isLocked = live && team.updated_at <= lockTime(live);
     if (isLocked && transfers?.gameweek_id !== live.id) {
         const left = transfers && countTransfers(idsOf(transfers.base), idsOf(team.players), live.refill ? MAX_FREE_TRANSFERS : transfers.free, isGone).left;
-        transfers = { gameweek_id: live.id, free: Math.min(MAX_FREE_TRANSFERS, (left ?? 0) + 1), base: team.players };
+        transfers = { gameweek_id: live.id, free: Math.min(MAX_FREE_TRANSFERS, (live.refill ? transfers?.free ?? 0 : left ?? 0) + 1), base: team.players };
     }
-    return transfers ? { base: transfers.base, free: next?.refill ? MAX_FREE_TRANSFERS : transfers.free } : null;
+    return transfers ? { base: transfers.base, free: next?.refill ? MAX_FREE_TRANSFERS : transfers.free, reserve: transfers.free } : null;
 };
 
 export interface Transfer {

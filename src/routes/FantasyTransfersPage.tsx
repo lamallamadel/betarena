@@ -53,7 +53,7 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
     const leaving = outId !== null && draft.ids.includes(outId) ? players.get(outId) : undefined;
     if (outId !== null || (entering && !draft.ids.includes(entering.id))) return page(<TransferPicker state={state} leaving={leaving} entering={outId === null ? entering : undefined} />);
 
-    const { list, cost, left, free, baseCost } = season;
+    const { list, cost, left, free, reserve, baseCost } = season;
     const undo = ({ out, in: added }: Transfer) => {
         const refusal = replaceRefusal(draft, added.id, out, players);
         if (refusal) showToast(refusalText(t, refusal), 'error');
@@ -109,7 +109,7 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
                 </Link>
             </>
         )
-        : <Notice title={t('fantasy.noTransfersTitle')} text={t('fantasy.noTransfersText', { count: free, next: Math.min(MAX_FREE_TRANSFERS, free + 1), max: MAX_FREE_TRANSFERS })} />;
+        : <Notice title={t('fantasy.noTransfersTitle')} text={t('fantasy.noTransfersText', { count: free, next: Math.min(MAX_FREE_TRANSFERS, reserve + 1), max: MAX_FREE_TRANSFERS })} />;
 
     return page(isWide
         ? (

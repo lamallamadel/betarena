@@ -5,7 +5,7 @@ import { onDocumentUpdated } from "firebase-functions/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
-import { pointsFor, type PlayerStats, type Position } from "./fantasyScoring";
+import { pointsFor, sumPoints, type PlayerStats, type Position } from "./fantasyScoring";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -32,7 +32,7 @@ const prizeFor = (index: number, paidCount: number, pool: number): number => {
 const scoreOf = (lineup: BlitzPlayer[], stats: Map<string, PlayerStats>) => lineup.reduce((total, { player_reference_id: id, player }) => {
     const playerStats = stats.get(id);
     if (!playerStats || playerStats.minutes <= 0) return total;
-    return total + Object.values(pointsFor(player.position, playerStats)).reduce((sum, value) => sum + value, 0);
+    return total + sumPoints(pointsFor(player.position, playerStats));
 }, 0);
 
 /**

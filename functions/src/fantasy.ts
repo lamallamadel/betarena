@@ -7,6 +7,7 @@ import {
     BENCH_KEEPER_SLOT, BUDGET, FORMATIONS, LAST_SLOT, MAX_PER_CLUB, SQUAD, STARTERS, pointsFor, scoreLineup, starterPositions, sumPoints,
     type LineupPlayer, type PlayerStats, type Position,
 } from "./fantasyScoring";
+import { isAdmin } from "./adminManagement";
 import { rankingRef, seasonOf, withGameweek, type RankingEntry } from "./fantasyRanking";
 import { countTransfers, MAX_FREE_TRANSFERS } from "./fantasyTransfers";
 
@@ -46,7 +47,7 @@ interface Team {
     updated_at: number;
     transfers?: Transfers;
 }
-interface Gameweek { number: number; status: string; deadline_at: number; locked_at?: number; is_mock?: boolean; refill?: boolean }
+interface Gameweek { number: number; status: string; deadline_at: number; locked_at?: admin.firestore.Timestamp | number; is_mock?: boolean; refill?: boolean }
 
 /** Joueurs demandés, un par place : les places et la formation sont contrôlées ici. */
 const parseTeam = (data: Record<string, unknown>) => {
@@ -79,22 +80,25 @@ const checkTeam = (formation: string, players: TeamPlayer[]) => {
 };
 
 /** Moment où les équipes d'une journée se figent : l'heure limite, ou avant si l'admin l'a verrouillée plus tôt. */
-const lockTime = (gameweek: Gameweek) => Math.min(gameweek.deadline_at, gameweek.locked_at ?? Infinity);
+const lockTime = ({ deadline_at: deadline, locked_at: lockedAt }: Gameweek) =>
+    Math.min(deadline, (typeof lockedAt === "object" ? lockedAt.toMillis() : lockedAt) ?? Infinity);
 
 type Catalogue = Map<string, CataloguePlayer>;
 const readCatalogue = (snapshot: admin.firestore.DocumentSnapshot): Catalogue => new Map(Object.entries(snapshot.data()?.players ?? {}));
 
 /**
  * Fige l'équipe pour une journée : sa copie, que la suite des changements ne touche plus, avec le coût des
- * transferts, puis le point de départ des transferts de la journée suivante.
+ * transferts, puis le point de départ des transferts de la journée suivante. Une trêve ne touche pas à la réserve.
  */
 const freeze = (uid: string, gameweekId: string, gameweek: Gameweek, team: Team, catalogue: Catalogue) => {
     const ids = (players: TeamPlayer[]) => players.map((p) => p.player.id);
+    const reserve = team.transfers?.free ?? 0;
     const { made, cost, left } = team.transfers ?
-        countTransfers(ids(team.transfers.base), ids(team.players), gameweek.refill ? MAX_FREE_TRANSFERS : team.transfers.free,
+        countTransfers(ids(team.transfers.base), ids(team.players), gameweek.refill ? MAX_FREE_TRANSFERS : reserve,
             (id) => catalogue.get(id)?.retired ?? !catalogue.has(id)) :
         { made: 0, cost: 0, left: 0 };
-    const transfers: Transfers = { gameweek_id: gameweekId, free: Math.min(MAX_FREE_TRANSFERS, left + 1), base: team.players };
+    const free = Math.min(MAX_FREE_TRANSFERS, (gameweek.refill ? reserve : left) + 1);
+    const transfers: Transfers = { gameweek_id: gameweekId, free, base: team.players };
     return { lineup: { ...frozenLineup(uid, gameweekId, gameweek, team), transfer_count: made, transfer_cost: cost }, transfers };
 };
 
@@ -114,6 +118,8 @@ export const saveFantasyTeam = onCall(async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
     const uid = request.auth.uid;
     const { formation, captainId, team, isMock } = parseTeam(request.data ?? {});
+    // Une journée de test paie de vraies pièces
+    if (isMock && !await isAdmin(uid)) throw new HttpsError("permission-denied", "Réservé aux admins.");
     const teamRef = userRef(uid).collection("fantasy_teams").doc(isMock ? "mock" : "season");
 
     await db.runTransaction(async (t) => {
