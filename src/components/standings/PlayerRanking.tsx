@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLeaderboard, type LeaderboardEntry } from '../../hooks/useLeaderboard';
+import { PlayerInitials } from '../ui/PlayerInitials';
 import { intlLocale } from '../../i18n';
 
 /** Classement des joueurs par pièces (RG-B05), avec la place du joueur connecté. */
@@ -12,9 +13,9 @@ export const PlayerRanking: React.FC<{ userId: string }> = ({ userId }) => {
     const row = (entry: LeaderboardEntry, rank: number | null) => {
         const isMe = entry.userId === userId;
         return (
-            <div className={`grid min-h-14 grid-cols-[3.25rem_2rem_1fr_auto] items-center gap-3 px-4 py-2 ${isMe ? 'bg-highlight' : ''}`}>
+            <div className={`grid min-h-14 grid-cols-[3.25rem_2.25rem_1fr_auto] items-center gap-3 px-4 py-2 ${isMe ? 'bg-highlight' : ''}`}>
                 <span className={`font-display font-extrabold tabular-nums ${rank !== null && rank <= 3 ? 'text-3xl text-gold' : 'text-xl text-muted'}`}>{rank === null ? '–' : format(rank)}</span>
-                <span aria-hidden="true" className="text-2xl leading-none">{entry.avatar || '👤'}</span>
+                <PlayerInitials name={entry.pseudo} avatar={entry.avatar} />
                 <span className="min-w-0">
                     <span className="flex items-baseline gap-2">
                         <bdi className="truncate font-semibold">{entry.pseudo}</bdi>

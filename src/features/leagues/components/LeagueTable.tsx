@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { PlayerInitials } from '../../../components/ui/PlayerInitials';
 import type { RankedMember } from '../types';
 
 export const LeagueTable: React.FC<{ members: RankedMember[]; userId: string }> = ({ members, userId }) => {
@@ -22,7 +23,7 @@ export const LeagueTable: React.FC<{ members: RankedMember[]; userId: string }> 
                         <td className={`ps-4 font-display text-2xl font-extrabold tabular-nums ${member.rank === 1 ? 'text-accent' : 'text-muted'}`}>{member.rank}</td>
                         <th scope="row" className="w-full max-w-0 px-2 text-start font-semibold">
                             <span className="flex min-h-15 items-center gap-2.5">
-                                <span aria-hidden="true" className="text-xl leading-none">{member.avatar || '👤'}</span>
+                                <PlayerInitials name={member.pseudo} avatar={member.avatar} />
                                 <bdi className="truncate">{member.pseudo}</bdi>
                                 {member.uid === userId && <span className="shrink-0 text-sm text-accent">{t('ranking.you')}</span>}
                             </span>

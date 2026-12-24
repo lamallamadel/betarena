@@ -24,6 +24,7 @@ export { Dialog } from '../src/components/ui/Dialog';
 export { ToastNotification } from '../src/components/ui/ToastNotification';
 export { NotificationsOverlay } from '../src/components/ui/NotificationsOverlay';
 export { MaintenanceMode } from '../src/components/ui/MaintenanceMode';
+export { PlayerInitials } from '../src/components/ui/PlayerInitials';
 export { AvatarDisplay } from '../src/components/ui/AvatarDisplay';
 export { ProgressBar } from '../src/components/ui/ProgressBar';
 export { TeamLogo } from '../src/components/ui/TeamLogo';
@@ -34,4 +35,4 @@ export { PredictionTrends } from '../src/features/match/components/PredictionTre
 export { SoccerPitch } from '../src/features/match/components/SoccerPitch';
 export { TimelineEvent } from '../src/features/match/components/TimelineEvent';
 
-export { Button, UnderlineTabs, TeamChoice, MatchPick, ScorePicker, StickyAction, LeagueStrip, PlayerInitials } from './proposals';
+export { Button, MatchPick, ScorePicker } from './proposals';

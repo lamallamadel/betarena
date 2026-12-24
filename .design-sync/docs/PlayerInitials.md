@@ -1,8 +1,8 @@
 ---
-category: proposals
+category: standings
 ---
-Initiales du joueur sans avatar.
+Avatar du joueur, ou ses initiales s'il n'en a pas.
 
-**État :** proposé par la critique design, pas encore dans l'app (`.design-sync/proposals/index.tsx`).
+**État :** dans l'app (`src/components/ui/PlayerInitials.tsx`), utilisé par les classements des joueurs, des ligues et de Blitz.
 
-Remplace la silhouette 👤, identique pour tout le monde. Décoratif : le nom doit être écrit à côté.
+Décoratif : le nom doit être écrit à côté.
