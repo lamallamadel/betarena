@@ -18,11 +18,13 @@ interface MatchHeroProps {
     teamAction?: (team: string) => React.ReactNode;
     /** Balise du titre : h1 sur la page match, h2 sur l'accueil. */
     as?: 'h1' | 'h2';
+    /** Accueil : moins haut sur mobile, pour laisser voir les matchs. */
+    compact?: boolean;
     children?: React.ReactNode;
 }
 
 /** Grand score sur la photo du stade. Reste sombre dans les deux thèmes. */
-export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hideScore = false, teamAction, as: Heading = 'h1', children }) => {
+export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hideScore = false, teamAction, as: Heading = 'h1', compact = false, children }) => {
     const { t, i18n } = useTranslation();
     const started = hasScore(match.status);
     const goals = hideScore ? [] : events.filter((e) => e.type === 'GOAL' && !e.is_cancelled && e.player_main).reverse();
@@ -43,14 +45,14 @@ export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hi
             <img src="/images/terrain-nuit.webp" alt="" className="absolute inset-0 -z-20 size-full object-cover object-bottom" />
             <div className="absolute inset-0 -z-10 bg-linear-to-b from-app/75 via-app/35 to-app/70" />
 
-            <div className="mx-auto max-w-5xl px-4 py-7 md:py-10">
+            <div className={`mx-auto max-w-5xl px-4 ${compact ? 'py-4' : 'py-7'} md:py-10`}>
                 <Heading className="sr-only">{match.home} – {match.away}</Heading>
                 <p className="text-center font-semibold">
                     <bdi>{competition ? <Link to={PATHS.competition(competition.id)} className="hover:underline">{match.competition}</Link> : match.competition}</bdi>
                     {match.league_round && <span className="text-muted"> · <bdi>{match.league_round}</bdi></span>}
                 </p>
 
-                <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-3 pt-5 md:gap-8">
+                <div className={`grid grid-cols-[1fr_auto_1fr] items-start gap-3 md:gap-8 ${compact ? 'pt-2 md:pt-5' : 'pt-5'}`}>
                     {team(match.home, match.homeLogo, match.home_id)}
                     <div className="flex flex-col items-center gap-3">
                         {started ? (
@@ -81,7 +83,7 @@ export const MatchHero: React.FC<MatchHeroProps> = ({ match, events, newGoal, hi
                     </ul>
                 )}
 
-                {children && <div className="flex flex-wrap justify-center gap-2.5 pt-6">{children}</div>}
+                {children && <div className={`flex flex-wrap justify-center gap-2.5 ${compact ? 'pt-4 md:pt-6' : 'pt-6'}`}>{children}</div>}
             </div>
 
             <div role="status">

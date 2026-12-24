@@ -68,7 +68,7 @@ export const StandingsTable: React.FC<StandingsTableProps> = ({ standings, compa
                             type="button"
                             aria-pressed={view === value}
                             onClick={() => setView(value)}
-                            className={`min-h-12 px-3 font-display text-lg font-bold sm:px-4 ${view === value ? 'text-ink shadow-[inset_0_-4px_0_var(--accent)]' : 'text-muted hover:text-ink'}`}
+                            className={`min-h-12 px-3 font-display text-lg font-bold sm:px-4 ${view === value ? 'text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted hover:text-ink'}`}
                         >
                             {t(`standings.view.${value}`)}
                         </button>

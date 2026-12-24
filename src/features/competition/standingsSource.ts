@@ -15,3 +15,9 @@ export const readStandings = (snapshot: QuerySnapshot): LeagueStandings[] => {
     });
     return [...byLeague.values()];
 };
+
+/** API-Football nomme une saison par son année de début ; elle change en juillet. */
+const currentSeason = (now = new Date()) => (now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1);
+
+/** Un classement d'une saison passée (ou sans saison) n'est plus affiché. */
+export const isCurrentSeason = (data: LeagueStandings) => data.season >= currentSeason();

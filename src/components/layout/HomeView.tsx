@@ -9,7 +9,10 @@ import { competitionByName, MAIN_COMPETITION } from '../../features/competition/
 import { useStandings } from '../../features/competition/hooks/useStandings';
 import { useTeamDirectory } from '../../features/competition/hooks/useTeamDirectory';
 import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
+import { useHasGameweek } from '../../features/fantasy/hooks/useHasGameweek';
+import { LeagueStrip } from '../../features/leagues/components/LeagueStrip';
 import { MatchHero, MatchRow, useMatchEvents, useMatchFeed } from '../../features/match';
+import { ChoiceLinks } from '../../features/match/components/ChoiceLinks';
 import { PredictionLabel } from '../../features/match/components/PredictionLabel';
 import { areScoresHidden, NO_SPOILER_KEY } from '../../features/match/spoiler';
 import { hasScore, is1N2Open, isExactScoreOpen, isInPlay } from '../../features/match/status';
@@ -50,18 +53,19 @@ const pickFeatured = (matches: Match[]) => {
     return pool.find((m) => m.competition === MAIN_COMPETITION.name) ?? pool[0];
 };
 
-const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean }> = ({ match, hideScore }) => {
+/** À pronostiquer d'abord, puis en cours, puis fermés ; l'ordre des heures est gardé. */
+const rowOrder = (match: Match) => (is1N2Open(match) ? 0 : isInPlay(match.status) ? 1 : 2);
+
+const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean; myChoice?: string }> = ({ match, hideScore, myChoice }) => {
     const { t } = useTranslation();
     const { events, newGoal } = useMatchEvents(match.id);
     const button = 'flex min-h-12 items-center rounded-xs px-5 font-display text-lg font-bold';
     return (
-        <MatchHero match={match} events={events} newGoal={newGoal} hideScore={hideScore} as="h2">
-            {isExactScoreOpen(match) && (
-                <Link to={PATHS.match(match.id)} className={`${button} bg-accent text-on-accent hover:brightness-110`}>
-                    {t(is1N2Open(match) ? 'home.predict' : 'home.predictScore')}
-                </Link>
-            )}
-            {hasScore(match.status) && <Link to={PATHS.match(match.id)} className={`${button} bg-white text-[#0a0f14] hover:bg-white/85`}>{t('home.openLive')}</Link>}
+        <MatchHero match={match} events={events} newGoal={newGoal} hideScore={hideScore} as="h2" compact>
+            {is1N2Open(match)
+                ? <div className="w-full max-w-2xl"><ChoiceLinks match={match} selected={myChoice} /></div>
+                : isExactScoreOpen(match) && <Link to={PATHS.match(match.id)} className={`${button} bg-accent text-on-accent hover:brightness-110`}>{t('home.predictScore')}</Link>}
+            {hasScore(match.status) && !isExactScoreOpen(match) && <Link to={PATHS.match(match.id)} className={`${button} bg-white text-[#0a0f14] hover:bg-white/85`}>{t('home.openLive')}</Link>}
         </MatchHero>
     );
 };
@@ -143,7 +147,13 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     const league = searchParams.get('ligue');
 
     const { matches, loading, staleness } = useMatchFeed(selectedKey);
+    const hasGameweek = useHasGameweek();
     const featured = pickFeatured(matches);
+    const myChoice = (match: Match) => predictions[match.id]?.find((p) => p.type === '1N2')?.selection;
+    // Mobile : un match en direct occupe la une, le prochain à pronostiquer vient juste dessous
+    const nextOpen = featured && !is1N2Open(featured)
+        ? matches.filter((m) => is1N2Open(m)).sort((a, b) => Number(Boolean(myChoice(a))) - Number(Boolean(myChoice(b))))[0]
+        : undefined;
     const leagues = [...new Set(matches.map((m) => m.competition))]
         .sort((a, b) => Number(b === MAIN_COMPETITION.name) - Number(a === MAIN_COMPETITION.name)
             || Number(favorites.leagues.includes(b)) - Number(favorites.leagues.includes(a)));
@@ -198,7 +208,14 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     return (
         <div className="flex flex-1 flex-col bg-surface">
             <h1 className="sr-only">{t('home.title')}</h1>
-            {featured && <FeaturedMatch key={featured.id} match={featured} hideScore={hideScores} />}
+            {featured && <FeaturedMatch key={featured.id} match={featured} hideScore={hideScores} myChoice={myChoice(featured)} />}
+            {nextOpen && (
+                <section className="border-b border-line md:hidden">
+                    <h2 className="px-4 pt-2.5 text-lg leading-tight font-bold">{t('home.nextToPredict')}</h2>
+                    <MatchRow match={nextOpen} hideScore={hideScores} predictions={predictions[nextOpen.id]} />
+                </section>
+            )}
+            <LeagueStrip userId={userId} />
             <LiveDelay matches={matches} staleness={staleness} />
 
             <div role="group" aria-label={t('home.days')} className="sticky top-[var(--bar-top)] z-20 grid auto-cols-[minmax(6rem,1fr)] grid-flow-col gap-px overflow-x-auto border-b border-line bg-line no-scrollbar">
@@ -214,7 +231,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                             aria-pressed={isSelected}
                             ref={isSelected ? selectedDayRef : undefined}
                             onClick={() => setParam('jour', offset === 0 ? null : key)}
-                            className={`min-h-13 px-2 font-display text-lg font-bold whitespace-nowrap ${isSelected ? 'bg-accent text-on-accent' : 'bg-surface text-muted hover:bg-surface-2 hover:text-ink'}`}
+                            className={`min-h-13 px-2 font-display text-lg font-bold whitespace-nowrap ${isSelected ? 'bg-surface text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'bg-surface text-muted hover:bg-surface-2 hover:text-ink'}`}
                         >
                             {near ? t(near) : new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' }).format(date)}
                         </button>
@@ -258,7 +275,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                                     type="button"
                                     aria-pressed={filter === value}
                                     onClick={() => setParam('filtre', value === 'all' ? null : value)}
-                                    className={`min-h-12 px-3 font-display text-lg font-bold sm:px-4 ${filter === value ? 'text-ink shadow-[inset_0_-4px_0_var(--accent)]' : 'text-muted hover:text-ink'}`}
+                                    className={`min-h-12 px-3 font-display text-lg font-bold sm:px-4 ${filter === value ? 'text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted hover:text-ink'}`}
                                 >
                                     {t(`home.filter.${value}`)}
                                 </button>
@@ -311,12 +328,9 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                                         : <bdi>{name}</bdi>}
                                 </h2>
                                 <FavoriteButton entityType="LEAGUE" entityId={name} />
-                                {visible.some((m) => m.competition === name && is1N2Open(m)) && (
-                                    <span className="ms-auto pe-3 text-sm text-muted max-sm:hidden">{t('home.votesLegend')}</span>
-                                )}
                             </div>
                             <ul className="divide-y divide-line">
-                                {visible.filter((m) => m.competition === name).map((match) => (
+                                {visible.filter((m) => m.competition === name).sort((a, b) => rowOrder(a) - rowOrder(b)).map((match) => (
                                     <li key={match.id}><MatchRow match={match} hideScore={hideScores} predictions={predictions[match.id]} /></li>
                                 ))}
                             </ul>
@@ -333,7 +347,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                 </aside>
             </div>
 
-            <section className="grid bg-[#0b5a3c] text-white md:grid-cols-[1fr_1.2fr]">
+            {hasGameweek && <section className="grid bg-[#0b5a3c] text-white md:grid-cols-[1fr_1.2fr]">
                 <div className="px-4 py-9 md:px-6">
                     <h2 className="text-5xl leading-none font-extrabold">{t('nav.fantasy')}</h2>
                     <p className="max-w-md pt-3 text-lg">{t('home.fantasyText')}</p>
@@ -343,7 +357,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                     <div className="absolute inset-x-[30%] -top-0.5 h-20 border-2 border-white/45" />
                     <div className="absolute -bottom-20 left-1/2 size-40 -translate-x-1/2 rounded-full border-2 border-white/45" />
                 </div>
-            </section>
+            </section>}
         </div>
     );
 };

@@ -73,7 +73,7 @@ const Lineups: React.FC<{ match: Match }> = ({ match }) => {
                         type="button"
                         aria-pressed={side === value}
                         onClick={() => setSide(value)}
-                        className={`min-h-13 border-e border-line px-5 font-display text-lg font-bold ${side === value ? 'bg-accent text-on-accent' : 'text-muted hover:text-ink'}`}
+                        className={`min-h-13 border-e border-line px-5 font-display text-lg font-bold ${side === value ? 'text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted hover:text-ink'}`}
                     >
                         <bdi>{match[value]}</bdi>
                     </button>
@@ -123,7 +123,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
                         type="button"
                         aria-pressed={tab === value}
                         onClick={() => setTab(value)}
-                        className={`min-h-13 border-e border-line px-1 font-display text-lg font-bold last:border-e-0 ${tab === value ? 'bg-accent text-on-accent' : 'text-muted'}`}
+                        className={`min-h-13 border-e border-line px-1 font-display text-lg font-bold last:border-e-0 ${tab === value ? 'text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted'}`}
                     >
                         {t(`match.tab.${value}`)}
                     </button>

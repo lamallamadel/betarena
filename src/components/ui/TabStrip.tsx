@@ -7,7 +7,7 @@ interface TabStripProps<T extends string> {
     onSelect: (value: T) => void;
 }
 
-/** Onglets pleine largeur séparés par des lignes ; défilent sur mobile. */
+/** Onglets pleine largeur, le choisi souligné d'un trait neutre (le vert est réservé à l'action). Défilent sur mobile. */
 export const TabStrip = <T extends string>({ label, tabs, selected, onSelect }: TabStripProps<T>) => {
     const ref = useRef<HTMLDivElement>(null);
     // Sur mobile, l'onglet choisi peut être hors de l'écran
@@ -27,7 +27,7 @@ export const TabStrip = <T extends string>({ label, tabs, selected, onSelect }: 
                 type="button"
                 aria-pressed={tab.value === selected}
                 onClick={() => onSelect(tab.value)}
-                className={`min-h-13 border-e border-line px-4 font-display text-lg font-bold whitespace-nowrap max-sm:grow sm:px-6 ${tab.value === selected ? 'bg-accent text-on-accent' : 'text-muted hover:bg-surface-2 hover:text-ink'}`}
+                className={`min-h-13 border-e border-line px-4 font-display text-lg font-bold whitespace-nowrap max-sm:grow sm:px-6 ${tab.value === selected ? 'text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted hover:bg-surface-2 hover:text-ink'}`}
             >
                 <bdi>{tab.label}</bdi>
             </button>

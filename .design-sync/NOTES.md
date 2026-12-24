@@ -1,5 +1,14 @@
 # design-sync notes: BetArena
 
+## Mise à jour du 24/12/2026 (à lire en premier)
+- L'entrée est maintenant `.design-sync/entry.tsx` : passer `--entry ./.design-sync/entry.tsx` au convertisseur.
+- `proposals/index.tsx` contient les composants issus de la critique design, pas encore utilisés par l'app. Une fois adopté, un composant va dans `src/`, et son chemin change dans `entry.tsx` et `config.json`.
+- `withRouter.tsx` donne un routeur aux composants qui contiennent des liens.
+- Retirés car l'app ne les affiche plus : Header, Leaderboard, MatchCard, MatchHeader, MatchTimeline, OfflineBanner, Shop.
+- `terrain-nuit.webp` a été intégrée au bundle et les polices copiées dans `fonts/` par un script à part. Le convertisseur `/design-sync` n'a pas été testé avec cette configuration : vérifier photos, polices et thèmes après la première synchronisation.
+- Les notes ci-dessous datent de la première synchronisation ; en cas de contradiction, cette section l'emporte.
+
+
 Target: the Design System artifact in `.design-sync/artifact.json` (first synced 2026-12-10).
 
 ## How this repo is synced (it is an app, not a component library)

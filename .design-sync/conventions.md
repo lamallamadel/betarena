@@ -1,50 +1,72 @@
-## Building with BetArena
+# BetArena
 
-BetArena is a mobile-first, dark-only football predictions app (Botola Pro + European leagues). UI copy is **French** ("Pari validé", "Solde insuffisant", "Terminé"). Components are on `window.BetArena`; no provider or context is needed. Every component is plain React styled with Tailwind v4 utility classes.
+BetArena est une application de pronostics de foot entre amis, sans argent réel. Botola Pro et grands championnats européens, en français et en arabe, d'abord sur téléphone.
 
-### Setup
-- **No provider.** Render components directly.
-- **Supply the app shell yourself.** The app frame is a centered phone column. Without it, dark components sit on the page's `#0f172a` body and lose their contrast with each other:
-  `<div className="bg-slate-950 text-slate-200 w-full max-w-md mx-auto min-h-screen">…</div>`
-- `ToastNotification`, `OfflineBanner` and `Header` are `position: fixed`. Render them once, at the shell level. `NotificationsOverlay` is `absolute` (top-24), so its parent needs `relative`.
-- Data props are loosely typed (`match: any` and so on). Read `components/<Name>/README.md` and `components/index.d.ts` for the fields each component reads. Statuses: `PRE_MATCH | SCHEDULED | LIVE_1ST_HALF | HALF_TIME | LIVE_2ND_HALF | FINISHED | LIVE`.
-- `TeamLogo` takes an emoji string (mock data, e.g. `"🟢"`) or an `https://` logo URL.
+Ce système décrit deux choses, à ne pas confondre :
 
-### Styling idiom: Tailwind utilities, but only the compiled ones
-`components/bundle.css` is a **precompiled** Tailwind build. It holds only the classes the app's own source uses, and arbitrary values you invent (`w-[372px]`) will not exist. Read `components/bundle.css` before you use a class you haven't seen here; for one-off sizes, use inline `style={{…}}`.
+- **Dans l'app** : les composants et les valeurs du code actuel (`main`, 24 décembre 2026).
+- **Proposé** : huit composants issus de la critique design. Ils ne sont pas encore dans l'app. Pour un nouvel écran, préférer le composant proposé à l'ancien.
 
-| Role | Classes |
+## Les règles
+
+1. **Une action par écran, toujours visible.** Le bouton principal ne passe jamais sous la barre de navigation : le placer dans `StickyAction`.
+2. **`accent` sert à agir et à montrer mon choix.** Pas pour une date, un filtre ou un onglet : ceux-là prennent le trait `ink` de `UnderlineTabs`. L'app colore encore des onglets en vert avec `TabStrip`.
+3. **D'abord les matchs à pronostiquer.** Sur téléphone, le premier choix possible apparaît dans la moitié haute de l'écran.
+4. **La ligue avant les jeux.** Ma place est visible sur l'accueil avec `LeagueStrip`. Une page vide, comme Fantazia sans journée ouverte, reste hors de la navigation principale.
+5. **L'écart se compte avec le joueur juste devant.** « À 3 points de Mehdi », jamais « à 9 points de la tête ».
+
+## Les mots
+
+Tutoiement, phrases courtes, une idée par ligne. Écrire ce que la personne peut faire : « Tu peux tout changer jusqu'au coup d'envoi. »
+
+| À écrire | À éviter |
 |---|---|
-| Surfaces | `bg-slate-950` (page), `bg-slate-900` (cards), `bg-slate-800` (raised / inputs) |
-| Borders | `border border-slate-800`, `border-slate-700`; success `border-emerald-500` |
-| Text | `text-white` (headings), `text-slate-200` / `text-slate-300` (body), `text-slate-400` / `text-slate-500` (muted) |
-| Accents | emerald = success/win/primary (`bg-emerald-500`, `text-emerald-400`); yellow = coins/rewards (`text-yellow-400`, `bg-yellow-500`); indigo = brand/XP (`bg-indigo-600`, `text-indigo-400`); red = loss/live/error (`text-red-500`, `bg-red-500`); blue = info (`text-blue-500`) |
-| Type | small, heavy and uppercase: `text-[10px] font-black uppercase tracking-widest` for labels, `text-xs` / `text-sm font-bold` for body, `text-2xl font-black tracking-tight` for scores |
-| Shape | `rounded-2xl` (cards), `rounded-xl` (buttons, tiles), `rounded-full` (pills, avatars, badges), `rounded-[32px]` (sheets) |
-| Spacing | `p-4`, `p-5`, `px-4 py-2`, `py-3`, `gap-2`, `gap-3`, `gap-4`, `space-y-3`, `space-y-4`, `mb-6` |
-| Layout | `flex`, `flex-col`, `items-center`, `justify-between`, `grid grid-cols-2`, `w-full`, `max-w-md` |
+| Pronostic, choix | Pari |
+| Points | Pièces, gain, cote |
+| Raja CA, Nul, Wydad AC | 1, N, 2 |
+| Valider 2 – 1 | Miser |
 
-`animate-pulse` works. `animate-slide-up`, `animate-slide-down` and `no-scrollbar` are defined inline by the app shell, not in `components/bundle.css`, so they do nothing here.
+L'app grand public utilise encore les pièces et la mise. **Dans une version entreprise, ne montrer que des points.**
 
-There is no web font: the font stack is `system-ui, Avenir, Helvetica, Arial, sans-serif`. Tokens (`tokens.css`, `tokens.json`) are the Tailwind v4 palette (`--color-slate-950`, `--color-emerald-500`, …) for `var(--…)` use.
+## L'apparence
 
-### Example
+- **Blocs pleine largeur, angles droits, filets de 1 px `line`.** Pas de cartes arrondies flottantes, pas de dégradé hors photo ; une ombre seulement sur les panneaux flottants.
+- **Couleurs par rôle** (`app`, `surface`, `ink`, `accent`…). Ne pas utiliser les classes `slate-*` ou `emerald-*` : elles viennent de l'ancien style et ne restent que dans l'administration et du code ancien.
+- **Deux thèmes.** Sombre par défaut, clair avec `data-theme="light"`. Les photos et le bandeau de jeu restent sombres dans les deux.
+- **Barlow Condensed** pour les titres, chiffres et boutons ; **Barlow** pour le texte. En arabe, Changa et Cairo. Aucun texte sous 12 px, et 12 px seulement dans la navigation mobile.
+- **La photo du stade** (`PageHero`, `MatchHero`) est la seule image d'ambiance.
+
+## Accessibilité
+
+- Boutons d'au moins 48 px de haut, 44 px pour une icône seule.
+- Une couleur ne porte jamais seule une information : ajouter un mot, une lettre ou un chiffre.
+- Arabe de droite à gauche : classes logiques (`ps-`, `me-`, `start-`), noms d'équipes et de joueurs dans `<bdi>`.
+- `prefers-reduced-motion` coupe les animations.
+
+## Version entreprise
+
+Poser la couleur du client sur `accent`, et son texte sur `on-accent`, dans un bloc parent :
+
+```html
+<div data-theme="light" style="--accent: #1f4fa3; --on-accent: #ffffff">…</div>
+```
+
+Vérifier un contraste d'au moins 4,5:1 entre les deux. Prévoir la place du logo client dans la barre du haut. L'app ne propose pas encore ce réglage.
+
+## Construire avec les composants
+
+- Ils sont dans `window.BetArena`, sans contexte à fournir. Les liens marchent seuls, ou dans le routeur de la page s'il existe.
+- Le parent donne le fond et la couleur : `<div className="bg-surface text-ink">`.
+- `ToastNotification` et `NotificationsOverlay` sont en position fixe : une seule fois par page.
+- `components/bundle.css` contient seulement les classes Tailwind déjà utilisées par l'app et les propositions. Pour une valeur ponctuelle, utiliser `style`.
+
 ```tsx
-const { MatchCard, PredictionTrends, ProgressBar } = window.BetArena;
+const { LeagueStrip, UnderlineTabs, SectionTitle, MatchPick } = window.BetArena;
 
-<div className="bg-slate-950 text-slate-200 w-full max-w-md mx-auto min-h-screen p-4">
-  <div className="flex items-center justify-between mb-6">
-    <h1 className="text-lg font-black text-white uppercase tracking-tight">Botola Pro</h1>
-    <span className="text-yellow-400 font-bold text-sm">2 450 coins</span>
-  </div>
-  <MatchCard
-    match={{ home: 'Raja CA', away: 'Wydad AC', homeLogo: '🟢', awayLogo: '🔴',
-             status: 'LIVE_2ND_HALF', minute: 67, score: { h: 2, a: 1 } }}
-    onClick={() => {}} />
-  <PredictionTrends matchId={1} />
-  <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-    <div className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-6">Niveau 4</div>
-    <ProgressBar value={64} />
-  </div>
+<div className="bg-surface text-ink">
+  <LeagueStrip name="Les collègues" rank={4} gap="À 3 points de Mehdi" />
+  <SectionTitle>Qui va gagner ?</SectionTitle>
+  <MatchPick time="18:00" competition="Botola Pro" home="Raja CA" away="Wydad AC"
+             selected={pick} saved={!!pick} onSelect={setPick} />
 </div>
 ```
