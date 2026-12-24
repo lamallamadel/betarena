@@ -35,7 +35,7 @@ const NextMatches: React.FC<{ userId: string; className: string }> = ({ userId, 
     const [today] = useState(() => dayKey(new Date()));
     const { matches, loading } = useMatchFeed(today);
     const predictions = useMyPredictions(userId);
-    const open = matches.filter((m) => is1N2Open(m.status)).slice(0, TODAY_ROWS);
+    const open = matches.filter((m) => is1N2Open(m)).slice(0, TODAY_ROWS);
     return (
         <section className={`border-line md:border-t ${className}`}>
             <SectionTitle>{t('league.nextMatches')}</SectionTitle>

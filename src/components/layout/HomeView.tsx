@@ -46,7 +46,7 @@ const parseDay = (value: string | null) => {
 /** Match à la une : en direct d'abord, sinon le prochain ; Botola en priorité. */
 const pickFeatured = (matches: Match[]) => {
     const candidates = matches.filter((m) => isInPlay(m.status));
-    const pool = candidates.length > 0 ? candidates : matches.filter((m) => is1N2Open(m.status));
+    const pool = candidates.length > 0 ? candidates : matches.filter((m) => is1N2Open(m));
     return pool.find((m) => m.competition === MAIN_COMPETITION.name) ?? pool[0];
 };
 
@@ -56,9 +56,9 @@ const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean }> = ({ match, 
     const button = 'flex min-h-12 items-center rounded-xs px-5 font-display text-lg font-bold';
     return (
         <MatchHero match={match} events={events} newGoal={newGoal} hideScore={hideScore} as="h2">
-            {isExactScoreOpen(match.status) && (
+            {isExactScoreOpen(match) && (
                 <Link to={PATHS.match(match.id)} className={`${button} bg-accent text-on-accent hover:brightness-110`}>
-                    {t(is1N2Open(match.status) ? 'home.predict' : 'home.predictScore')}
+                    {t(is1N2Open(match) ? 'home.predict' : 'home.predictScore')}
                 </Link>
             )}
             {hasScore(match.status) && <Link to={PATHS.match(match.id)} className={`${button} bg-white text-[#0a0f14] hover:bg-white/85`}>{t('home.openLive')}</Link>}
@@ -311,7 +311,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                                         : <bdi>{name}</bdi>}
                                 </h2>
                                 <FavoriteButton entityType="LEAGUE" entityId={name} />
-                                {visible.some((m) => m.competition === name && is1N2Open(m.status)) && (
+                                {visible.some((m) => m.competition === name && is1N2Open(m)) && (
                                     <span className="ms-auto pe-3 text-sm text-muted max-sm:hidden">{t('home.votesLegend')}</span>
                                 )}
                             </div>

@@ -32,6 +32,8 @@ const FIXED_GAIN_PER_100: Record<string, number> = {
     "EXACT_SCORE": 350,
     "PENALTY_MISS": 500,
 };
+/** La 2e mi-temps commence au plus tôt 60 minutes après le coup d'envoi. Même délai dans src/features/match/status.ts. */
+const SECOND_HALF_AFTER_MS = 60 * 60 * 1000;
 const DAILY_BONUS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 const DAILY_BONUS_XP = 50;
 
@@ -180,6 +182,12 @@ export const placeBet = onCall(async (request) => {
         }
         if (type === "EXACT_SCORE" && status === "LIVE_2ND_HALF") {
             throw new HttpsError("failed-precondition", "Paris score fermés (2ème mi-temps commencée).");
+        }
+
+        // Les scores arrivent avec quelques minutes de retard : l'heure ferme aussi les pronostics
+        const kickoff: number | undefined = match.kickoff_at?.toMillis?.();
+        if (kickoff && Date.now() >= kickoff + (type === "EXACT_SCORE" ? SECOND_HALF_AFTER_MS : 0)) {
+            throw new HttpsError("failed-precondition", "Paris fermés : le match a commencé.");
         }
 
         // RG-A03 : upsert, l'ancienne mise est remboursée dans la même transaction

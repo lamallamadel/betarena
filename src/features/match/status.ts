@@ -7,10 +7,19 @@ export const isLive = (status: MatchStatus) => LIVE.includes(status);
 /** En cours, mi-temps comprise. */
 export const isInPlay = (status: MatchStatus) => isLive(status) || status === 'HALF_TIME';
 export const hasScore = (status: MatchStatus) => !NOT_PLAYED.includes(status);
+type Timing = Pick<Match, 'status' | 'kickoff_at'>;
+/** La 2e mi-temps commence au plus tôt 60 minutes après le coup d'envoi. Même délai dans functions/src/economy.ts. */
+const SECOND_HALF_AFTER_MS = 60 * 60 * 1000;
+/** Le statut arrive avec quelques minutes de retard : l'heure du match compte aussi. */
+const hasPassed = (match: Timing, delay = 0) => {
+    const kickoff: number | undefined = match.kickoff_at?.toMillis?.();
+    return kickoff !== undefined && Date.now() >= kickoff + delay;
+};
 /** RG-A01 : 1N2 ouvert jusqu'au coup d'envoi (SCHEDULED = PRE_MATCH venu de la synchro). */
-export const is1N2Open = (status: MatchStatus) => status === 'PRE_MATCH' || status === 'SCHEDULED';
+export const is1N2Open = (match: Timing) => (match.status === 'PRE_MATCH' || match.status === 'SCHEDULED') && !hasPassed(match);
 /** RG-A02 : score exact modifiable jusqu'au début de la 2e mi-temps. */
-export const isExactScoreOpen = (status: MatchStatus) => !['LIVE_2ND_HALF', 'FINISHED', 'CANCELLED', 'POSTPONED'].includes(status);
+export const isExactScoreOpen = (match: Timing) =>
+    !['LIVE_2ND_HALF', 'FINISHED', 'CANCELLED', 'POSTPONED'].includes(match.status) && !hasPassed(match, SECOND_HALF_AFTER_MS);
 
 export type Choice = '1' | 'N' | '2';
 export const CHOICES: Choice[] = ['1', 'N', '2'];

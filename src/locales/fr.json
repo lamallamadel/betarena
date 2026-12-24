@@ -111,7 +111,7 @@
     "votes": "Votes de la communauté",
     "noVotes": "Personne n’a encore voté pour ce match.",
     "lineups": "Compositions",
-    "noLineups": "Les compositions arrivent environ une heure avant le coup d’envoi.",
+    "noLineups": "Les compositions s’affichent pendant le match, quand elles sont disponibles.",
     "probableLineup": "Composition probable, à confirmer avant le coup d’envoi.",
     "bench": "Remplaçants :",
     "noEvents": "Rien à signaler pour l’instant.",

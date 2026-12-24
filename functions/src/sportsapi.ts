@@ -2,15 +2,9 @@ import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/https";
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import {
     getOrFetch,
-    getFixturesKey,
-    getLiveMatchesKey,
     getStandingsKey,
-    getEventsKey,
-    getLineupsKey,
-    getOddsKey,
     CacheTTL,
     isCacheEnabled,
 } from "./cache";
@@ -42,8 +36,8 @@ const API_BASE_URL = "https://v3.football.api-sports.io";
 const API_KEY = validateApiKey();
 
 // Supported leagues: Botola Pro 1, Ligue 1, Premier League, La Liga, Serie A
-const SUPPORTED_LEAGUES: Record<number, string> = {
-    115: "Botola Pro",
+export const SUPPORTED_LEAGUES: Record<number, string> = {
+    200: "Botola Pro",
     61: "Ligue 1",
     39: "Premier League",
     140: "La Liga",
@@ -56,7 +50,7 @@ const CURRENT_SEASON = 2026;
 // API-FOOTBALL RESPONSE INTERFACES
 // ============================================
 
-interface ApiFixture {
+export interface ApiFixture {
     fixture: {
         id: number;
         referee: string | null;
@@ -78,7 +72,7 @@ interface ApiFixture {
     };
 }
 
-interface ApiEvent {
+export interface ApiEvent {
     time: { elapsed: number; extra: number | null };
     team: { id: number; name: string; logo: string };
     player: { id: number; name: string };
@@ -92,14 +86,14 @@ interface ApiLineupPlayer {
     player: { id: number; name: string; number: number; pos: string; grid: string | null };
 }
 
-interface ApiLineup {
+export interface ApiLineup {
     team: { id: number; name: string; logo: string };
     formation: string;
     startXI: ApiLineupPlayer[];
     substitutes: ApiLineupPlayer[];
 }
 
-interface ApiOddsResponse {
+export interface ApiOddsResponse {
     bookmakers: Array<{
         id: number;
         name: string;
@@ -218,10 +212,11 @@ async function logApiCall(
             timestamp: FieldValue.serverTimestamp(),
             endpoint,
             success,
-            status_code: statusCode,
-            error_message: errorMessage,
-            requests_remaining: quotaHeaders?.remaining,
-            requests_limit: quotaHeaders?.limit,
+            // Firestore refuse `undefined` : sans ces conditions, aucun appel n'était enregistré
+            ...(statusCode !== undefined && { status_code: statusCode }),
+            ...(errorMessage !== undefined && { error_message: errorMessage }),
+            ...(quotaHeaders?.remaining !== undefined && { requests_remaining: quotaHeaders.remaining }),
+            ...(quotaHeaders?.limit !== undefined && { requests_limit: quotaHeaders.limit }),
             response_time_ms: responseTimeMs,
             date_key: dateKey,
         };
@@ -242,8 +237,8 @@ async function logApiCall(
             failed_calls: FieldValue.increment(success ? 0 : 1),
             total_response_time: FieldValue.increment(responseTimeMs),
             last_updated: FieldValue.serverTimestamp(),
-            last_remaining: quotaHeaders?.remaining,
-            last_limit: quotaHeaders?.limit,
+            ...(quotaHeaders?.remaining !== undefined && { last_remaining: quotaHeaders.remaining }),
+            ...(quotaHeaders?.limit !== undefined && { last_limit: quotaHeaders.limit }),
         }, { merge: true });
 
     } catch (err) {
@@ -290,52 +285,25 @@ async function updateApiHealth(success: boolean, error?: string) {
 }
 
 // ============================================
-// SYNC JOB QUEUE HELPERS
-// ============================================
-
-/**
- * Queue a failed sync job for retry.
- */
-async function queueSyncJob(
-    type: 'FIXTURES' | 'LIVE_MATCH' | 'LIVE_ALL' | 'STANDINGS' | 'EVENTS' | 'LINEUPS' | 'ODDS',
-    params: Record<string, any>
-): Promise<void> {
-    try {
-        const jobId = `${type}_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-        const retryDelays = [30000, 60000, 300000, 900000]; // 30s, 1m, 5m, 15m
-
-        const job = {
-            id: jobId,
-            type,
-            status: 'PENDING',
-            params,
-            attempts: 0,
-            maxAttempts: 5,
-            nextRetry: Date.now() + retryDelays[0],
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-        };
-
-        const jobRef = db.collection("artifacts").doc(APP_ID)
-            .collection("admin").doc("sync_queue")
-            .collection("jobs").doc(jobId);
-
-        await jobRef.set(job);
-        logger.info("Sync job queued for retry", { type, jobId });
-    } catch (err) {
-        logger.error("Failed to queue sync job", { type, err });
-    }
-}
-
-// ============================================
 // API FETCH HELPER (Direct, no cache)
 // ============================================
+
+/** Offre gratuite : 10 appels par minute. Les appels sont espacés, même lancés ensemble. */
+export const apiPacing = { minGapMs: 6500 };
+let nextSlot = 0;
+async function waitForSlot() {
+    const now = Date.now();
+    const slot = Math.max(now, nextSlot);
+    nextSlot = slot + apiPacing.minGapMs;
+    if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
+}
 
 /**
  * Direct API fetch without caching.
  * Use this only when you specifically need to bypass cache.
  */
-async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | null> {
+export async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | null> {
+    await waitForSlot();
     const startTime = Date.now();
     let statusCode: number | undefined;
     let errorMessage: string | undefined;
@@ -413,60 +381,6 @@ async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | null> {
 // ============================================
 
 /**
- * Fetch fixtures with caching.
- * TTL: 1 hour (fixtures don't change often).
- */
-async function fetchFixturesCached(
-    date: string,
-    leagueId: number,
-    season: number
-): Promise<unknown[] | null> {
-    const endpoint = `/fixtures?date=${date}&league=${leagueId}&season=${season}`;
-    const cacheKey = getFixturesKey(date, leagueId, season);
-
-    if (!isCacheEnabled()) {
-        logger.debug("Cache disabled, fetching fixtures directly", { date, leagueId, season });
-        return fetchFromApiDirect(endpoint);
-    }
-
-    logger.debug("Fetching fixtures with cache", { date, leagueId, season, cacheKey });
-
-    return getOrFetch(
-        cacheKey,
-        CacheTTL.FIXTURES,
-        async () => {
-            const data = await fetchFromApiDirect(endpoint);
-            return data;
-        }
-    );
-}
-
-/**
- * Fetch live matches with caching.
- * TTL: 1 minute (live data needs frequent updates).
- */
-async function fetchLiveMatchesCached(leagueIds: string): Promise<unknown[] | null> {
-    const endpoint = `/fixtures?live=${leagueIds}`;
-    const cacheKey = getLiveMatchesKey(leagueIds);
-
-    if (!isCacheEnabled()) {
-        logger.debug("Cache disabled, fetching live matches directly", { leagueIds });
-        return fetchFromApiDirect(endpoint);
-    }
-
-    logger.debug("Fetching live matches with cache", { leagueIds, cacheKey });
-
-    return getOrFetch(
-        cacheKey,
-        CacheTTL.LIVE_MATCHES,
-        async () => {
-            const data = await fetchFromApiDirect(endpoint);
-            return data;
-        }
-    );
-}
-
-/**
  * Fetch standings with caching.
  * TTL: 6 hours (standings update after each match day).
  */
@@ -494,116 +408,11 @@ async function fetchStandingsCached(
     );
 }
 
-/**
- * Fetch match events with caching.
- * TTL: 2 minutes (events update during live games).
- */
-async function fetchEventsCached(fixtureId: number): Promise<unknown[] | null> {
-    const endpoint = `/fixtures/events?fixture=${fixtureId}`;
-    const cacheKey = getEventsKey(fixtureId);
-
-    if (!isCacheEnabled()) {
-        logger.debug("Cache disabled, fetching events directly", { fixtureId });
-        return fetchFromApiDirect(endpoint);
-    }
-
-    logger.debug("Fetching events with cache", { fixtureId, cacheKey });
-
-    return getOrFetch(
-        cacheKey,
-        CacheTTL.EVENTS,
-        async () => {
-            const data = await fetchFromApiDirect(endpoint);
-            return data;
-        }
-    );
-}
-
-/**
- * Fetch match lineups with caching.
- * TTL: 1 hour (lineups don't change once announced).
- */
-async function fetchLineupsCached(fixtureId: number): Promise<unknown[] | null> {
-    const endpoint = `/fixtures/lineups?fixture=${fixtureId}`;
-    const cacheKey = getLineupsKey(fixtureId);
-
-    if (!isCacheEnabled()) {
-        logger.debug("Cache disabled, fetching lineups directly", { fixtureId });
-        return fetchFromApiDirect(endpoint);
-    }
-
-    logger.debug("Fetching lineups with cache", { fixtureId, cacheKey });
-
-    return getOrFetch(
-        cacheKey,
-        CacheTTL.LINEUPS,
-        async () => {
-            const data = await fetchFromApiDirect(endpoint);
-            return data;
-        }
-    );
-}
-
-/**
- * Fetch match odds with caching.
- * TTL: 30 minutes (odds can fluctuate pre-match).
- */
-async function fetchOddsCached(
-    fixtureId: number,
-    bookmakerId: number
-): Promise<unknown[] | null> {
-    const endpoint = `/odds?fixture=${fixtureId}&bookmaker=${bookmakerId}`;
-    const cacheKey = getOddsKey(fixtureId, bookmakerId);
-
-    if (!isCacheEnabled()) {
-        logger.debug("Cache disabled, fetching odds directly", { fixtureId, bookmakerId });
-        return fetchFromApiDirect(endpoint);
-    }
-
-    logger.debug("Fetching odds with cache", { fixtureId, bookmakerId, cacheKey });
-
-    return getOrFetch(
-        cacheKey,
-        CacheTTL.ODDS,
-        async () => {
-            const data = await fetchFromApiDirect(endpoint);
-            return data;
-        }
-    );
-}
-
-/**
- * Fetch single fixture by ID with caching.
- * TTL: 1 hour for pre-match, 1 minute for live.
- */
-async function fetchFixtureByIdCached(fixtureId: number): Promise<unknown[] | null> {
-    const endpoint = `/fixtures?id=${fixtureId}`;
-    // Use a special cache key format for single fixture lookups
-    const cacheKey = `${getEventsKey(fixtureId).split(':fixture:')[0]}:single:${fixtureId}`;
-
-    if (!isCacheEnabled()) {
-        logger.debug("Cache disabled, fetching fixture by ID directly", { fixtureId });
-        return fetchFromApiDirect(endpoint);
-    }
-
-    logger.debug("Fetching fixture by ID with cache", { fixtureId, cacheKey });
-
-    // Use shorter TTL since this could be a live match
-    return getOrFetch(
-        cacheKey,
-        CacheTTL.LIVE_MATCHES,
-        async () => {
-            const data = await fetchFromApiDirect(endpoint);
-            return data;
-        }
-    );
-}
-
 // ============================================
 // DATA MAPPERS
 // ============================================
 
-function mapFixtureToMatch(f: ApiFixture) {
+export function mapFixtureToMatch(f: ApiFixture) {
     const kickoffDate = new Date(f.fixture.date);
     const time = kickoffDate.toLocaleTimeString("fr-FR", {
         hour: "2-digit",
@@ -613,7 +422,9 @@ function mapFixtureToMatch(f: ApiFixture) {
     });
 
     const apiStatus = f.fixture.status.short;
-    const status = STATUS_MAP[apiStatus] || "LIVE";
+    // Match terminé sans score (forfait) : annulé, donc remboursé, plutôt que payé à 0-0
+    const mapped = STATUS_MAP[apiStatus] || "LIVE";
+    const status = mapped === "FINISHED" && f.goals.home === null ? "CANCELLED" : mapped;
 
     return {
         id: `api_${f.fixture.id}`,
@@ -621,7 +432,7 @@ function mapFixtureToMatch(f: ApiFixture) {
         competition: SUPPORTED_LEAGUES[f.league.id] || f.league.name,
         league_id: f.league.id,
         league_logo: f.league.logo,
-        league_round: f.league.round,
+        league_round: f.league.round?.replace(/^Regular Season - /, "Journée ") ?? null,
         home: f.teams.home.name,
         away: f.teams.away.name,
         home_id: f.teams.home.id,
@@ -650,7 +461,7 @@ function mapFixtureToMatch(f: ApiFixture) {
     };
 }
 
-function mapEvent(e: ApiEvent, fixtureId: number, homeTeamId: number, index: number) {
+export function mapEvent(e: ApiEvent, fixtureId: number, homeTeamId: number, index: number) {
     let type = "OTHER";
     if (e.type === "Goal") type = "GOAL";
     else if (e.type === "Card" && e.detail.includes("Yellow")) type = "CARD_YELLOW";
@@ -678,11 +489,16 @@ function mapEvent(e: ApiEvent, fixtureId: number, homeTeamId: number, index: num
     };
 }
 
-function mapLineup(lineup: ApiLineup, isHome: boolean) {
+export function mapLineup(lineup: ApiLineup, isHome: boolean) {
     const formation = lineup.formation || "4-4-2";
 
-    const starters = lineup.startXI.map((p) => {
-        const coords = gridToCoordinates(p.player.grid, formation);
+    // Le placement manque souvent en Botola : on le déduit alors de l'ordre (gardien, défense, milieu, attaque)
+    const hasGrid = lineup.startXI.every((p) => p.player.grid);
+    const slots = [1, ...formation.split("-").map(Number)]
+        .flatMap((size, row) => Array.from({ length: size }, (_, col) => `${row + 1}:${col + 1}`));
+
+    const starters = lineup.startXI.map((p, index) => {
+        const coords = gridToCoordinates(hasGrid ? p.player.grid : slots[index] ?? null, formation);
         return {
             name: p.player.name,
             num: p.player.number,
@@ -701,13 +517,13 @@ function mapLineup(lineup: ApiLineup, isHome: boolean) {
 // FIRESTORE PATH HELPERS
 // ============================================
 
-function getMatchRef(matchId: string) {
+export function getMatchRef(matchId: string) {
     return db.collection("artifacts").doc(APP_ID)
         .collection("public").doc("data")
         .collection("matches").doc(matchId);
 }
 
-function getEventRef(eventId: string) {
+export function getEventRef(eventId: string) {
     return db.collection("artifacts").doc(APP_ID)
         .collection("public").doc("data")
         .collection("match_events").doc(eventId);
@@ -767,230 +583,21 @@ async function saveStandings(leagueId: number, standings: ApiStanding[]) {
 // CLOUD FUNCTIONS
 // ============================================
 
-/**
- * Sync fixtures for a specific date across supported leagues.
- * Also fetches pre-match odds.
- */
-export const syncFixtures = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError("unauthenticated", "Auth required");
-
-    const { date, leagueIds } = request.data as { date: string; leagueIds?: number[] };
-    if (!date) throw new HttpsError("invalid-argument", "Date is required (YYYY-MM-DD)");
-
-    const leagues = leagueIds || Object.keys(SUPPORTED_LEAGUES).map(Number);
-    let totalCount = 0;
-    let hasErrors = false;
-
-    for (const leagueId of leagues) {
+/** Met à jour les classements demandés. Un échec sur l'un n'empêche pas les autres. */
+export async function refreshStandings(leagueIds: number[]): Promise<boolean> {
+    let ok = true;
+    for (const leagueId of leagueIds) {
         try {
-            // Try CURRENT_SEASON (2026) first with caching
-            let fixtures = await fetchFixturesCached(date, leagueId, CURRENT_SEASON);
-
-            // Fallback: If no results, try previous season (2025)
-            // This handles cases where the API considers the current date part of the previous season
-            if (!fixtures || fixtures.length === 0) {
-                logger.info(`No fixtures found for league ${leagueId} in season ${CURRENT_SEASON}. Trying ${CURRENT_SEASON - 1}...`);
-                fixtures = await fetchFixturesCached(date, leagueId, CURRENT_SEASON - 1);
-            }
-
-            if (!fixtures || fixtures.length === 0) {
-                logger.info(`No fixtures found for league ${leagueId} on ${date} (tried seasons ${CURRENT_SEASON} and ${CURRENT_SEASON - 1}).`);
-                continue;
-            }
-
-            logger.info(`Found ${fixtures.length} fixtures for league ${leagueId} on ${date}.`);
-
-            const batch = db.batch();
-            const fixtureIds: number[] = [];
-
-            for (const f of fixtures as ApiFixture[]) {
-                const matchData = mapFixtureToMatch(f);
-                batch.set(getMatchRef(matchData.id), matchData, { merge: true });
-                fixtureIds.push(f.fixture.id);
-                totalCount++;
-            }
-
-            await batch.commit();
-
-            // Fetch odds for pre-match fixtures (bookmaker 8 = Bet365)
-            for (const fixtureId of fixtureIds) {
-                try {
-                    const odds = await fetchOddsCached(fixtureId, 8) as ApiOddsResponse[] | null;
-                    if (odds && odds.length > 0) {
-                        const matchWinner = odds[0].bookmakers?.[0]?.bets?.find(
-                            (b) => b.id === 1
-                        );
-                        if (matchWinner) {
-                            const oddsData: Record<string, number> = {};
-                            for (const v of matchWinner.values) {
-                                if (v.value === "Home") oddsData.h = parseFloat(v.odd);
-                                if (v.value === "Draw") oddsData.n = parseFloat(v.odd);
-                                if (v.value === "Away") oddsData.a = parseFloat(v.odd);
-                            }
-                            if (oddsData.h && oddsData.n && oddsData.a) {
-                                await getMatchRef(`api_${fixtureId}`).update({ odds: oddsData });
-                            }
-                        }
-                    }
-                } catch (err) {
-                    logger.warn(`Failed to fetch odds for fixture ${fixtureId}`, { err });
-                }
-            }
-        } catch (error: any) {
-            hasErrors = true;
-            logger.error(`Error syncing fixtures for league ${leagueId}`, { error: error.message });
-            // Queue the failed sync job for retry
-            await queueSyncJob('FIXTURES', { date, leagueIds: [leagueId] });
+            const response = await fetchStandingsCached(leagueId, CURRENT_SEASON) as Array<{ league?: { standings?: ApiStanding[][] } }> | null;
+            const standings = response?.[0]?.league?.standings?.[0];
+            if (standings) await saveStandings(leagueId, standings);
+        } catch (error) {
+            ok = false;
+            logger.error("Standings sync error", { leagueId, error: String(error) });
         }
     }
-
-    logger.info("syncFixtures completed", { date, totalCount, hasErrors });
-    return { success: !hasErrors, count: totalCount };
-});
-
-/**
- * Sync live match details: updated score/status, events, and lineups.
- */
-export const syncLiveMatch = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError("unauthenticated", "Auth required");
-
-    const { apiId } = request.data as { apiId: number };
-    if (!apiId) throw new HttpsError("invalid-argument", "apiId is required");
-
-    const matchDocId = `api_${apiId}`;
-
-    try {
-        // 1. Fetch updated fixture data (score, status, minute) with caching
-        const fixtures = await fetchFixtureByIdCached(apiId) as ApiFixture[] | null;
-        if (fixtures && fixtures.length > 0) {
-            const matchData = mapFixtureToMatch(fixtures[0]);
-            await getMatchRef(matchDocId).set(matchData, { merge: true });
-        }
-
-        // Get home team ID for correct event team mapping
-        const matchDoc = await getMatchRef(matchDocId).get();
-        const homeTeamId = matchDoc.data()?.home_id;
-
-        if (!homeTeamId) {
-            throw new HttpsError("not-found", `Match ${matchDocId} not found or missing home_id`);
-        }
-
-        // 2. Fetch and sync events with caching
-        const events = await fetchEventsCached(apiId) as ApiEvent[] | null;
-        if (events && events.length > 0) {
-            const batch = db.batch();
-            events.forEach((e, index) => {
-                const eventData = mapEvent(e, apiId, homeTeamId, index);
-                batch.set(getEventRef(eventData.id), eventData, { merge: true });
-            });
-            await batch.commit();
-        }
-
-        // 3. Fetch and sync lineups with caching
-        const lineups = await fetchLineupsCached(apiId) as ApiLineup[] | null;
-        if (lineups && lineups.length >= 2) {
-            const homeLineup = lineups.find((l) => l.team.id === homeTeamId);
-            const awayLineup = lineups.find((l) => l.team.id !== homeTeamId);
-
-            if (homeLineup && awayLineup) {
-                await getMatchRef(matchDocId).update({
-                    lineups: {
-                        confirmed: true,
-                        home: mapLineup(homeLineup, true),
-                        away: mapLineup(awayLineup, false),
-                    },
-                });
-            }
-        }
-
-        logger.info("syncLiveMatch completed", { apiId, events: events?.length || 0 });
-        return { success: true, events: events?.length || 0 };
-    } catch (error: any) {
-        logger.error(`Error syncing live match ${apiId}`, { error: error.message });
-        // Queue the failed sync job for retry
-        await queueSyncJob('LIVE_MATCH', { apiId });
-        throw error;
-    }
-});
-
-/**
- * Sync standings for supported leagues.
- */
-export const syncStandings = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError("unauthenticated", "Auth required");
-
-    const { leagueId } = request.data as { leagueId?: number };
-    const leagues = leagueId ? [leagueId] : Object.keys(SUPPORTED_LEAGUES).map(Number);
-    let hasErrors = false;
-
-    for (const lid of leagues) {
-        try {
-            const response = await fetchStandingsCached(lid, CURRENT_SEASON);
-            if (!response || response.length === 0) continue;
-
-            const standings = (response[0] as any)?.league?.standings?.[0] as ApiStanding[] | undefined;
-            if (!standings) continue;
-
-            await saveStandings(lid, standings);
-        } catch (error: any) {
-            hasErrors = true;
-            logger.error(`Error syncing standings for league ${lid}`, { error: error.message });
-            // Queue the failed sync job for retry
-            await queueSyncJob('STANDINGS', { leagueId: lid });
-        }
-    }
-
-    logger.info("syncStandings completed", { leagues, hasErrors });
-    return { success: !hasErrors };
-});
-
-/**
- * Sync all currently live matches (events + score updates).
- * Call periodically (every 1-2 minutes) during match days.
- */
-export const syncAllLive = onCall(async (request) => {
-    if (!request.auth) throw new HttpsError("unauthenticated", "Auth required");
-
-    try {
-        const leagueIds = Object.keys(SUPPORTED_LEAGUES).join("-");
-        const fixtures = await fetchLiveMatchesCached(leagueIds) as ApiFixture[] | null;
-
-        if (!fixtures || fixtures.length === 0) {
-            return { success: true, liveCount: 0 };
-        }
-
-        for (const f of fixtures) {
-            try {
-                const matchData = mapFixtureToMatch(f);
-                await getMatchRef(matchData.id).set(matchData, { merge: true });
-
-                // Fetch events for each live match with caching
-                const homeTeamId = f.teams.home.id;
-                const events = await fetchEventsCached(f.fixture.id) as ApiEvent[] | null;
-                if (events && events.length > 0) {
-                    const batch = db.batch();
-                    events.forEach((e, index) => {
-                        const eventData = mapEvent(e, f.fixture.id, homeTeamId, index);
-                        batch.set(getEventRef(eventData.id), eventData, { merge: true });
-                    });
-                    await batch.commit();
-                }
-            } catch (error: any) {
-                logger.error(`Error syncing live match ${f.fixture.id}`, { error: error.message });
-                // Queue individual match for retry
-                await queueSyncJob('LIVE_MATCH', { apiId: f.fixture.id });
-            }
-        }
-
-        logger.info("syncAllLive completed", { liveCount: fixtures.length });
-        return { success: true, liveCount: fixtures.length };
-    } catch (error: any) {
-        logger.error("Error in syncAllLive", { error: error.message });
-        // Queue full sync for retry
-        await queueSyncJob('LIVE_ALL', {});
-        throw error;
-    }
-});
+    return ok;
+}
 
 /**
  * Get API quota statistics (admin only).
@@ -1068,67 +675,3 @@ export const getApiQuotaStats = onCall(async (request) => {
         throw new HttpsError("internal", "Failed to fetch API quota stats");
     }
 });
-
-/**
- * Scheduled sync: runs daily at 4 AM (Africa/Casablanca).
- * Syncs today + tomorrow fixtures and all standings.
- */
-export const scheduledFixtureSync = onSchedule(
-    { schedule: "0 4 * * *", timeZone: "Africa/Casablanca" },
-    async () => {
-        const today = new Date().toISOString().split("T")[0];
-        const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
-
-        logger.info("Starting scheduled sync", { today, tomorrow });
-
-        const leagues = Object.keys(SUPPORTED_LEAGUES).map(Number);
-
-        // Sync today + tomorrow fixtures
-        for (const date of [today, tomorrow]) {
-            for (const leagueId of leagues) {
-                try {
-                    // Try CURRENT_SEASON first with caching
-                    let fixtures = await fetchFixturesCached(date, leagueId, CURRENT_SEASON) as ApiFixture[] | null;
-
-                    // Fallback to previous season
-                    if (!fixtures || fixtures.length === 0) {
-                        fixtures = await fetchFixturesCached(date, leagueId, CURRENT_SEASON - 1) as ApiFixture[] | null;
-                    }
-
-                    if (fixtures && fixtures.length > 0) {
-                        const batch = db.batch();
-                        for (const f of fixtures) {
-                            const matchData = mapFixtureToMatch(f);
-                            batch.set(getMatchRef(matchData.id), matchData, { merge: true });
-                        }
-                        await batch.commit();
-                        logger.info(`Synced ${fixtures.length} fixtures`, { date, leagueId });
-                    }
-                } catch (err) {
-                    logger.error("Scheduled fixture sync error", { date, leagueId, err });
-                    // Queue for retry
-                    await queueSyncJob('FIXTURES', { date, leagueIds: [leagueId] });
-                }
-            }
-        }
-
-        // Sync standings for all leagues with caching
-        for (const leagueId of leagues) {
-            try {
-                const response = await fetchStandingsCached(leagueId, CURRENT_SEASON);
-                if (response && response.length > 0) {
-                    const standings = (response[0] as any)?.league?.standings?.[0] as ApiStanding[] | undefined;
-                    if (standings) {
-                        await saveStandings(leagueId, standings);
-                    }
-                }
-            } catch (err) {
-                logger.error("Standings sync error", { leagueId, err });
-                // Queue for retry
-                await queueSyncJob('STANDINGS', { leagueId });
-            }
-        }
-
-        logger.info("Scheduled sync completed");
-    }
-);

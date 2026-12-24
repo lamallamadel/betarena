@@ -1,6 +1,6 @@
 /** Compétitions suivies. Mêmes identifiants (API-Football) que SUPPORTED_LEAGUES côté serveur. */
 export const COMPETITIONS = [
-    { id: 115, name: 'Botola Pro', country: 'MA' },
+    { id: 200, name: 'Botola Pro', country: 'MA' },
     { id: 39, name: 'Premier League', country: 'EN' },
     { id: 61, name: 'Ligue 1', country: 'FR' },
     { id: 140, name: 'La Liga', country: 'ES' },

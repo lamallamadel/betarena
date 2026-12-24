@@ -5,7 +5,7 @@ const base = { image_url: '', image_credit: '', league_id: null, team_id: null }
 /** Articles d'exemple (dev) : ils parlent du jeu, sans fait inventé sur de vrais clubs. */
 export const SAMPLE_ARTICLES: NewsContent[] = [
     {
-        ...base, category: 'botola', league_id: 115,
+        ...base, category: 'botola', league_id: 200,
         fr: {
             title: 'Botola : tes pronostics de la journée',
             summary: 'Vainqueur ou score exact, tout se joue avant le coup d’envoi.',

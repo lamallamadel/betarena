@@ -249,45 +249,9 @@ clearCompleted(): Promise<void>
 - Sets initial retry delay (30 seconds)
 - Logs job creation
 
-### 3. Wrapped Sync Functions
+### 3. Failed Syncs
 
-All sync functions now automatically queue failed jobs:
-
-#### syncFixtures
-```typescript
-try {
-  // Sync logic
-} catch (error) {
-  await queueSyncJob('FIXTURES', { date, leagueIds: [leagueId] });
-}
-```
-
-#### syncLiveMatch
-```typescript
-try {
-  // Sync logic
-} catch (error) {
-  await queueSyncJob('LIVE_MATCH', { apiId });
-}
-```
-
-#### syncAllLive
-```typescript
-try {
-  // Sync all live matches
-} catch (error) {
-  await queueSyncJob('LIVE_ALL', {});
-}
-```
-
-#### syncStandings
-```typescript
-try {
-  // Sync standings
-} catch (error) {
-  await queueSyncJob('STANDINGS', { leagueId });
-}
-```
+The server no longer queues failed jobs: the next scheduled run (`functions/src/matchSync.ts`) retries, within the daily call budget. The sync callables are admin only and return the error to the caller.
 
 ### 4. Scheduled Sync
 

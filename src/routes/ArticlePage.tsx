@@ -31,7 +31,7 @@ const RelatedMatches: React.FC<{ article: Article; userId: string }> = ({ articl
     const { t } = useTranslation();
     const { matches } = useFixtures(article.team_id ? 'team' : 'league', article.team_id ?? article.league_id ?? undefined);
     const predictions = useMyPredictions(userId);
-    const upcoming = splitFixtures(matches).upcoming.filter((m) => is1N2Open(m.status)).slice(0, NEXT_MATCHES);
+    const upcoming = splitFixtures(matches).upcoming.filter((m) => is1N2Open(m)).slice(0, NEXT_MATCHES);
     if (upcoming.length === 0) return null;
     return (
         <section className="border-t border-line">
