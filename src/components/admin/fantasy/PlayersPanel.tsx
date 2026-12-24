@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
 import { MAIN_COMPETITION } from '../../../features/competition/competitions';
 import { useTeamDirectory } from '../../../features/competition/hooks/useTeamDirectory';
-import { addPlayers, MAX_PLAYERS, parsePlayers, playersFromLineups, setRetired } from '../../../features/fantasy/fantasyAdmin';
+import { addPlayers, MAX_PLAYERS, playersFromLineups, setRetired } from '../../../features/fantasy/fantasyAdmin';
+import { BOTOLA_CLUBS, parsePlayers } from '../../../features/fantasy/playerImport';
 import { POSITIONS } from '../../../features/fantasy/team';
 import type { PlayerReference } from '../../../types/types';
 import type { Admin } from '../../../utils/adminLog';
 import { Field, INPUT, PRIMARY, SECONDARY } from './ui';
 import { useAdminAction } from './useAdminAction';
 
+const MAX_SHOWN_ERRORS = 5;
 const POSITION_LABELS = { GK: 'Gardien', DEF: 'Défenseur', MID: 'Milieu', FWD: 'Attaquant' };
 
 export const PlayersPanel: React.FC<{ admin: Admin; players: PlayerReference[] }> = ({ admin, players }) => {
     const [text, setText] = useState('');
     const { busy, run, feedback } = useAdminAction();
     const directory = useTeamDirectory();
-    const parsed = parsePlayers(text);
-    const knownClubs = new Set([...directory.teams.map((t) => t.name), ...players.map((p) => p.club)]);
+    const siteClubs = new Set(directory.teams.map((t) => t.name));
+    const parsed = parsePlayers(text, siteClubs);
+    const knownClubs = new Set([...siteClubs, ...BOTOLA_CLUBS, ...players.map((p) => p.club)]);
     const unknownClubs = [...new Set(parsed.players.map((p) => p.club))].filter((club) => !knownClubs.has(club));
     const clubs = [...new Set(players.map((p) => p.club))].sort((a, b) => a.localeCompare(b));
 
@@ -37,11 +40,20 @@ export const PlayersPanel: React.FC<{ admin: Admin; players: PlayerReference[] }
                 <Field label="Ajouter des joueurs, un par ligne : Nom ; Club ; Poste">
                     {(id) => <textarea id={id} rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Nom du joueur ; Raja Casablanca ; Attaquant'} className={`${INPUT} py-2`} />}
                 </Field>
-                <p className="text-sm text-muted">Poste : gardien, défenseur, milieu ou attaquant. Écris le club comme sur le site : c’est ce qui relie le joueur à ses matchs.</p>
-                {parsed.badLines.length > 0 && <p role="alert" className="font-semibold text-live">À corriger, ligne {parsed.badLines.join(', ')}.</p>}
+                <p className="text-sm text-muted">Les postes détaillés (avant-centre, latéral droit…) et les noms courants des clubs de Botola sont reconnus. Écris les autres clubs comme sur le site : c’est ce qui relie le joueur à ses matchs.</p>
+                {parsed.errors.length > 0 && (
+                    <div role="alert" className="font-semibold text-live">
+                        <p>À corriger avant d’ajouter :</p>
+                        <ul className="list-disc ps-5">
+                            {parsed.errors.slice(0, MAX_SHOWN_ERRORS).map(({ line, reason }) => <li key={line}>ligne {line} : {reason}</li>)}
+                            {parsed.errors.length > MAX_SHOWN_ERRORS && <li>et {parsed.errors.length - MAX_SHOWN_ERRORS} autres lignes</li>}
+                        </ul>
+                    </div>
+                )}
+                {parsed.renamedClubs.length > 0 && <p className="text-sm text-muted">Clubs réécrits comme sur le site : {parsed.renamedClubs.map(({ from, to }) => `${from} → ${to}`).join(', ')}.</p>}
                 {unknownClubs.length > 0 && !directory.loading && <p className="font-semibold text-gold">Club inconnu du site : {unknownClubs.join(', ')}. Vérifie l’orthographe.</p>}
                 <div className="flex flex-wrap gap-3">
-                    <button type="button" disabled={busy || parsed.players.length === 0 || parsed.badLines.length > 0} onClick={add} className={PRIMARY}>{parsed.players.length ? `Ajouter ${parsed.players.length} joueurs` : 'Ajouter'}</button>
+                    <button type="button" disabled={busy || parsed.players.length === 0 || parsed.errors.length > 0} onClick={add} className={PRIMARY}>{parsed.players.length ? `Ajouter ${parsed.players.length} joueurs` : 'Ajouter'}</button>
                     <button type="button" disabled={busy} onClick={importLineups} className={SECONDARY}>Importer les titulaires de {MAIN_COMPETITION.name}</button>
                 </div>
             </div>

@@ -5,6 +5,7 @@ import { logEntry, newLog, type Admin } from '../../utils/adminLog';
 import type { Match } from '../match';
 import { slugify } from '../news/newsAdmin';
 import { gameweekWindow } from './gameweekWindow';
+import { toPosition, type NewPlayer } from './playerImport';
 import { isSameName, prefillStats, type PlayerStats, type SyncedEvent } from './statsPrefill';
 import type { Gameweek } from './types';
 
@@ -37,33 +38,6 @@ const write = async (admin: Admin, action: string, targetId: string, diff: Recor
 };
 
 // ---------- Joueurs ----------
-
-export type NewPlayer = Pick<PlayerReference, 'name' | 'club' | 'position'>;
-
-const POSITION_WORDS: Record<PlayerPosition, string[]> = {
-    GK: ['gk', 'g', 'gb', 'gar', 'gardien'],
-    DEF: ['def', 'd', 'defenseur'],
-    MID: ['mid', 'm', 'mil', 'milieu'],
-    FWD: ['fwd', 'f', 'a', 'att', 'attaquant'],
-};
-const toPosition = (text: string) => {
-    const word = text.normalize('NFD').replace(/[\u0300-\u036f.]/g, '').trim().toLowerCase();
-    return (Object.keys(POSITION_WORDS) as PlayerPosition[]).find((position) => POSITION_WORDS[position].includes(word));
-};
-
-/** Lit « Nom ; Club ; Poste », une ligne par joueur. Accepte aussi les colonnes collées d'un tableur. */
-export const parsePlayers = (text: string): { players: NewPlayer[]; badLines: number[] } => {
-    const players: NewPlayer[] = [];
-    const badLines: number[] = [];
-    text.split('\n').forEach((line, index) => {
-        if (!line.trim()) return;
-        const [name, club, positionText = '', ...rest] = line.split(/[;\t]/).map((part) => part.trim());
-        const position = toPosition(positionText);
-        if (!name || !club || !position || rest.some(Boolean)) badLines.push(index + 1);
-        else players.push({ name, club, position });
-    });
-    return { players, badLines };
-};
 
 const isSamePlayer = (a: NewPlayer, b: NewPlayer) => a.club === b.club && isSameName(a.name, b.name);
 
