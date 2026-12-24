@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { collection, query, where, orderBy, limit, onSnapshot, addDoc, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, onSnapshot, getCountFromServer, addDoc, doc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, APP_ID, functions } from '../config/firebase';
 import i18n from '../i18n';
@@ -11,6 +11,9 @@ const MAX_MESSAGE_LENGTH = 280;
 const MAX_MESSAGES = 50;
 // RG-D03 : anti-flood
 const MIN_DELAY_MS = 2000;
+/** Chaque joueur connecté se signale à ce rythme ; sans signal depuis `PRESENCE_WINDOW_MS`, il n'est plus compté. */
+const PRESENCE_BEAT_MS = 2 * 60_000;
+const PRESENCE_WINDOW_MS = 5 * 60_000;
 
 export interface ChatMessage {
     id: string;
@@ -36,24 +39,38 @@ const presenceRef = () => collection(db, 'artifacts', APP_ID, 'public', 'data', 
 
 export const useChat = ({ roomId, leagueId, uid, pseudo }: ChatOptions) => {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
-    const [usersOnline, setUsersOnline] = useState(0);
+    const [usersOnline, setUsersOnline] = useState<number | null>(null);
     const lastMessageTimeRef = useRef(0);
     const isPrivate = leagueId !== undefined;
 
-    // Présence dans le salon
+    // Présence dans le salon. Fermer l'onglet n'efface pas toujours la présence : on ne compte que les
+    // signaux récents. Un comptage par signal coûte bien moins de lectures qu'une écoute de toute la liste.
     useEffect(() => {
         if (isPrivate) return;
+        let left = false;
         const ownPresence = doc(presenceRef(), `${roomId}_${uid}`);
-        setDoc(ownPresence, { roomId, odId: uid, pseudo, timestamp: serverTimestamp() })
-            .catch((error) => console.error('Error setting presence:', error));
-        return () => { deleteDoc(ownPresence).catch(() => { }); };
+        const beat = async () => {
+            if (document.hidden) return;
+            try {
+                await setDoc(ownPresence, { roomId, odId: uid, pseudo, timestamp: serverTimestamp() });
+                if (left) return;
+                const recent = await getCountFromServer(query(presenceRef(), where('roomId', '==', roomId),
+                    where('timestamp', '>', new Date(Date.now() - PRESENCE_WINDOW_MS))));
+                if (!left) setUsersOnline(recent.data().count);
+            } catch (error) {
+                console.error('Error updating presence:', error);
+            }
+        };
+        beat();
+        const timer = setInterval(beat, PRESENCE_BEAT_MS);
+        document.addEventListener('visibilitychange', beat);
+        return () => {
+            left = true;
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', beat);
+            deleteDoc(ownPresence).catch(() => { });
+        };
     }, [roomId, uid, pseudo, isPrivate]);
-
-    useEffect(() => {
-        if (isPrivate) return;
-        return onSnapshot(query(presenceRef(), where('roomId', '==', roomId)), (snapshot) => setUsersOnline(snapshot.size),
-            (error) => console.error('Error listening to presence:', error));
-    }, [roomId, isPrivate]);
 
     useEffect(() => {
         const latest = [orderBy('timestamp', 'desc'), limit(MAX_MESSAGES)];

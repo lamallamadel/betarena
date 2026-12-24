@@ -23,6 +23,15 @@ interface BlitzPageProps {
     showToast: (message: string, type?: 'success' | 'error') => void;
 }
 
+const Rules: React.FC = () => {
+    const { t } = useTranslation();
+    return (
+        <ul className="max-w-2xl list-disc space-y-2 ps-5 pt-3">
+            {(['draw', 'team', 'points', 'prizes'] as const).map((rule) => <li key={rule}>{t(`blitz.rule.${rule}`)}</li>)}
+        </ul>
+    );
+};
+
 /** Tournois Blitz ; `?tournoi=` ouvre l'un d'eux : inscription, équipe, puis résultat. */
 export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     const { t } = useTranslation();
@@ -43,7 +52,13 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
         return page(
             <BannerHero title={t('nav.blitz')} subtitle={t('blitz.intro')} />,
             tournaments.length === 0
-                ? <Notice title={t('blitz.noneTitle')} text={t('blitz.noneText')} />
+                ? (
+                    <Notice title={t('blitz.noneTitle')} text={t('blitz.noneText')}>
+                        <h3 className="pt-8 text-2xl font-bold">{t('blitz.rulesTitle')}</h3>
+                        <Rules />
+                        <Link to={PATHS.home} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.soonAction')}</Link>
+                    </Notice>
+                )
                 : <BlitzList tournaments={tournaments} entries={entries} now={now} />
         );
     }
@@ -73,9 +88,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
         return page(hero, (
             <div className="max-w-2xl px-4 py-8 lg:px-6">
                 <h2 className="text-3xl font-extrabold">{t('blitz.rulesTitle')}</h2>
-                <ul className="list-disc space-y-2 ps-5 pt-3">
-                    {(['draw', 'team', 'points', 'prizes'] as const).map((rule) => <li key={rule}>{t(`blitz.rule.${rule}`)}</li>)}
-                </ul>
+                <Rules />
                 <button type="button" onClick={() => setJoining(true)} className="mt-6 min-h-12 rounded-xs bg-accent px-6 font-display text-lg font-bold text-on-accent hover:brightness-110">
                     {t('blitz.join', { price: coins(tournament.entry_fee) })}
                 </button>

@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import { competitionByName, MAIN_COMPETITION } from '../../features/competition/competitions';
 import { useStandings } from '../../features/competition/hooks/useStandings';
 import { useTeamDirectory } from '../../features/competition/hooks/useTeamDirectory';
+import { useNextMatchDay } from '../../features/match/hooks/useNextMatchDay';
 import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
 import { useHasGameweek } from '../../features/fantasy/hooks/useHasGameweek';
 import { PageHero } from './PageHero';
@@ -149,6 +150,8 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     const league = searchParams.get('ligue');
 
     const { matches, loading, staleness } = useMatchFeed(selectedKey);
+    const isEmptyDay = !loading && matches.length === 0;
+    const nextDay = useNextMatchDay(selectedKey, isEmptyDay);
     const hasGameweek = useHasGameweek();
     const featured = pickFeatured(matches);
     const myChoice = (match: Match) => predictions[match.id]?.find((p) => p.type === '1N2')?.selection;
@@ -192,6 +195,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     }, [selectedKey]);
     const dateInputRef = useRef<HTMLInputElement>(null);
 
+    const emptyAction = 'mt-5 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110';
     const iconButton = 'grid size-12 shrink-0 place-items-center text-muted hover:text-ink disabled:opacity-50';
     const leagueButton = (name: string | null, label: string, count: number) => (
         <li key={label}>
@@ -209,7 +213,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
 
     return (
         <div className="flex flex-1 flex-col bg-surface">
-            {!loading && matches.length === 0
+            {isEmptyDay
                 ? <PageHero title={t('home.title')} subtitle={t('footer.tagline')} photo={PHOTOS.derby} />
                 : <h1 className="sr-only">{t('home.title')}</h1>}
             {featured && <FeaturedMatch key={featured.id} match={featured} hideScore={hideScores} myChoice={myChoice(featured)} />}
@@ -314,10 +318,26 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                     )}
 
                     {loading && <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
-                    {!loading && visible.length === 0 && (
+                    {!loading && !isEmptyDay && visible.length === 0 && (
                         <div className="px-4 py-14">
-                            <h2 className="text-3xl font-extrabold">{t(matches.length === 0 ? 'home.emptyTitle' : 'home.emptyFilterTitle')}</h2>
-                            <p className="pt-1 text-muted">{t(matches.length === 0 ? 'home.emptyText' : filter === 'favorites' ? 'home.emptyFavorites' : 'home.emptyFilterText')}</p>
+                            <h2 className="text-3xl font-extrabold">{t('home.emptyFilterTitle')}</h2>
+                            <p className="pt-1 text-muted">{t(filter === 'favorites' ? 'home.emptyFavorites' : 'home.emptyFilterText')}</p>
+                        </div>
+                    )}
+                    {isEmptyDay && (
+                        <div className="px-4 py-14">
+                            <h2 className="text-3xl font-extrabold">{t('home.emptyTitle')}</h2>
+                            {nextDay && (
+                                <button type="button" onClick={() => setParam('jour', nextDay === dayKey(today) ? null : nextDay)} className={emptyAction}>
+                                    {t('home.nextDay', { date: new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${nextDay}T12:00:00`)) })}
+                                </button>
+                            )}
+                            {nextDay === null && (
+                                <>
+                                    <p className="max-w-xl pt-1 text-muted">{t('home.emptyLeagueText')}</p>
+                                    <Link to={PATHS.leagues} className={emptyAction}>{t('home.emptyLeagueAction')}</Link>
+                                </>
+                            )}
                         </div>
                     )}
 
