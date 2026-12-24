@@ -31,11 +31,12 @@ const scanner = new Scanner({ sources: [{ base: resolve(root, 'src'), pattern: '
   { base: resolve(root, '.design-sync/proposals'), pattern: '**/*', negated: false }, ...compiler.sources] });
 const css = optimize(compiler.build(scanner.scan()), { minify: false }).code;
 mkdirSync(dirname(out), { recursive: true });
-// 3. La photo du stade est servie par l'app sous /images : on l'intègre pour les pages qui n'ont pas ce dossier.
-const photo = readFileSync(resolve(root, 'public/images/terrain-nuit.webp')).toString('base64');
+// 3. Les photos des grands en-têtes sont servies par l'app sous /images : on les intègre pour les pages qui n'ont pas ce dossier.
+const photos = ['terrain-nuit', 'derby-tribunes'].map((name) =>
+  `img[src="/images/${name}.webp"] { content: url("data:image/webp;base64,${readFileSync(resolve(root, `public/images/${name}.webp`)).toString('base64')}"); }`).join('\n');
 // Cartes d'aperçu : le convertisseur les pose sur du blanc, illisible avec le thème sombre.
 const cards = 'body:has(> .ds-grid), body:has(> .ds-single) { background: var(--app) !important; }\n.ds-cell, .ds-single { background: var(--surface) !important; color: var(--ink); border-color: var(--line) !important; border-radius: 0 !important; }';
-writeFileSync(out, `${css}\n${cards}\nimg[src="/images/terrain-nuit.webp"] { content: url("data:image/webp;base64,${photo}"); }\n`);
+writeFileSync(out, `${css}\n${cards}\n${photos}\n`);
 // 4. Polices de src/fonts.ts, alphabets latin et arabe seulement.
 const cacheDir = dirname(out);
 const faces = [];
