@@ -33,7 +33,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
     const number = (value: number, digits = 0) => new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: digits }).format(value);
     const stakeId = useId();
 
-    const isOpen = { '1N2': is1N2Open(match.status), EXACT_SCORE: isExactScoreOpen(match.status) };
+    const isOpen = { '1N2': is1N2Open(match), EXACT_SCORE: isExactScoreOpen(match) };
     const [type, setType] = useState<BetType>(isOpen['1N2'] ? '1N2' : 'EXACT_SCORE');
     // null = pas encore touché : on affiche le pronostic déjà enregistré, sinon la valeur par défaut
     const [choice, setChoice] = useState<Choice | null>(initialChoice ?? null);

@@ -155,7 +155,7 @@ export function getFixturesKey(date: string, leagueId: number, season: number): 
 
 /**
  * Generate a cache key for live matches across multiple leagues.
- * Example: "live:leagues:39-61-115-135-140"
+ * Example: "live:leagues:39-61-135-140-200"
  */
 export function getLiveMatchesKey(leagueIds: string): string {
     return `${CachePrefix.LIVE_MATCHES}:leagues:${leagueIds}`;

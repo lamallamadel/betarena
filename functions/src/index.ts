@@ -46,7 +46,8 @@ export { buyMarketListing, listCard, cancelListing, buyPack } from "./marketplac
 export { getMarketplaceErrorStats } from "./errorTracking";
 
 // Export Sports API functions
-export { syncFixtures, syncLiveMatch, syncStandings, syncAllLive, scheduledFixtureSync, getApiQuotaStats } from "./sportsapi";
+export { getApiQuotaStats } from "./sportsapi";
+export { syncFixtures, syncLiveMatch, syncStandings, syncAllLive, scheduledFixtureSync, scheduledLiveSync } from "./matchSync";
 
 // Export Cache management functions
 export { 

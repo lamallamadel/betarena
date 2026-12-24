@@ -33,7 +33,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({ match, hideScore, prediction
     );
 
     const note = won > 0 && !hideScore ? <span className="font-semibold text-accent">{t('match.won', { amount: won })}</span>
-        : isExactScoreOpen(match.status) ? <span className="font-semibold text-accent">{t('match.exactOpen')}</span>
+        : isExactScoreOpen(match) ? <span className="font-semibold text-accent">{t('match.exactOpen')}</span>
         : predictions.some((p) => p.status === 'PENDING') ? t('match.predicted')
         : t('match.closed');
 
@@ -44,7 +44,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({ match, hideScore, prediction
                 {team(match.home, match.homeLogo, match.score?.h ?? 0)}
                 {team(match.away, match.awayLogo, match.score?.a ?? 0)}
             </Link>
-            {is1N2Open(match.status) ? (
+            {is1N2Open(match) ? (
                 <div className="relative z-10 flex gap-0.5">
                     {CHOICES.map((choice) => {
                         const isMine = choice === myChoice;

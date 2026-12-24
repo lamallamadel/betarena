@@ -36,7 +36,7 @@ interface MockLeague {
 
 const LEAGUES: Record<string, MockLeague> = {
     'Botola Pro': {
-        id: 115,
+        id: 200,
         teams: [
             { name: 'Raja CA', logo: '🦅' }, { name: 'Wydad AC', logo: '🔴' },
             { name: 'AS FAR', logo: '⚫' }, { name: 'RS Berkane', logo: '🟠' },
@@ -222,6 +222,11 @@ export async function seedMockMatches(admin: { uid: string; name: string }): Pro
                 const kickoff = new Date(day);
                 kickoff.setHours(KICKOFF_HOURS[slot % KICKOFF_HOURS.length], 0, 0, 0);
                 slot++;
+                const isBotola = competition === 'Botola Pro';
+                const isInPlay = offset === 0 && i === 0 && (isBotola || competition === 'Premier League');
+                // L'heure ferme les pronostics : elle doit rester cohérente avec le statut du match
+                if (isInPlay) kickoff.setTime(now.getTime() - (isBotola ? 82 : 50) * 60000);
+                else if (offset === 0 && kickoff <= now) kickoff.setTime(now.getTime() + (60 + slot * 5) * 60000);
 
                 let status = 'SCHEDULED';
                 let minute = 0;
@@ -230,11 +235,11 @@ export async function seedMockMatches(admin: { uid: string; name: string }): Pro
                     status = 'FINISHED';
                     minute = 90;
                     score = { h: randomGoals(), a: randomGoals() };
-                } else if (offset === 0 && i === 0 && competition === 'Botola Pro') {
+                } else if (isInPlay && isBotola) {
                     status = 'LIVE_2ND_HALF';
                     minute = 67;
                     score = { h: 2, a: 1 };
-                } else if (offset === 0 && i === 0 && competition === 'Premier League') {
+                } else if (isInPlay) {
                     status = 'HALF_TIME';
                     minute = 45;
                     score = { h: 0, a: 0 };
@@ -252,7 +257,7 @@ export async function seedMockMatches(admin: { uid: string; name: string }): Pro
                     away: away.name,
                     homeLogo: home.logo,
                     awayLogo: away.logo,
-                    time: `${pad(kickoff.getHours())}:00`,
+                    time: `${pad(kickoff.getHours())}:${pad(kickoff.getMinutes())}`,
                     kickoff_at: Timestamp.fromDate(kickoff),
                     status,
                     minute,

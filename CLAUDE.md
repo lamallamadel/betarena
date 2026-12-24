@@ -52,6 +52,8 @@ Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.en
 - `leaderboard/{userId}` is a **top-level** collection, outside `artifacts/`. It is the public copy of a profile (pseudo, avatar, level, coins), written only by the `onProfileWritten` trigger.
 - `public/data/standings/league_{id}` holds team standings (written by `syncStandings`); `mock_{id}` are test ones, shown on localhost only.
 
+Match sync: `functions/src/matchSync.ts` (API calls and mapping in `sportsapi.ts`, call budget in `syncPlan.ts`). The free API-Football plan refuses the current season, `ids=` and standings, but allows `fixtures?date=` for yesterday, today and tomorrow, 100 calls/day and 10/min. `scheduledFixtureSync` (04:00 and 16:00) loads fixtures and odds; `scheduledLiveSync` (every 5 min) polls scores at a pace that lasts the day. With a limit above 100 calls, a week of fixtures and the standings are loaded too. Sync callables are admin only. Botola Pro is league **200**. Statuses lag by minutes, so `placeBet` and `status.ts` also close bets by kickoff time.
+
 Match resolution: `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers on `artifacts/botola-v1/public/data/matches/{id}`. The `resolveMatch` HTTP endpoint is public, so it only takes a `matchId` and reads the score from Firestore.
 
 `firestore.rules` enforces owner and admin checks. Admin = `isAdmin == true` on the user's profile doc, and users cannot set it themselves (`grantAdminAccess`/`revokeAdminAccess` callables manage it). Adding a collection usually means adding a rule and possibly an index in `firestore.indexes.json`.
@@ -69,8 +71,8 @@ Match resolution: `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers o
 - Offline support: `useOfflineMode` + `useSyncQueue` (see `docs/OFFLINE_MODE.md`).
 
 ### Betting & resolution rules (enforce in both client and server)
-- RG-A01: 1N2 locked once `status !== 'PRE_MATCH'`.
-- RG-A02: exact score editable until `LIVE_2ND_HALF`/`FINISHED`.
+- RG-A01: 1N2 locked once `status !== 'PRE_MATCH'` or the kickoff time has passed.
+- RG-A02: exact score editable until `LIVE_2ND_HALF`/`FINISHED`, and at most 60 minutes after kickoff.
 - RG-A03: stakes debited in a Firestore `runTransaction`. Predictions are upserts keyed `{matchId}_{type}`, and changing a bet refunds the old stake in the same transaction.
 - RG-A04: friends' picks hidden pre-match; global vote % public. Votes are counters on the match doc (`votes.{h,n,a}`), written only by the `placeBet` function.
 - RG-B01–B03: results include extra time and penalties. Payout mode is `ODDS_MULTIPLIER` | `FIXED` | `PARI_MUTUEL`. A penalty-miss bet wins if a penalty is missed and is void if none is taken.

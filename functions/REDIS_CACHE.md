@@ -112,26 +112,20 @@ All Sports API functions automatically use caching when Redis is configured. No 
 
 ### Automatic Caching
 
-The following functions now use Redis caching transparently:
-
-- `syncFixtures(date, leagueIds)` → Uses `fetchFixturesCached()`
-- `syncLiveMatch(apiId)` → Uses `fetchFixtureByIdCached()`, `fetchEventsCached()`, `fetchLineupsCached()`
-- `syncStandings(leagueId)` → Uses `fetchStandingsCached()`
-- `syncAllLive()` → Uses `fetchLiveMatchesCached()`, `fetchEventsCached()`
-- `scheduledFixtureSync()` → Uses all cached fetch functions
+Only `syncStandings` uses the cache (`fetchStandingsCached()`). Fixtures, scores, details and odds are read directly from the API by `functions/src/matchSync.ts`, which has its own call budget (`syncPlan.ts`).
 
 ### Cache Behavior
 
 ```typescript
-// Example: Fetching fixtures
+// Example: Fetching standings
 // 1. First call: Cache miss → Fetches from API-Football → Stores in cache
-await syncFixtures({ date: '2025-01-15', leagueIds: [61] });
+await syncStandings({ leagueId: 61 });
 
 // 2. Second call within 1 hour: Cache hit → Returns from Redis (no API call)
-await syncFixtures({ date: '2025-01-15', leagueIds: [61] });
+await syncStandings({ leagueId: 61 });
 
 // 3. After 1 hour: Cache expired → Fetches from API-Football → Updates cache
-await syncFixtures({ date: '2025-01-15', leagueIds: [61] });
+await syncStandings({ leagueId: 61 });
 ```
 
 ## Cache Management Functions
