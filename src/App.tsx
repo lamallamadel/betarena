@@ -8,6 +8,7 @@ import { useFeatureFlags } from './hooks/useFeatureFlags';
 
 // Structure et adresses
 import { AppShell } from './components/layout/AppShell';
+import { FantasyGate } from './components/layout/ClosedModule';
 import { MessagePage } from './components/layout/MessagePage';
 import { ArticlePage } from './routes/ArticlePage';
 import { BlitzPage } from './routes/BlitzPage';
@@ -41,6 +42,7 @@ import { MaintenanceMode } from './components/ui/MaintenanceMode';
 
 // Types
 import type { RichUserProfile } from './types/types';
+import { isInMaintenance } from './utils/flagRules';
 import { levelProgress } from './utils/levels';
 
 type ToastType = 'success' | 'warning' | 'error' | 'info';
@@ -48,7 +50,7 @@ type ToastType = 'success' | 'warning' | 'error' | 'info';
 export default function App() {
     const { t } = useTranslation();
     const { user: authUser, profile, loading, isOnboarding } = useAuth();
-    const { canAccessDuringMaintenance, isMaintenanceMode, getMaintenanceMessage } = useFeatureFlags();
+    const { flags } = useFeatureFlags();
     const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
     const toastTimer = useRef<number | undefined>(undefined);
 
@@ -81,8 +83,8 @@ export default function App() {
     if (isAdminMode) return <div data-theme="dark" dir="ltr" lang="fr"><AdminApp /></div>;
 
     // Check maintenance mode
-    if (isMaintenanceMode() && authUser && !canAccessDuringMaintenance(authUser.uid)) {
-        return <MaintenanceMode message={getMaintenanceMessage()} />;
+    if (authUser && isInMaintenance(flags, authUser.uid)) {
+        return <MaintenanceMode message={flags.maintenance.message} />;
     }
 
     // Ancien lien ?standings=true
@@ -102,11 +104,11 @@ export default function App() {
                     <Route path="/actualites/:slug" element={<ArticlePage userId={user.uid} />} />
                     <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
                     <Route path={PATHS.fantasy} element={<FantasyPage userId={user.uid} showToast={showToast} />} />
-                    <Route path={PATHS.fantasyMarket} element={<FantasyMarketPage userId={user.uid} showToast={showToast} />} />
-                    <Route path={PATHS.fantasyTransfers} element={<FantasyTransfersPage userId={user.uid} showToast={showToast} />} />
+                    <Route path={PATHS.fantasyMarket} element={<FantasyGate><FantasyMarketPage userId={user.uid} showToast={showToast} /></FantasyGate>} />
+                    <Route path={PATHS.fantasyTransfers} element={<FantasyGate><FantasyTransfersPage userId={user.uid} showToast={showToast} /></FantasyGate>} />
                     <Route path={PATHS.fantasyRanking} element={<FantasyRankingPage userId={user.uid} />} />
-                    <Route path="/fantazia/pack/:id" element={<FantasyPackPage userId={user.uid} />} />
-                    <Route path="/fantazia/joueur/:id" element={<FantasyPlayerPage userId={user.uid} />} />
+                    <Route path="/fantazia/pack/:id" element={<FantasyGate><FantasyPackPage userId={user.uid} /></FantasyGate>} />
+                    <Route path="/fantazia/joueur/:id" element={<FantasyGate><FantasyPlayerPage userId={user.uid} /></FantasyGate>} />
                     <Route path={PATHS.blitz} element={<BlitzPage user={user} showToast={showToast} />} />
                     <Route path={PATHS.leagues} element={<LeaguesPage user={user} />} />
                     <Route path="/ligues/:id" element={<LeaguePage user={user} showToast={showToast} />} />

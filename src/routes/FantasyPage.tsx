@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
+import { ClosedModule } from '../components/layout/ClosedModule';
 import { BannerHero } from '../components/ui/BannerHero';
 import { Notice } from '../components/ui/Notice';
 import { FantasyTabs } from '../features/fantasy/components/FantasyTabs';
@@ -16,6 +17,7 @@ import { useStarterPacks } from '../features/fantasy/hooks/useStarterPacks';
 import { useLineups } from '../features/fantasy/hooks/useLineups';
 import { lockTime } from '../features/fantasy/transfers';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useModule } from '../hooks/useModule';
 import { PATHS } from './paths';
 
 interface FantasyPageProps {
@@ -36,8 +38,11 @@ export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast, com
     const packs = useStarterPacks(state.players, isMock);
 
     const view = searchParams.get('vue');
+    const fantasy = useModule('ultimate_fantazia');
     const page = (content: React.ReactNode, tab: 'team' | 'ranking' = 'team') => <div className="flex flex-1 flex-col bg-surface"><FantasyTabs selected={tab} />{content}</div>;
-    if (loading || state.loading || lineups === null) return page(<p className="px-4 py-10 text-muted">{t('common.loading')}</p>, view === 'resultats' ? 'ranking' : 'team');
+    // En pause : les résultats passés restent consultables
+    if (fantasy.isClosed && view !== 'resultats') return page(<ClosedModule module="ultimate_fantazia" />);
+    if ((!fantasy.isOpen && !fantasy.isClosed) || loading || state.loading || lineups === null) return page(<p className="px-4 py-10 text-muted">{t('common.loading')}</p>, view === 'resultats' ? 'ranking' : 'team');
 
     if (view === 'resultats') {
         const finished = lineups.filter((l) => l.status === 'FINISHED');

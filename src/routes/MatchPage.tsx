@@ -9,7 +9,9 @@ import { MessagePage } from '../components/layout/MessagePage';
 import { ShareModal } from '../components/social/ShareModal';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useModule } from '../hooks/useModule';
 import type { Match, PredictionType, RichUserProfile } from '../types/types';
+import { closedErrorKey } from '../utils/closedError';
 import { isMockEnvironment } from '../utils/seedMockMatches';
 import { PATHS } from './paths';
 
@@ -26,6 +28,7 @@ const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user,
     const { isAdmin } = useAuth();
     const { events, newGoal } = useMatchEvents(match.id);
     const { placeBet, history } = useBetting(user.uid, match.id, match.status);
+    const sharing = useModule('social_stories');
     const [isSharing, setIsSharing] = useState(false);
     useDocumentTitle(`${match.home} – ${match.away}`);
 
@@ -36,7 +39,8 @@ const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user,
             await placeBet(type, selection, amount);
             showToast(t('bet.success'));
         } catch (e) {
-            showToast(t('bet.failed', { reason: (e as Error).message }), 'error');
+            const closed = closedErrorKey(e);
+            showToast(closed ? t(closed) : t('bet.failed', { reason: (e as Error).message }), 'error');
         }
     };
 
@@ -52,10 +56,10 @@ const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user,
                 onPlaceBet={handlePlaceBet}
                 // Lien direct : pas de page précédente dans l'app, on va à l'accueil
                 onBack={() => (location.key === 'default' ? navigate(PATHS.home) : navigate(-1))}
-                onShare={() => setIsSharing(true)}
+                onShare={sharing.isOpen ? () => setIsSharing(true) : undefined}
             />
             {isAdmin && isMockEnvironment() && <SimulatorPanel match={match} events={events} />}
-            {isSharing && <ShareModal match={match} user={user} predictions={predictions} onClose={() => setIsSharing(false)} />}
+            {isSharing && sharing.isOpen && <ShareModal match={match} user={user} predictions={predictions} onClose={() => setIsSharing(false)} />}
         </>
     );
 };

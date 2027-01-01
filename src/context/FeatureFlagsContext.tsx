@@ -1,62 +1,33 @@
-/**
- * Feature Flags Context (Optional Provider)
- * 
- * This context provider is optional since the application uses the direct
- * useFeatureFlags() hook from hooks/useFeatureFlags.ts.
- * 
- * You can wrap your app with this provider if you prefer context-based access,
- * but it's not required for the current implementation.
- */
+import React, { useEffect, useMemo, useState } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { APP_ID, db } from '../config/firebase';
+import { FeatureFlagsContext, flagsEnvironment } from '../hooks/useFeatureFlags';
+import { DEFAULT_FLAGS, resolveFlags } from '../utils/flagRules';
+import { useAuth } from './AuthContext';
 
-import React, { createContext, useContext } from 'react';
-import { useFeatureFlags as useFeatureFlagsHook } from '../hooks/useFeatureFlags';
-
-interface FeatureFlagsContextType {
-    flags: ReturnType<typeof useFeatureFlagsHook>['flags'];
-    loading: ReturnType<typeof useFeatureFlagsHook>['loading'];
-    environment: ReturnType<typeof useFeatureFlagsHook>['environment'];
-    isFeatureEnabled: ReturnType<typeof useFeatureFlagsHook>['isFeatureEnabled'];
-    isDebugMode: ReturnType<typeof useFeatureFlagsHook>['isDebugMode'];
-    getPollingInterval: ReturnType<typeof useFeatureFlagsHook>['getPollingInterval'];
-    isMaintenanceMode: ReturnType<typeof useFeatureFlagsHook>['isMaintenanceMode'];
-    getMaintenanceMessage: ReturnType<typeof useFeatureFlagsHook>['getMaintenanceMessage'];
-    canAccessDuringMaintenance: ReturnType<typeof useFeatureFlagsHook>['canAccessDuringMaintenance'];
-    apiCallsEnabled: ReturnType<typeof useFeatureFlagsHook>['apiCallsEnabled'];
-    cachingEnabled: ReturnType<typeof useFeatureFlagsHook>['cachingEnabled'];
-    getCacheTTL: ReturnType<typeof useFeatureFlagsHook>['getCacheTTL'];
-    getMaxDailyCalls: ReturnType<typeof useFeatureFlagsHook>['getMaxDailyCalls'];
-}
-
-const FeatureFlagsContext = createContext<FeatureFlagsContextType | null>(null);
-
+/** Un seul abonnement aux interrupteurs pour toute l'app. */
 export const FeatureFlagsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const featureFlags = useFeatureFlagsHook();
+    const [flags, setFlags] = useState(DEFAULT_FLAGS);
+    const [loading, setLoading] = useState(true);
+    // Lecture réservée aux connectés : avant la connexion elle serait refusée, sans nouvel essai
+    const uid = useAuth().user?.uid;
 
-    return (
-        <FeatureFlagsContext.Provider value={featureFlags}>
-            {children}
-        </FeatureFlagsContext.Provider>
-    );
-};
+    useEffect(() => {
+        if (!uid) return;
+        return onSnapshot(
+            doc(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'environments', flagsEnvironment()),
+            (snapshot) => {
+                setFlags(resolveFlags(snapshot.data()?.flags));
+                setLoading(false);
+            },
+            (error) => {
+                // Réglages illisibles : l'app reste ouverte, le serveur refuse lui-même les modules en pause
+                console.error('[FeatureFlags] Error fetching flags:', error);
+                setLoading(false);
+            }
+        );
+    }, [uid]);
 
-export const useFeatureFlagsContext = () => {
-    const context = useContext(FeatureFlagsContext);
-    if (!context) {
-        throw new Error('useFeatureFlagsContext must be used within FeatureFlagsProvider');
-    }
-    return context;
-};
-
-// Utility functions for direct use (without context)
-export const isFeatureEnabled = (
-    flags: FeatureFlagsContextType['flags'],
-    feature: keyof FeatureFlagsContextType['flags']['experimental_features']
-): boolean => {
-    return flags.experimental_features[feature];
-};
-
-export const isMaintenanceMode = (flags: FeatureFlagsContextType['flags'], userId?: string): boolean => {
-    if (!flags.maintenance.enabled) return false;
-    if (!userId) return true;
-    return !flags.maintenance.allowed_users.includes(userId);
+    const value = useMemo(() => ({ flags, loading }), [flags, loading]);
+    return <FeatureFlagsContext.Provider value={value}>{children}</FeatureFlagsContext.Provider>;
 };

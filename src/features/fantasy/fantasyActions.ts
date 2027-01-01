@@ -1,5 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../config/firebase';
+import { closedErrorKey } from '../../utils/closedError';
 import { arrange, type Draft, type Players } from './team';
 
 export const saveFantasyTeam = async (draft: Draft, players: Players, isMock: boolean) => {
@@ -16,4 +17,4 @@ const ERROR_KEYS = {
 
 /** Clé de traduction du refus renvoyé par le serveur. */
 export const teamErrorKey = (error: unknown) =>
-    ERROR_KEYS[(error as { code?: string }).code as keyof typeof ERROR_KEYS] ?? 'fantasy.error.other';
+    closedErrorKey(error) ?? ERROR_KEYS[(error as { code?: string }).code as keyof typeof ERROR_KEYS] ?? 'fantasy.error.other';

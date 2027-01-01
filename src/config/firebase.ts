@@ -36,13 +36,13 @@ export const functions = getFunctions(app);
 
 // Dev et production partagent la même base : `npm run dev:emulators` travaille sur
 // des émulateurs locaux (ports de firebase.json) au lieu du vrai projet.
-const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === 'true';
-if (useEmulators) {
+export const usesEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === 'true';
+if (usesEmulators) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8181);
   connectFunctionsEmulator(functions, '127.0.0.1', 5001);
 }
-export const analytics = useEmulators ? null : getAnalytics(app);
+export const analytics = usesEmulators ? null : getAnalytics(app);
 
 // ID global de l'application pour tes collections Firestore
 export const APP_ID = "botola-v1";

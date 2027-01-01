@@ -17,6 +17,7 @@ import {
     type ApiLineup,
     type ApiOddsResponse,
 } from "./sportsapi";
+import { readFlags } from "./flags";
 import { planLiveSync, SAFETY_CALLS, utcDay } from "./syncPlan";
 
 /**
@@ -51,7 +52,8 @@ type FixtureDetails = ApiFixture & { events?: ApiEvent[]; lineups?: ApiLineup[] 
 const readQuota = async (now: number) => {
     const stats = (await adminDoc(`api_monitoring/daily_stats/${utcDay(now)}`).get()).data() || {};
     const limit = Number(stats.last_limit) || FREE_LIMIT;
-    const byUs = limit - (Number(stats.total_calls) || 0);
+    const cap = (await readFlags()).api_settings.max_daily_calls;
+    const byUs = Math.min(limit, cap) - (Number(stats.total_calls) || 0);
     const left = typeof stats.last_remaining === "number" ? Math.min(byUs, stats.last_remaining) : byUs;
     return { left, isPaid: limit > FREE_LIMIT };
 };
@@ -217,25 +219,34 @@ export const runLiveSync = async (now = Date.now(), force = false): Promise<"idl
 // FONCTIONS
 // ============================================
 
+/** À vérifier avant toute synchro : sinon chaque appel refusé compterait comme un essai raté du match. */
+const areApiCallsOn = async () => {
+    const isOn = (await readFlags()).api_settings.enable_api_calls;
+    if (!isOn) logger.info("Sync skipped: API calls are switched off");
+    return isOn;
+};
+
 export const scheduledFixtureSync = onSchedule(
     // 16 h en plus de 4 h : programmations tardives et cotes du lendemain
     { schedule: "0 4,16 * * *", timeZone: "Africa/Casablanca", timeoutSeconds: TIMEOUT_SECONDS, maxInstances: 1 },
-    async () => { await runDailySync(); }
+    async () => { if (await areApiCallsOn()) await runDailySync(); }
 );
 
 export const scheduledLiveSync = onSchedule(
     { schedule: "every 5 minutes", timeoutSeconds: 290, maxInstances: 1 },
     async () => {
+        if (!await areApiCallsOn()) return;
         const result = await runLiveSync();
         if (result !== "idle") logger.info("Live sync", { result });
     }
 );
 
 /** Chaque appel consomme le quota du jour : réservé aux admins. */
-const requireAdmin = async (request: CallableRequest) => {
+const requireSyncAdmin = async (request: CallableRequest) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
     const profile = await db.doc(`artifacts/${APP_ID}/users/${request.auth.uid}/data/profile`).get();
     if (profile.data()?.isAdmin !== true) throw new HttpsError("permission-denied", "Réservé aux admins.");
+    if (!await areApiCallsOn()) throw new HttpsError("failed-precondition", "Appels API coupés dans les interrupteurs.");
 };
 
 const orUnavailable = async <T>(work: Promise<T>) => work.catch((error) => {
@@ -244,7 +255,7 @@ const orUnavailable = async <T>(work: Promise<T>) => work.catch((error) => {
 
 /** Matchs d'un jour ({ date: "AAAA-MM-JJ" }), ou synchro complète sans date. */
 export const syncFixtures = onCall({ timeoutSeconds: TIMEOUT_SECONDS }, async (request) => {
-    await requireAdmin(request);
+    await requireSyncAdmin(request);
     const date = request.data?.date;
     if (date === undefined) return { success: true, count: await runDailySync() };
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
@@ -254,19 +265,19 @@ export const syncFixtures = onCall({ timeoutSeconds: TIMEOUT_SECONDS }, async (r
 });
 
 export const syncLiveMatch = onCall(async (request) => {
-    await requireAdmin(request);
+    await requireSyncAdmin(request);
     const apiId = request.data?.apiId;
     if (!Number.isInteger(apiId)) throw new HttpsError("invalid-argument", "apiId manquant.");
     return { success: await orUnavailable(syncDetails(apiId)) };
 });
 
 export const syncAllLive = onCall({ timeoutSeconds: 290 }, async (request) => {
-    await requireAdmin(request);
+    await requireSyncAdmin(request);
     return { success: true, result: await orUnavailable(runLiveSync(Date.now(), true)) };
 });
 
 export const syncStandings = onCall({ timeoutSeconds: 120 }, async (request) => {
-    await requireAdmin(request);
+    await requireSyncAdmin(request);
     const leagueId = request.data?.leagueId;
     return { success: await refreshStandings(leagueId ? [Number(leagueId)] : Object.keys(SUPPORTED_LEAGUES).map(Number)) };
 });

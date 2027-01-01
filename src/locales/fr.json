@@ -837,6 +837,22 @@
     "new": "Notifications : nouveaux résultats",
     "empty": "Les résultats de tes pronostics apparaîtront ici."
   },
+  "closed": {
+    "maintenanceError": "BetArena est en maintenance. Réessaie un peu plus tard.",
+    "moduleError": "Cette rubrique est en pause. Rien n’a été débité.",
+    "blitz_mode": {
+      "title": "Blitz est en pause",
+      "text": "Les inscriptions et les équipes sont suspendues. Tes cartes et tes résultats sont conservés."
+    },
+    "marketplace": {
+      "title": "Le marché est en pause",
+      "text": "Les achats et les ventes sont suspendus. Tes cartes sont conservées, et tu peux retirer celles que tu avais mises en vente."
+    },
+    "ultimate_fantazia": {
+      "title": "Fantazia est en pause",
+      "text": "Ton équipe est conservée, mais tu ne peux pas la modifier pour l’instant. Les classements et les résultats restent ouverts."
+    }
+  },
   "maintenance": {
     "title": "On revient vite",
     "text": "BetArena est en maintenance. Tes pièces et tes pronostics sont conservés.",

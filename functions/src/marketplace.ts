@@ -2,6 +2,7 @@ import { drawPack, type PackPlayer } from "./packDraw";
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { requireOpen } from "./flags";
 import { FieldValue } from "firebase-admin/firestore";
 import {
     logMarketplaceError,
@@ -41,6 +42,7 @@ export const buyMarketListing = onCall(async (request) => {
         });
         throw new HttpsError("unauthenticated", "User must be logged in.");
     }
+    await requireOpen(request.auth.uid, "marketplace");
 
     const { listingId } = request.data;
     if (!listingId) {
@@ -254,6 +256,7 @@ export const listCard = onCall(async (request) => {
         });
         throw new HttpsError("unauthenticated", "User must be logged in.");
     }
+    await requireOpen(request.auth.uid, "marketplace");
 
     const { cardId, price } = request.data;
     if (!cardId || !price || price <= 0) {
@@ -398,6 +401,8 @@ export const cancelListing = onCall(async (request) => {
         });
         throw new HttpsError("unauthenticated", "User must be logged in.");
     }
+    // Un joueur peut toujours récupérer sa carte, même si le marché est en pause
+    await requireOpen(request.auth.uid);
 
     const { listingId } = request.data;
     if (!listingId) {
@@ -527,6 +532,7 @@ export const buyPack = onCall(async (request) => {
         });
         throw new HttpsError("unauthenticated", "User must be logged in.");
     }
+    await requireOpen(request.auth.uid, "marketplace");
 
     const { packId } = request.data;
     if (!packId) {

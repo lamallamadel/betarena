@@ -1,5 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../config/firebase';
+import { closedErrorKey } from '../../utils/closedError';
 import type { BlitzTournament, DraftCard, PlayerPosition } from '../../types/types';
 
 /** Formation unique (RG-N04), vérifiée aussi par functions/src/blitz.ts. x et y : place sur le terrain, en %. */
@@ -40,4 +41,4 @@ const ERROR_KEYS = {
 
 /** Clé de traduction du refus renvoyé par le serveur. */
 export const blitzErrorKey = (error: unknown) =>
-    ERROR_KEYS[(error as { code?: string }).code as keyof typeof ERROR_KEYS] ?? 'blitz.error.other';
+    closedErrorKey(error) ?? ERROR_KEYS[(error as { code?: string }).code as keyof typeof ERROR_KEYS] ?? 'blitz.error.other';

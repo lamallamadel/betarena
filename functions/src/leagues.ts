@@ -1,6 +1,7 @@
 import { randomInt } from "crypto";
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as admin from "firebase-admin";
+import { requireOpen } from "./flags";
 import { FieldValue } from "firebase-admin/firestore";
 
 if (!admin.apps.length) {
@@ -77,6 +78,7 @@ const randomCode = () => Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET
 
 export const createLeague = onCall(async (request) => {
     const uid = requireUid(request);
+    await requireOpen(uid);
     const name = String((request.data || {}).name || "").trim().replace(/\s+/g, " ");
     if (name.length < 3 || name.length > 30) {
         throw new HttpsError("invalid-argument", "Le nom doit faire entre 3 et 30 caractères.");
@@ -102,6 +104,7 @@ export const createLeague = onCall(async (request) => {
 
 export const joinLeague = onCall(async (request) => {
     const uid = requireUid(request);
+    await requireOpen(uid);
     const code = String((request.data || {}).code || "").trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) throw new HttpsError("not-found", "Code inconnu.");
 
@@ -123,6 +126,7 @@ export const joinLeague = onCall(async (request) => {
 /** Quitte une ligue. Le plus ancien membre reprend une ligue sans créateur ; vide, elle est supprimée. */
 export const leaveLeague = onCall(async (request) => {
     const uid = requireUid(request);
+    await requireOpen(uid);
     const { leagueId } = (request.data || {}) as { leagueId?: string };
     if (!leagueId || typeof leagueId !== "string" || leagueId.includes("/")) {
         throw new HttpsError("invalid-argument", "Ligue manquante.");

@@ -1,5 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '../../config/firebase';
+import { closedErrorKey } from '../../utils/closedError';
 
 export const createLeague = async (name: string) =>
     (await httpsCallable<{ name: string }, { leagueId: string }>(functions, 'createLeague')({ name })).data.leagueId;
@@ -20,6 +21,6 @@ const ERROR_KEYS = {
 
 /** Clé de traduction du refus renvoyé par le serveur. */
 export const leagueErrorKey = (error: unknown) =>
-    ERROR_KEYS[(error as { code?: string }).code as keyof typeof ERROR_KEYS] ?? 'league.error.other';
+    closedErrorKey(error) ?? ERROR_KEYS[(error as { code?: string }).code as keyof typeof ERROR_KEYS] ?? 'league.error.other';
 
 export const inviteLink = (code: string) => `${window.location.origin}/ligues?code=${code}`;

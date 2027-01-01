@@ -2,6 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { requireOpen } from "./flags";
 import { FieldValue } from "firebase-admin/firestore";
 import {
     BENCH_KEEPER_SLOT, BUDGET, FORMATIONS, LAST_SLOT, MAX_PER_CLUB, SQUAD, STARTERS, pointsFor, scoreLineup, starterPositions, sumPoints,
@@ -117,6 +118,7 @@ const frozenLineup = (uid: string, gameweekId: string, gameweek: Gameweek, team:
 export const saveFantasyTeam = onCall(async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
     const uid = request.auth.uid;
+    await requireOpen(uid, "ultimate_fantazia");
     const { formation, captainId, team, isMock } = parseTeam(request.data ?? {});
     // Une journée de test paie de vraies pièces
     if (isMock && !await isAdmin(uid)) throw new HttpsError("permission-denied", "Réservé aux admins.");

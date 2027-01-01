@@ -5,9 +5,10 @@ import { onCall, HttpsError } from "firebase-functions/https";
 import {
     getOrFetch,
     getStandingsKey,
-    CacheTTL,
     isCacheEnabled,
 } from "./cache";
+import { readFlags } from "./flags";
+import { utcDay } from "./syncPlan";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -16,7 +17,7 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const APP_ID = "botola-v1";
 
-// Runtime validation of API key
+// Vérifiée au premier appel API : sans clé, les autres fonctions et les tests se chargent quand même
 function validateApiKey(): string {
   const apiKey = process.env.SPORTS_API_KEY;
   if (!apiKey) {
@@ -33,7 +34,6 @@ function validateApiKey(): string {
 // API Configuration
 // Reference: https://www.api-football.com/documentation-v3
 const API_BASE_URL = "https://v3.football.api-sports.io";
-const API_KEY = validateApiKey();
 
 // Supported leagues: Botola Pro 1, Ligue 1, Premier League, La Liga, Serie A
 export const SUPPORTED_LEAGUES: Record<number, string> = {
@@ -303,6 +303,11 @@ async function waitForSlot() {
  * Use this only when you specifically need to bypass cache.
  */
 export async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | null> {
+    const { enable_api_calls: isEnabled, max_daily_calls: maxCalls } = (await readFlags()).api_settings;
+    if (!isEnabled) throw new Error("Appels API coupés par un admin (interrupteurs).");
+    const today = await db.doc(`artifacts/${APP_ID}/admin/api_monitoring/daily_stats/${utcDay(Date.now())}`).get();
+    if (Number(today.data()?.total_calls) >= maxCalls) throw new Error(`Plafond de ${maxCalls} appels API par jour atteint (interrupteurs).`);
+    const apiKey = validateApiKey();
     await waitForSlot();
     const startTime = Date.now();
     let statusCode: number | undefined;
@@ -312,7 +317,7 @@ export async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | 
     try {
         const response = await fetch(`${API_BASE_URL}${endpoint}`, {
             headers: {
-                "x-apisports-key": API_KEY,
+                "x-apisports-key": apiKey,
                 "Content-Type": "application/json",
             },
         });
@@ -382,7 +387,7 @@ export async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | 
 
 /**
  * Fetch standings with caching.
- * TTL: 6 hours (standings update after each match day).
+ * Durée réglée par un admin, 6 h par défaut.
  */
 async function fetchStandingsCached(
     leagueId: number,
@@ -391,7 +396,8 @@ async function fetchStandingsCached(
     const endpoint = `/standings?league=${leagueId}&season=${season}`;
     const cacheKey = getStandingsKey(leagueId, season);
 
-    if (!isCacheEnabled()) {
+    const { enable_caching: isCaching, cache_ttl_minutes: ttlMinutes } = (await readFlags()).api_settings;
+    if (!isCaching || !isCacheEnabled()) {
         logger.debug("Cache disabled, fetching standings directly", { leagueId, season });
         return fetchFromApiDirect(endpoint);
     }
@@ -400,7 +406,7 @@ async function fetchStandingsCached(
 
     return getOrFetch(
         cacheKey,
-        CacheTTL.STANDINGS,
+        ttlMinutes * 60,
         async () => {
             const data = await fetchFromApiDirect(endpoint);
             return data;
