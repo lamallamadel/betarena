@@ -129,21 +129,21 @@
     "account": "Compte",
     "linkGoogle": "Lier mon compte Google",
     "linkGoogleHint": "Garde tes pièces et tes pronostics, et retrouve-les sur tout appareil",
-    "linked": "Compte lié à Google",
+    "linked": "Compte enregistré",
     "linkedHint": "Récupérable sur n’importe quel appareil",
     "linkDone": "Compte lié à Google : tu pourras le retrouver sur n’importe quel appareil.",
     "linkSwitched": "Ce compte Google avait déjà un profil BetArena : tu y es maintenant connecté.",
-    "linkFailed": "Connexion Google impossible : {{reason}}",
     "logout": "Se déconnecter",
     "logoutHintAnonymous": "Compte anonyme : il ne pourra pas être récupéré",
-    "logoutHintGoogle": "Reconnexion possible avec Google",
-    "logoutConfirmAnonymous": "Se déconnecter ?\n\nTon compte est anonyme : après la déconnexion, tu ne pourras plus y revenir. Lie-le d’abord à Google pour garder tes pièces, ton XP et tes pronostics.",
-    "logoutConfirmGoogle": "Se déconnecter ?\n\nTu pourras retrouver ton compte avec « Continuer avec Google ».",
+    "logoutConfirmAnonymous": "Se déconnecter ?\n\nTon compte est anonyme : après la déconnexion, tu ne pourras plus y revenir. Ajoute d’abord Google ou un e-mail pour garder tes pièces, ton XP et tes pronostics.",
     "logoutFailed": "La déconnexion a échoué. Réessaie.",
     "delete": "Supprimer mon compte",
     "deleteHint": "Action irréversible",
     "deleteConfirm": "Supprimer ton profil et recommencer l’inscription ?\n\nCette action est irréversible.",
-    "deleteFailed": "La suppression du profil a échoué."
+    "deleteFailed": "La suppression du profil a échoué.",
+    "linkEmail": "Ajouter un e-mail et un mot de passe",
+    "logoutHint": "Tu pourras te reconnecter avec le même identifiant",
+    "logoutConfirm": "Se déconnecter ?\n\nTu pourras retrouver ton compte avec le même identifiant."
   },
   "guestWall": {
     "title": "Choisis tes équipes",
@@ -822,13 +822,10 @@
     "referral": "Code d’un ami (facultatif)",
     "referralHint": "Il t’offre 200 pièces en plus des 500 de départ.",
     "submit": "Commencer",
-    "googleHint": "Tu as déjà un compte lié à Google, ou tu veux pouvoir retrouver le tien ?",
     "google": "Continuer avec Google",
-    "googleLinked": "Compte Google lié. Il te reste à choisir un pseudo.",
     "error": {
       "pseudo": "Le pseudo doit faire entre 3 et 20 caractères.",
       "referral": "Ce code n’existe pas. Vérifie-le ou laisse le champ vide.",
-      "google": "Connexion Google impossible. Réessaie.",
       "other": "Inscription impossible. Réessaie."
     }
   },
@@ -856,5 +853,34 @@
     "title": "On revient vite",
     "text": "BetArena est en maintenance. Tes pièces et tes pronostics sont conservés.",
     "reload": "Réessayer"
+  },
+  "auth": {
+    "signInTitle": "Connecte-toi",
+    "signUpTitle": "Crée ton compte",
+    "signIn": "Se connecter",
+    "signUp": "Créer un compte",
+    "orEmail": "Ou avec ton e-mail",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "passwordHint": "Au moins 8 caractères.",
+    "forgot": "Mot de passe oublié ?",
+    "resetNeedsEmail": "Écris d’abord ton e-mail, puis touche « Mot de passe oublié ? ».",
+    "resetSent": "Si un compte existe avec cet e-mail, tu vas recevoir un lien pour changer ton mot de passe.",
+    "noAccount": "Pas encore de compte ?",
+    "hasAccount": "Déjà un compte ?",
+    "otherAccount": "Utiliser un autre compte",
+    "error": {
+      "domain": "La connexion Google n’est pas encore autorisée sur cette adresse. Utilise ton e-mail.",
+      "popup": "Ton navigateur a bloqué la fenêtre Google. Autorise-la, puis réessaie.",
+      "disabled": "Ce mode de connexion est désactivé.",
+      "credentials": "E-mail ou mot de passe incorrect.",
+      "userDisabled": "Ce compte est suspendu.",
+      "email": "Cet e-mail n’est pas valide.",
+      "emailUsed": "Un compte existe déjà avec cet e-mail. Connecte-toi.",
+      "password": "Le mot de passe doit faire au moins 8 caractères.",
+      "tooMany": "Trop d’essais. Attends quelques minutes, puis réessaie.",
+      "network": "Pas de connexion internet. Réessaie.",
+      "other": "Connexion impossible. Réessaie."
+    }
   }
 }

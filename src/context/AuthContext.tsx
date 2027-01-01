@@ -1,11 +1,13 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
-    type User, signInAnonymously, onAuthStateChanged, GoogleAuthProvider,
-    linkWithPopup, signInWithCredential, signInWithPopup,
+    type User, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider,
+    linkWithCredential, linkWithPopup, signInWithCredential, signInWithPopup,
+    createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail,
 } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { auth, db, APP_ID, functions } from '../config/firebase';
+import i18n from '../i18n';
 
 import type { UserProfile } from '../types/types';
 
@@ -16,13 +18,17 @@ interface AuthContextType {
     isOnboarding: boolean; // <-- NOUVEAU : Dit si on doit afficher l'écran de bienvenue
     isAdmin: boolean; // <-- NOUVEAU : Dit si l'utilisateur est admin
     completeOnboarding: (pseudo: string, referralCode?: string) => Promise<void>; // <-- NOUVEAU : Action pour valider le pseudo
-    isAnonymous: boolean; // Compte anonyme (non récupérable) ou lié à Google
+    isAnonymous: boolean; // Ancien compte sans identifiant, non récupérable
     /**
      * Lie le compte courant à Google (garde l'uid, donc pièces et paris).
      * Si ce compte Google a déjà un profil BetArena, bascule dessus : le compte
      * anonyme courant est alors abandonné. Renvoie 'linked' ou 'switched'.
      */
     continueWithGoogle: () => Promise<'linked' | 'switched'>;
+    signInWithEmail: (email: string, password: string) => Promise<void>;
+    /** Crée le compte. Un compte anonyme ouvert reçoit cet identifiant et garde son uid. */
+    signUpWithEmail: (email: string, password: string) => Promise<void>;
+    resetPassword: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
@@ -35,24 +41,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     // État séparé : après linkWithPopup l'objet User est le même, React ne re-rendrait pas
     const [isAnonymous, setIsAnonymous] = useState(true);
 
-    // 1. Connexion Firebase Anonyme
-    useEffect(() => {
-        // signInAnonymously seulement si personne n'est connecté : appelé avec un compte
-        // Google en session, il créerait un nouveau compte anonyme à sa place.
-        const unsubscribe = onAuthStateChanged(auth, (u) => {
-            if (!u) {
-                signInAnonymously(auth).catch((err) => {
-                    console.error("Firebase Auth Error", err);
-                    setLoading(false);
-                });
-                return;
-            }
-            setUser(u);
-            setIsAnonymous(u?.isAnonymous ?? true);
-            if (!u) setLoading(false);
-        });
-        return () => unsubscribe();
-    }, []);
+    // 1. Session Firebase. Plus de compte anonyme créé d'office : sans session, l'app montre la
+    // connexion. Les comptes anonymes d'avant restent ouverts et se rattachent à un identifiant.
+    useEffect(() => onAuthStateChanged(auth, (u) => {
+        setUser(u);
+        setIsAnonymous(u?.isAnonymous ?? false);
+        setProfile(null);
+        setIsOnboarding(true);
+        // Avec une session, l'écoute du profil ci-dessous termine le chargement
+        setLoading(u !== null);
+    }), []);
 
     // 2. Écoute du Profil Firestore
     useEffect(() => {
@@ -89,7 +87,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const continueWithGoogle = async (): Promise<'linked' | 'switched'> => {
         const provider = new GoogleAuthProvider();
         const current = auth.currentUser;
-        if (!current) {
+        if (!current?.isAnonymous) {
             await signInWithPopup(auth, provider);
             return 'switched';
         }
@@ -111,6 +109,25 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
+    // 5. Connexion par e-mail
+    const signInWithEmail = async (email: string, password: string) => {
+        await signInWithEmailAndPassword(auth, email, password);
+    };
+    const signUpWithEmail = async (email: string, password: string) => {
+        const current = auth.currentUser;
+        const { user: created } = current?.isAnonymous
+            ? await linkWithCredential(current, EmailAuthProvider.credential(email, password))
+            : await createUserWithEmailAndPassword(auth, email, password);
+        setIsAnonymous(false);
+        auth.languageCode = i18n.language;
+        // Le compte est déjà créé : un e-mail de vérification non parti ne doit pas le bloquer
+        await sendEmailVerification(created).catch((err) => console.error('Verification email error:', err));
+    };
+    const resetPassword = async (email: string) => {
+        auth.languageCode = i18n.language;
+        await sendPasswordResetEmail(auth, email);
+    };
+
     // Compute isAdmin from profile
     const isAdmin = profile?.isAdmin === true;
 
@@ -118,7 +135,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         <AuthContext.Provider value={{
             user, profile, loading, isOnboarding, isAdmin, completeOnboarding,
             isAnonymous,
-            continueWithGoogle,
+            continueWithGoogle, signInWithEmail, signUpWithEmail, resetPassword,
         }}>
             {children}
         </AuthContext.Provider>
