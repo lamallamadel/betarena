@@ -54,3 +54,54 @@ jobs:
         run: npm test
       - name: Tests sur émulateurs
         run: npm run test:emulators
+
+  deploiement:
+    name: Déploiement du site
+    needs: verification
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Dépendances
+        run: |
+          npm ci
+          npm install --global firebase-tools@14.27.0
+      - name: Build de l'app
+        env:
+          # Configuration web publique, déjà lisible sur le site ; aucune clé secrète ici
+          CONFIG: ${{ toJSON(vars) }}
+        run: |
+          jq -r 'to_entries[] | select(.key | startswith("VITE_FIREBASE_")) | "\(.key)=\(.value)"' <<< "$CONFIG" > .env
+          npm run validate:env:frontend
+          npx tsc -b && npx vite build
+      - name: Mise en ligne
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CROSSTEAMZ }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase.json
+        run: |
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          (umask 077; printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          firebase deploy --only hosting --project crossteamz --non-interactive --message "$GITHUB_SHA"
+      - name: Contrôle de la version en ligne
+        run: |
+          bundle=$(grep -oE '/assets/index-[^"]+\.js' dist/index.html | head -1)
+          test -n "$bundle"
+          for _ in 1 2 3 4 5 6; do
+            if curl -fsS "https://botola.web.app/?v=$GITHUB_SHA" | grep -qF "$bundle"; then
+              echo "En ligne : $bundle" >> "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Le site ne sert pas $bundle"; exit 1
+      - name: Rappel pour les fonctions et les règles
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- functions/src functions/package.json functions/package-lock.json firestore.rules firestore.indexes.json; then
+            echo "::warning::Fonctions ou règles Firestore modifiées : elles restent à déployer à la main."
+          fi

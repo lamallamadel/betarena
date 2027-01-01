@@ -42,48 +42,14 @@ The environment variables are injected at build time by Vite. Ensure your `.env`
 npm run build
 ```
 
-### CI/CD Deployment (GitHub Actions, etc.)
+### Automatic Deployment
 
-Set environment variables in your CI/CD platform's secrets management:
+Every push to `main` runs `.github/workflows/verification.yml`. When lint, builds and tests pass, the `deploiement` job builds the site, deploys Hosting, then checks that the live site serves the new bundle.
 
-**GitHub Actions Example:**
-
-```yaml
-name: Deploy Frontend
-on:
-  push:
-    branches: [main]
-
-jobs:
-  build-deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: '18'
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Build
-        env:
-          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
-          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
-          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
-          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
-          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
-          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
-          VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
-        run: npm run build
-      
-      - name: Deploy to Firebase Hosting
-        run: npx firebase deploy --only hosting
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-```
+- Web config: repository **variables** `VITE_FIREBASE_*` (public values, already visible on the site).
+- Access: repository **secret** `FIREBASE_SERVICE_ACCOUNT_CROSSTEAMZ`.
+- Not covered: Cloud Functions and Firestore rules. The job shows a warning when they changed; deploy them by hand (see below), before merging if the site depends on them.
+- Rollback: Firebase Console → Hosting → release history.
 
 ---
 
