@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { useApiQuota } from '../../hooks/useAdmin';
 import { FeatureFlagsPanel } from './FeatureFlagsPanel';
+import { FixtureSyncForm } from './FixtureSyncForm';
 import { SyncQueuePanel } from './SyncQueuePanel';
 import { MarketplaceErrorMonitor } from './MarketplaceErrorMonitor';
 import { useSyncQueue } from '../../hooks/useSyncQueue';
@@ -237,6 +238,8 @@ export const AdminDashboard: React.FC = () => {
                         </div>
                     )}
                 </div>
+
+                <FixtureSyncForm />
 
                 {quotaLoading ? (
                     <div className="flex items-center justify-center py-12">
