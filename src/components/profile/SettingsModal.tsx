@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2, LayoutDashboard, RefreshCw, LogOut, Link2, CheckCircle2, type LucideIcon } from 'lucide-react';
+import { Trash2, LayoutDashboard, RefreshCw, LogOut, Link2, Mail, CheckCircle2, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { db, auth, APP_ID } from '../../config/firebase';
 import { Dialog } from '../ui/Dialog';
+import { authErrorKey } from '../auth/authErrors';
+import { EmailForm } from '../auth/EmailForm';
 import { setTheme, useTheme } from '../../hooks/useTheme';
 import { LANGUAGES, setLanguage } from '../../i18n';
 
@@ -64,7 +66,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
     const { t, i18n } = useTranslation();
     const theme = useTheme();
-    const { isAnonymous, continueWithGoogle } = useAuth();
+    const { user, isAnonymous, continueWithGoogle } = useAuth();
+    const [showEmail, setShowEmail] = useState(false);
     if (!isOpen) return null;
 
     const handleLinkGoogle = async () => {
@@ -73,10 +76,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             alert(t(result === 'linked' ? 'settings.linkDone' : 'settings.linkSwitched'));
             if (result === 'switched') window.location.reload();
         } catch (e) {
-            const code = (e as { code?: string }).code;
-            if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-                alert(t('settings.linkFailed', { reason: (e as Error).message }));
-            }
+            console.error('Google link error:', e);
+            const key = authErrorKey(e);
+            if (key) alert(t(key));
         }
     };
 
@@ -94,9 +96,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         }
     };
 
-    // Auth anonyme : se déconnecter abandonne ce compte (pas d'identifiant pour y revenir).
+    // Ancien compte anonyme : se déconnecter abandonne ce compte (pas d'identifiant pour y revenir).
     const handleLogout = async () => {
-        const message = t(isAnonymous ? 'settings.logoutConfirmAnonymous' : 'settings.logoutConfirmGoogle');
+        const message = t(isAnonymous ? 'settings.logoutConfirmAnonymous' : 'settings.logoutConfirm');
         if (window.confirm(message)) {
             try {
                 await signOut(auth);
@@ -129,9 +131,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             <Section title={t('settings.account')}>
                 {isAnonymous
-                    ? <Row icon={Link2} label={t('settings.linkGoogle')} hint={t('settings.linkGoogleHint')} onClick={handleLinkGoogle} />
-                    : <Row icon={CheckCircle2} label={t('settings.linked')} hint={t('settings.linkedHint')} />}
-                <Row icon={LogOut} label={t('settings.logout')} hint={t(isAnonymous ? 'settings.logoutHintAnonymous' : 'settings.logoutHintGoogle')} onClick={handleLogout} />
+                    ? <>
+                        <Row icon={Link2} label={t('settings.linkGoogle')} hint={t('settings.linkGoogleHint')} onClick={handleLinkGoogle} />
+                        <Row icon={Mail} label={t('settings.linkEmail')} hint={t('settings.linkGoogleHint')} onClick={() => setShowEmail((v) => !v)} />
+                        {showEmail && <div className="px-4 py-3"><EmailForm mode="signUp" onDone={() => setShowEmail(false)} /></div>}
+                    </>
+                    : <Row icon={CheckCircle2} label={user?.email ?? t('settings.linked')} hint={t('settings.linkedHint')} />}
+                <Row icon={LogOut} label={t('settings.logout')} hint={t(isAnonymous ? 'settings.logoutHintAnonymous' : 'settings.logoutHint')} onClick={handleLogout} />
                 <Row icon={Trash2} danger label={t('settings.delete')} hint={t('settings.deleteHint')} onClick={handleDeleteProfile} />
             </Section>
 
