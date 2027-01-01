@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
     LayoutDashboard, Trophy, Users, Bell, Shield, ChevronRight,
-    LogOut, Settings, Menu, Newspaper, Shirt, X
+    ArrowLeft, Menu, Newspaper, Shirt, X
 } from 'lucide-react';
 
 interface AdminLayoutProps {
@@ -17,7 +17,7 @@ interface AdminLayoutProps {
 }
 
 const NAV_ITEMS = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'MODERATOR'] },
+    { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard, roles: ['SUPER_ADMIN', 'MODERATOR'] },
     { id: 'matches', label: 'Matchs', icon: Trophy, roles: ['SUPER_ADMIN', 'MODERATOR'] },
     { id: 'news', label: 'Actualités', icon: Newspaper, roles: ['SUPER_ADMIN', 'MODERATOR'] },
     { id: 'fantasy', label: 'Fantazia', icon: Shirt, roles: ['SUPER_ADMIN', 'MODERATOR'] },
@@ -33,16 +33,16 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     adminUser,
     onLogout
 }) => {
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1024);
 
     const filteredNav = NAV_ITEMS.filter(item =>
         item.roles.includes(adminUser.role)
     );
 
     return (
-        <div className="flex h-screen bg-slate-950 text-white">
+        <div className="relative flex h-dvh bg-slate-950 text-white">
             {/* Sidebar */}
-            <aside className={`${sidebarOpen ? 'w-64' : 'w-20'} bg-slate-900 border-r border-slate-800 flex flex-col transition-all duration-300`}>
+            <aside className={`${sidebarOpen ? 'w-64 max-lg:absolute max-lg:inset-y-0 max-lg:start-0 max-lg:z-40' : 'w-16 lg:w-20'} shrink-0 bg-slate-900 border-r border-slate-800 flex flex-col transition-all duration-300`}>
                 {/* Logo */}
                 <div className="p-4 border-b border-slate-800 flex items-center justify-between">
                     {sidebarOpen && (
@@ -52,6 +52,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                         </div>
                     )}
                     <button
+                        type="button"
+                        aria-label={sidebarOpen ? 'Réduire le menu' : 'Ouvrir le menu'}
                         onClick={() => setSidebarOpen(!sidebarOpen)}
                         className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
                     >
@@ -60,11 +62,14 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 </div>
 
                 {/* Navigation */}
-                <nav className="flex-1 p-3 space-y-1">
+                <nav className="flex-1 overflow-y-auto p-2 lg:p-3 space-y-1">
                     {filteredNav.map(item => (
                         <button
                             key={item.id}
-                            onClick={() => onNavigate(item.id)}
+                            type="button"
+                            aria-label={item.label}
+                            aria-current={currentView === item.id ? 'page' : undefined}
+                            onClick={() => { onNavigate(item.id); if (window.innerWidth < 1024) setSidebarOpen(false); }}
                             className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all ${currentView === item.id
                                     ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/25'
                                     : 'text-slate-400 hover:bg-slate-800 hover:text-white'
@@ -83,8 +88,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
                 {/* User Info */}
                 <div className="p-3 border-t border-slate-800">
-                    <div className={`flex items-center gap-3 p-3 rounded-xl bg-slate-800/50 ${!sidebarOpen && 'justify-center'}`}>
-                        <div className="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-lg">
+                    <div className={`flex items-center gap-3 p-3 rounded-xl bg-slate-800/50 ${sidebarOpen ? '' : 'justify-center max-lg:p-1'}`}>
+                        <div className="w-10 h-10 shrink-0 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-lg">
                             {adminUser.name[0].toUpperCase()}
                         </div>
                         {sidebarOpen && (
@@ -95,19 +100,21 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                         )}
                     </div>
                     <button
+                        type="button"
+                        aria-label="Retour à l’application"
                         onClick={onLogout}
                         className={`w-full mt-2 flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-colors ${!sidebarOpen && 'justify-center'}`}
                     >
-                        <LogOut size={18} />
-                        {sidebarOpen && <span className="text-sm font-medium">Déconnexion</span>}
+                        <ArrowLeft size={18} />
+                        {sidebarOpen && <span className="text-sm font-medium">Retour à l’application</span>}
                     </button>
                 </div>
             </aside>
 
             {/* Main Content */}
-            <main className="flex-1 flex flex-col overflow-hidden">
+            <main className="min-w-0 flex-1 flex flex-col overflow-hidden">
                 {/* Header */}
-                <header className="h-16 border-b border-slate-800 flex items-center justify-between px-6 bg-slate-900/50">
+                <header className="h-16 border-b border-slate-800 flex items-center justify-between px-4 sm:px-6 bg-slate-900/50">
                     <h1 className="text-xl font-black uppercase tracking-tight">
                         {NAV_ITEMS.find(i => i.id === currentView)?.label || 'Admin'}
                     </h1>
@@ -118,14 +125,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                             }`}>
                             {adminUser.role.replace('_', ' ')}
                         </span>
-                        <button className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
-                            <Settings size={18} className="text-slate-400" />
-                        </button>
                     </div>
                 </header>
 
                 {/* Content */}
-                <div className="flex-1 overflow-y-auto p-6">
+                <div className="flex-1 overflow-y-auto p-3 sm:p-6">
                     {children}
                 </div>
             </main>

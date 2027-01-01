@@ -40,7 +40,8 @@ export const AdminApp: React.FC = () => {
         setSelectedMatchInfo(match ? {
             homeTeam: match.homeTeam,
             awayTeam: match.awayTeam,
-            currentScore: match.score
+            currentScore: match.score,
+            status: match.status
         } : null);
         setSelectedMatchId(matchId);
         setOverrideModalOpen(true);
@@ -50,9 +51,9 @@ export const AdminApp: React.FC = () => {
         const success = await overrideMatch(data);
         if (success) {
             setOverrideModalOpen(false);
-            alert('✅ Score forcé avec succès ! Les paris seront recalculés.');
+            alert('Score enregistré.');
         } else {
-            alert('❌ Erreur lors de la modification du score.');
+            alert('Le score n’a pas pu être enregistré.');
         }
     };
 
@@ -87,7 +88,7 @@ export const AdminApp: React.FC = () => {
     };
 
     const handleLogout = () => {
-        window.location.href = '/'; // Return to main app
+        window.location.href = '/';
     };
 
     if (!authUser || !isAdmin) {
@@ -198,13 +199,12 @@ export const AdminApp: React.FC = () => {
                 {renderContent()}
             </AdminLayout>
 
-            <MatchOverrideModal
-                isOpen={overrideModalOpen}
+            {overrideModalOpen && <MatchOverrideModal
                 onClose={() => setOverrideModalOpen(false)}
                 matchId={selectedMatchId || ''}
                 matchInfo={selectedMatchInfo}
                 onConfirm={handleOverrideConfirm}
-            />
+            />}
         </>
     );
 };
