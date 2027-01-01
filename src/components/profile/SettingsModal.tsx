@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trash2, LayoutDashboard, RefreshCw, LogOut, Link2, Mail, CheckCircle2, type LucideIcon } from 'lucide-react';
+import { Trash2, LayoutDashboard, RefreshCw, LogOut, Link2, Mail, CheckCircle2, Undo2, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
@@ -8,7 +8,9 @@ import { db, auth, APP_ID } from '../../config/firebase';
 import { Dialog } from '../ui/Dialog';
 import { authErrorKey } from '../auth/authErrors';
 import { EmailForm } from '../auth/EmailForm';
-import { setTheme, useTheme } from '../../hooks/useTheme';
+import { isNextTheme, setTheme, useTheme } from '../../hooks/useTheme';
+import { CURRENT_INTERFACE_URL } from '../../next/interfaceChoice';
+import { ThemePicker } from '../../next/ThemePicker';
 import { LANGUAGES, setLanguage } from '../../i18n';
 
 interface SettingsModalProps {
@@ -120,13 +122,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     return (
         <Dialog title={t('settings.title')} onClose={onClose}>
             <Section title={t('settings.display')}>
-                <Choice
-                    label={t('theme.label')}
-                    value={theme}
-                    options={[{ code: 'dark', label: t('theme.dark') }, { code: 'light', label: t('theme.light') }]}
-                    onChange={setTheme}
-                />
+                {isNextTheme(theme)
+                    ? <ThemePicker />
+                    : <Choice
+                        label={t('theme.label')}
+                        value={theme}
+                        options={[{ code: 'dark', label: t('theme.dark') }, { code: 'light', label: t('theme.light') }]}
+                        onChange={setTheme}
+                    />}
                 <Choice label={t('language.label')} value={i18n.language} options={LANGUAGES} onChange={setLanguage} />
+                {/* Lien classique : le choix de l'interface est lu au chargement de la page */}
+                {isNextTheme(theme) && <Row icon={Undo2} label={t('settings.currentInterface')} hint={t('settings.currentInterfaceHint')} onClick={() => window.location.assign(CURRENT_INTERFACE_URL)} />}
             </Section>
 
             <Section title={t('settings.account')}>

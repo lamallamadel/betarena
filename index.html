@@ -8,8 +8,16 @@
     <title>BetArena</title>
     <meta name="description" content="Scores en direct, classements et pronostics de foot entre amis : Botola Pro et grands championnats européens. Sans argent réel." />
     <script>
-      // Avant le premier affichage, pour éviter un flash du mauvais thème
-      if (localStorage.getItem('betarena_theme') === 'light') document.documentElement.dataset.theme = 'light';
+      // Avant le premier affichage, pour éviter un flash du mauvais thème. Même règle que src/hooks/useTheme.ts.
+      (function () {
+        var current = localStorage.getItem('betarena_theme');
+        var theme = current === 'light' ? 'light' : 'dark';
+        if (localStorage.getItem('fantazia_interface') === 'nouvelle') {
+          var next = localStorage.getItem('fantazia_theme');
+          theme = next === 'jeu' || next === 'jour' || next === 'nuit' ? next : current === 'light' ? 'jour' : current === 'dark' ? 'nuit' : 'jeu';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
     </script>
   </head>
   <body>

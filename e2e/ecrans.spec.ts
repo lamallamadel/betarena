@@ -63,39 +63,66 @@ const settle = async (page: Page) => {
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-for (const [language, { strings, dir }] of Object.entries(LANGUAGES)) {
-    test.describe(`en ${language}`, () => {
+/**
+ * L'interface actuelle (thème sombre), puis la nouvelle dans ses trois thèmes.
+ * Le thème jeu, celui du premier lancement, passe partout ; jour et nuit passent sur téléphone
+ * en français et sur ordinateur en arabe, ce qui couvre les deux tailles et les deux sens de lecture.
+ */
+const LOOKS = [
+    { name: 'interface actuelle', theme: 'dark', isNext: false, isEverywhere: true },
+    { name: 'thème jeu', theme: 'jeu', isNext: true, isEverywhere: true },
+    { name: 'thème jour', theme: 'jour', isNext: true, isEverywhere: false },
+    { name: 'thème nuit', theme: 'nuit', isNext: true, isEverywhere: false },
+] as const;
+
+for (const look of LOOKS) {
+    test.describe(look.name, () => {
         test.beforeEach(async ({ page }) => {
-            // Même clé que src/i18n
-            await page.addInitScript((lang) => localStorage.setItem('betarena_lang', lang), language);
+            if (!look.isNext) return;
+            // Mêmes clés que src/next/interfaceChoice.ts et src/hooks/useTheme.ts
+            await page.addInitScript((theme) => {
+                localStorage.setItem('fantazia_interface', 'nouvelle');
+                localStorage.setItem('fantazia_theme', theme);
+            }, look.theme);
         });
 
-        for (const [name, path] of Object.entries(SCREENS)) {
-            test(`l'écran « ${name} » s'ouvre`, async ({ page }) => {
-                const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8')) as Seed;
-                const errors = watchErrors(page);
+        for (const [language, { strings, dir }] of Object.entries(LANGUAGES)) {
+            test.describe(`en ${language}`, () => {
+                test.beforeEach(async ({ page }, { project }) => {
+                    test.skip(!look.isEverywhere && (project.name === 'telephone') !== (language === 'fr'), 'couvert par le thème jeu');
+                    // Même clé que src/i18n
+                    await page.addInitScript((lang) => localStorage.setItem('betarena_lang', lang), language);
+                });
 
-                await page.goto(path(seed));
-                const content = page.locator('#contenu');
-                await expect(content).toBeVisible();
-                await expect(content, 'le chargement ne se termine pas').not.toContainText(strings.common.loading, { timeout: 15_000 });
-                await settle(page);
+                for (const [name, path] of Object.entries(SCREENS)) {
+                    test(`l'écran « ${name} » s'ouvre`, async ({ page }) => {
+                        const seed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8')) as Seed;
+                        const errors = watchErrors(page);
 
-                await expect(page.locator('html')).toHaveAttribute('dir', dir);
-                await expect(content, 'l’écran est vide').not.toBeEmpty();
-                expect((await content.innerText()).trim(), 'l’écran est vide').not.toBe('');
-                await expect(page.getByRole('heading', { name: strings.notFound.title }), 'page introuvable').toHaveCount(0);
-                expect(await overflow(page), 'l’écran dépasse sur le côté (pixels)').toBeLessThanOrEqual(0);
-                expect(errors, 'erreurs pendant l’affichage').toEqual([]);
+                        await page.goto(path(seed));
+                        const content = page.locator('#contenu');
+                        await expect(content).toBeVisible();
+                        await expect(content, 'le chargement ne se termine pas').not.toContainText(strings.common.loading, { timeout: 15_000 });
+                        await settle(page);
+
+                        await expect(page.locator('html')).toHaveAttribute('dir', dir);
+                        await expect(page.locator('html')).toHaveAttribute('data-theme', look.theme);
+                        await expect(content, 'l’écran est vide').not.toBeEmpty();
+                        expect((await content.innerText()).trim(), 'l’écran est vide').not.toBe('');
+                        await expect(page.getByRole('heading', { name: strings.notFound.title }), 'page introuvable').toHaveCount(0);
+                        expect(await overflow(page), 'l’écran dépasse sur le côté (pixels)').toBeLessThanOrEqual(0);
+                        expect(errors, 'erreurs pendant l’affichage').toEqual([]);
+                    });
+                }
+
+                test('une adresse inconnue affiche la page « introuvable »', async ({ page }) => {
+                    await page.goto('/adresse-qui-n-existe-pas');
+
+                    await expect(page.getByRole('heading', { name: strings.notFound.title })).toBeVisible();
+                    await settle(page);
+                    expect(await overflow(page)).toBeLessThanOrEqual(0);
+                });
             });
         }
-
-        test('une adresse inconnue affiche la page « introuvable »', async ({ page }) => {
-            await page.goto('/adresse-qui-n-existe-pas');
-
-            await expect(page.getByRole('heading', { name: strings.notFound.title })).toBeVisible();
-            await settle(page);
-            expect(await overflow(page)).toBeLessThanOrEqual(0);
-        });
     });
 }
