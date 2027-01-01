@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Bell, CalendarDays, Moon, Newspaper, Search, Shirt, Sun, User, Users } from 'lucide-react';
+import { Bell, CalendarDays, Gamepad2, Moon, Newspaper, Search, Shirt, Sun, User, Users } from 'lucide-react';
 import { PATHS } from '../../routes/paths';
-import { setTheme, useTheme } from '../../hooks/useTheme';
+import { isNextTheme, NEXT_THEMES, setTheme, useTheme, type NextTheme } from '../../hooks/useTheme';
 import { intlLocale, LANGUAGES, setLanguage } from '../../i18n';
 import { SearchOverlay } from '../search/SearchOverlay';
 import { useMyPredictions } from '../../features/betting/hooks/useMyPredictions';
@@ -31,6 +31,8 @@ const MOBILE_NAV = [
 /** Dernière ouverture des notifications, pour signaler les nouveaux résultats. */
 const SEEN_KEY = 'betarena_results_seen';
 const MAX_NOTIFICATIONS = 10;
+
+const THEME_ICON: Record<NextTheme, typeof Sun> = { jeu: Gamepad2, jour: Sun, nuit: Moon };
 
 const ICON_BUTTON = 'grid size-11 shrink-0 place-items-center text-muted hover:text-ink';
 
@@ -72,6 +74,7 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
         localStorage.setItem(SEEN_KEY, String(results[0].resolvedAt));
     };
 
+    const ThemeIcon = isNextTheme(theme) ? THEME_ICON[theme] : Sun;
     const otherLanguage = LANGUAGES.find((l) => l.code !== i18n.language) ?? LANGUAGES[0];
     const coinsLabel = t('header.coins', { amount: new Intl.NumberFormat(intlLocale(i18n.language)).format(coins) });
 
@@ -81,7 +84,7 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
                 {t('nav.skip')}
             </a>
 
-            <header data-theme="dark" className="sticky top-0 z-40 border-b border-line bg-app text-ink">
+            <header data-theme="dark" data-chrome className="sticky top-0 z-40 border-b border-line bg-app text-ink">
                 <div className="flex h-[calc(var(--bar-top)-1px)] items-center ps-4 pe-1 md:px-3 lg:px-6">
                     <Link to={PATHS.home} className="me-auto font-display text-3xl font-extrabold md:me-3 lg:me-6 lg:text-4xl">BetArena</Link>
                     <nav aria-label={t('nav.main')} className="me-auto hidden h-full md:flex">
@@ -101,14 +104,23 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
                         <Bell size={21} />
                         {hasNew && <span className="absolute end-2.5 top-2.5 size-2.5 rounded-full bg-live" />}
                     </button>
-                    <button
-                        type="button"
-                        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                        aria-label={t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')}
-                        className={`${ICON_BUTTON} max-lg:hidden`}
-                    >
-                        {theme === 'dark' ? <Sun size={21} /> : <Moon size={21} />}
-                    </button>
+                    {isNextTheme(theme)
+                        ? <button
+                            type="button"
+                            onClick={() => setTheme(NEXT_THEMES[(NEXT_THEMES.indexOf(theme) + 1) % NEXT_THEMES.length])}
+                            aria-label={t('theme.change', { theme: t(`theme.${theme}`) })}
+                            className={`${ICON_BUTTON} max-lg:hidden`}
+                        >
+                            <ThemeIcon size={21} />
+                        </button>
+                        : <button
+                            type="button"
+                            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                            aria-label={t(theme === 'dark' ? 'theme.toLight' : 'theme.toDark')}
+                            className={`${ICON_BUTTON} max-lg:hidden`}
+                        >
+                            {theme === 'dark' ? <Sun size={21} /> : <Moon size={21} />}
+                        </button>}
                     <button type="button" lang={otherLanguage.code} onClick={() => setLanguage(otherLanguage.code)} className="hidden min-h-11 px-3 font-semibold text-muted hover:text-ink lg:block">
                         {otherLanguage.label}
                     </button>
@@ -124,18 +136,19 @@ export const AppShell: React.FC<{ userId: string; coins: number }> = ({ userId, 
                 <Outlet />
             </main>
 
-            <footer data-theme="dark" className="flex flex-wrap items-center justify-between gap-x-7 gap-y-2 border-t border-line bg-app px-4 py-4 text-ink md:px-6 md:py-5">
+            <footer data-theme="dark" data-chrome className="flex flex-wrap items-center justify-between gap-x-7 gap-y-2 border-t border-line bg-app px-4 py-4 text-ink md:px-6 md:py-5">
                 <strong className="font-display text-2xl font-extrabold max-md:hidden">BetArena</strong>
                 <span className="text-sm text-muted max-md:hidden">{t('footer.tagline')}</span>
                 <PhotoCredits />
             </footer>
 
-            <nav aria-label={t('nav.main')} className="sticky bottom-0 z-40 flex h-[var(--bar-bottom)] border-t border-line bg-app pb-[env(safe-area-inset-bottom)] md:hidden">
+            <nav aria-label={t('nav.main')} className="bottom-bar sticky bottom-0 z-40 flex h-[var(--bar-bottom)] border-t border-line bg-app pb-[env(safe-area-inset-bottom)] md:hidden">
                 {MOBILE_NAV.map(({ to, label, icon: Icon }) => (
                     <NavLink
                         key={to}
                         to={to}
-                        className={`flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold ${isActivePath(to, pathname) || (to === PATHS.fantasy && isActivePath(PATHS.blitz, pathname)) ? 'text-ink shadow-[inset_0_3px_0_var(--ink)]' : 'text-muted'}`}
+                        data-active={isActivePath(to, pathname) || (to === PATHS.fantasy && isActivePath(PATHS.blitz, pathname)) || undefined}
+                        className="flex flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold text-muted data-active:text-ink data-active:shadow-[inset_0_3px_0_var(--ink)]"
                     >
                         <Icon size={22} />
                         {t(label)}

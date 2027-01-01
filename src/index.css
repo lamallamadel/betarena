@@ -18,6 +18,9 @@
   --live: #ff5a5f;
   --gold: #ffd21f;
   --highlight: #0f2a22;
+  --card: #121920;
+  --action: #19d392;
+  --on-action: #0a0f14;
   color-scheme: dark;
 }
 
@@ -33,7 +36,172 @@
   --live: #c8001e;
   --gold: #7a5200;
   --highlight: #e2f5ec;
+  --card: #ffffff;
+  --action: #00704e;
+  --on-action: #ffffff;
   color-scheme: light;
+}
+
+/*
+ * Nouvelle interface : trois thèmes, jeu (par défaut), jour et nuit.
+ * Chaque thème donne ses couleurs, ses polices et ses arrondis. Les blocs data-theme="dark"
+ * (héros, photos) restent sombres, dans la teinte du thème ; data-chrome marque l'en-tête et
+ * le pied de page, qui suivent le thème ; data-tone="card" est l'intérieur d'une carte.
+ * Toute paire texte/fond est vérifiée par functions/test/unit/themeContrast.test.ts.
+ */
+[data-theme="jeu"] {
+  --app: #0b2f26;
+  --surface: #10392e;
+  --surface-2: #1b493c;
+  --ink: #fff6e5;
+  --muted: #a9c6ba;
+  --line: #2c5548;
+  --accent: #ffcb3d;
+  --on-accent: #0f231c;
+  --live: #ff9c82;
+  --gold: #ffcb3d;
+  --highlight: #17503f;
+  --card: #fff6e5;
+  --action: #ffcb3d;
+  --on-action: #0f231c;
+  --font-sans: "DM Sans Variable", "Cairo", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Changa", "DM Sans Variable", sans-serif;
+  --radius-xs: 999px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+  --radius-2xl: 22px;
+  --radius-3xl: 26px;
+  color-scheme: dark;
+}
+
+[data-theme="jeu"] [data-theme="dark"],
+[data-theme="jeu"] [data-chrome] {
+  --app: #08251e;
+  --surface: #0b2f26;
+  --surface-2: #174236;
+  --ink: #fff6e5;
+  --muted: #a9c6ba;
+  --line: #24493e;
+  --accent: #ffcb3d;
+  --on-accent: #0f231c;
+  --live: #ff9c82;
+  --gold: #ffcb3d;
+  --highlight: #14513f;
+}
+
+[data-theme="jeu"] [data-tone="card"] {
+  --surface: #fff6e5;
+  --surface-2: #ece1ca;
+  --ink: #0f231c;
+  --muted: #55665e;
+  --line: #e6dbc4;
+  --accent: #0e6a4e;
+  --on-accent: #fff6e5;
+  --live: #ad3116;
+  --gold: #7a5200;
+  --highlight: #e3efd9;
+}
+
+[data-theme="jour"] {
+  --app: #f7f2e8;
+  --surface: #fffaf1;
+  --surface-2: #efe7d6;
+  --ink: #15130f;
+  --muted: #625b4e;
+  --line: #d8cfbd;
+  --accent: #0b6b3a;
+  --on-accent: #ffffff;
+  --live: #c8102e;
+  --gold: #7a5200;
+  --highlight: #e6efdc;
+  --card: #fffaf1;
+  --action: #c8102e;
+  --on-action: #ffffff;
+  --font-sans: "IBM Plex Sans", "Cairo", system-ui, sans-serif;
+  --font-display: "Source Serif 4 Variable", "Changa", Georgia, serif;
+  --radius-xs: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  color-scheme: light;
+}
+
+[data-theme="jour"] [data-theme="dark"] {
+  --app: #15130f;
+  --surface: #1e1b16;
+  --surface-2: #2b2720;
+  --ink: #f7f2e8;
+  --muted: #b9b1a1;
+  --line: #3a352b;
+  --accent: #58c995;
+  --on-accent: #10130f;
+  --live: #ff7b7b;
+  --gold: #f2b632;
+  --highlight: #1c2a22;
+}
+
+/* Le journal : en-tête et pied de page sur papier, soulignés d'un filet noir */
+[data-theme="jour"] [data-chrome] {
+  --app: #f7f2e8;
+  --surface: #fffaf1;
+  --surface-2: #efe7d6;
+  --ink: #15130f;
+  --muted: #625b4e;
+  --line: #15130f;
+  --accent: #0b6b3a;
+  --on-accent: #ffffff;
+  --live: #c8102e;
+  --gold: #7a5200;
+  --highlight: #e6efdc;
+}
+
+[data-theme="jour"] [data-tone="card"] {
+  --surface: #fffaf1;
+}
+
+[data-theme="nuit"] {
+  --app: #020617;
+  --surface: #0f172a;
+  --surface-2: #1e293b;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --line: #334155;
+  --accent: #10b981;
+  --on-accent: #02130d;
+  --live: #f87171;
+  --gold: #fbbf24;
+  --highlight: #0c2b27;
+  --card: #0f172a;
+  --action: #10b981;
+  --on-action: #02130d;
+  --font-sans: "IBM Plex Sans", "Cairo", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", "Changa", system-ui, sans-serif;
+  --radius-xs: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  color-scheme: dark;
+}
+
+[data-theme="nuit"] [data-theme="dark"],
+[data-theme="nuit"] [data-chrome] {
+  --app: #020617;
+  --surface: #0f172a;
+  --surface-2: #1e293b;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --line: #334155;
+  --accent: #10b981;
+  --on-accent: #02130d;
+  --live: #f87171;
+  --gold: #fbbf24;
+  --highlight: #0c2b27;
+}
+
+[data-theme="nuit"] [data-tone="card"] {
+  --surface: #0f172a;
 }
 
 @theme inline {
@@ -48,6 +216,9 @@
   --color-live: var(--live);
   --color-gold: var(--gold);
   --color-highlight: var(--highlight);
+  --color-card: var(--card);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
 }
 
 @theme {
@@ -80,6 +251,48 @@
   :root {
     --bar-top: 60px;
     --bar-bottom: 0px;
+  }
+}
+
+/* Thème jour : le serif est réservé aux titres et aux chiffres ; boutons et onglets restent dans la police de texte */
+[data-theme="jour"] :is(button, select, a[class*="rounded-xs"]).font-display {
+  font-family: var(--font-sans);
+}
+
+/* Thème jeu : titres resserrés, comme la police condensée de l'interface actuelle */
+[data-theme="jeu"] :is(h1, h2, h3, .font-display) {
+  font-stretch: 80%;
+}
+
+/* Thème jeu, sur téléphone : le menu du bas flotte, en pilule, au-dessus d'une bande de la couleur de la page */
+@media (width < 48rem) {
+  [data-theme="jeu"] {
+    --bar-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  [data-theme="jeu"] .bottom-bar {
+    isolation: isolate;
+    border: 0;
+    background: var(--app);
+    padding: 6px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  [data-theme="jeu"] .bottom-bar::before {
+    content: "";
+    position: absolute;
+    inset: 6px 12px calc(10px + env(safe-area-inset-bottom));
+    z-index: -1;
+    border-radius: 999px;
+    background: #08251e;
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+  }
+
+  [data-theme="jeu"] .bottom-bar a {
+    box-shadow: none;
+  }
+
+  [data-theme="jeu"] .bottom-bar a[data-active] {
+    color: var(--accent);
   }
 }
 

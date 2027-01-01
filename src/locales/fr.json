@@ -30,7 +30,11 @@
     "dark": "Sombre",
     "light": "Clair",
     "toLight": "Passer au thème clair",
-    "toDark": "Passer au thème sombre"
+    "toDark": "Passer au thème sombre",
+    "jeu": "Jeu",
+    "jour": "Jour",
+    "nuit": "Nuit",
+    "change": "Thème {{theme}}. Changer de thème"
   },
   "language": {
     "label": "Langue"
@@ -143,7 +147,9 @@
     "deleteFailed": "La suppression du profil a échoué.",
     "linkEmail": "Ajouter un e-mail et un mot de passe",
     "logoutHint": "Tu pourras te reconnecter avec le même identifiant",
-    "logoutConfirm": "Se déconnecter ?\n\nTu pourras retrouver ton compte avec le même identifiant."
+    "logoutConfirm": "Se déconnecter ?\n\nTu pourras retrouver ton compte avec le même identifiant.",
+    "currentInterface": "Revenir à l’interface actuelle",
+    "currentInterfaceHint": "La nouvelle interface est en construction."
   },
   "guestWall": {
     "title": "Choisis tes équipes",
@@ -949,10 +955,5 @@
       "network": "Pas de connexion internet. Réessaie.",
       "other": "Connexion impossible. Réessaie."
     }
-  },
-  "next": {
-    "badge": "Nouvelle interface",
-    "text": "Les écrans arrivent étape par étape. Tes pièces, ton équipe et tes ligues ne changent pas.",
-    "back": "Revenir à l’interface actuelle"
   }
 }

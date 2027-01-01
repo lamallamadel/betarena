@@ -44,8 +44,6 @@ import { MaintenanceMode } from './components/ui/MaintenanceMode';
 // Types
 import type { RichUserProfile } from './types/types';
 import { isInMaintenance } from './utils/flagRules';
-import { NextApp } from './next/NextApp';
-import { usesNextInterface } from './next/interfaceChoice';
 import { levelProgress } from './utils/levels';
 
 type ToastType = 'success' | 'warning' | 'error' | 'info';
@@ -90,8 +88,6 @@ export default function App() {
         return <MaintenanceMode message={flags.maintenance.message} />;
     }
 
-    // Nouvelle interface en construction, pour qui est passé par l'adresse d'essai
-    if (usesNextInterface()) return <NextApp />;
 
     // Ancien lien ?standings=true
     if (window.location.search.includes('standings=true')) return <Navigate to={PATHS.standings} replace />;
