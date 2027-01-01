@@ -56,22 +56,14 @@ A football predictions and social engagement web application where users wager v
    npm install
    ```
 
-3. Configure environment variables:
-   ```bash
-   cp .env.example .env
-   ```
+3. Save the API-Football key as a Firebase secret: see "API-Football key" in [DEPLOYMENT.md](./DEPLOYMENT.md)
 
-4. Edit `functions/.env` and add your Sports API key:
-   ```
-   SPORTS_API_KEY=your_api_football_key
-   ```
-
-5. Run the emulator:
+4. Run the emulator:
    ```bash
    npm run serve
    ```
 
-6. Deploy to Firebase (when ready):
+5. Deploy to Firebase (when ready):
    ```bash
    npm run deploy
    ```
@@ -100,13 +92,13 @@ All frontend environment variables must be prefixed with `VITE_`:
 
 **Runtime Validation**: All variables are validated on startup in `src/config/firebase.ts`. Missing variables will throw clear errors with setup instructions.
 
-### Backend (Functions `.env`)
+### Backend (Firebase secret)
 
 | Variable | Description | Required |
 |----------|-------------|----------|
 | `SPORTS_API_KEY` | API-Football API key | Yes |
 
-**Runtime Validation**: The API key is validated on first use in `functions/src/sportsapi.ts`. Missing key will throw an error with setup instructions.
+The key is checked at the first API call (`functions/src/sportsapi.ts`).
 
 ## Available Scripts
 

@@ -31,7 +31,7 @@ npm run logs
 
 Tests use Node's built-in runner through `tsx`. `.github/workflows/verification.yml` runs lint, build and both test suites on every pull request. New lint errors fail; after fixing old ones, run `npx eslint . --prune-suppressions`. A known defect is a `todo` test (see `predictions.test.ts`), reported without failing. There are no component tests: check screens in the browser.
 
-Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.env.example` → `functions/.env` (`SPORTS_API_KEY` for API-Football, free tier 100 req/day; optional `REDIS_URL`/`REDIS_PASSWORD`/`REDIS_TLS_ENABLED`, caching is disabled when unset). `src/config/firebase.ts` throws at startup if a frontend var is missing.
+Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) . `SPORTS_API_KEY` (API-Football) is a Firebase secret, never in `functions/.env`: see `DEPLOYMENT.md`; emulators read `functions/.secret.local`. `functions/.env` is optional ( `REDIS_URL`/`REDIS_PASSWORD`/`REDIS_TLS_ENABLED`, no cache when unset). `src/config/firebase.ts` throws at startup if a frontend var is missing.
 
 ## Architecture
 
@@ -59,7 +59,7 @@ Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.en
 - `leaderboard/{userId}` is a **top-level** collection, outside `artifacts/`. It is the public copy of a profile (pseudo, avatar, level, coins), written only by the `onProfileWritten` trigger.
 - `public/data/standings/league_{id}` holds team standings (written by `syncStandings`); `mock_{id}` are test ones, shown on localhost only.
 
-Match sync: `functions/src/matchSync.ts` (API calls and mapping in `sportsapi.ts`, call budget in `syncPlan.ts`). The free API-Football plan refuses the current season, `ids=` and standings, but allows `fixtures?date=` for yesterday, today and tomorrow, 100 calls/day and 10/min. `scheduledFixtureSync` (04:00 and 16:00) loads fixtures and odds; `scheduledLiveSync` (every 5 min) polls scores at a pace that lasts the day. With a limit above 100 calls, a week of fixtures and the standings are loaded too. Sync callables are admin only. Botola Pro is league **200**. Statuses lag by minutes, so `placeBet` and `status.ts` also close bets by kickoff time.
+Match sync: `functions/src/matchSync.ts` (API calls and mapping in `sportsapi.ts`, call budget in `syncPlan.ts`). The free API-Football plan refuses the current season, `ids=` and standings, but allows `fixtures?date=` for yesterday, today and tomorrow, 100 calls/day and 10/min. `scheduledFixtureSync` (04:00 and 16:00) loads fixtures and odds; `scheduledLiveSync` runs every minute. Free plan: scores every 5 min at best, paced to last the day. Paid plan (limit above 100, read from the API headers): every minute with `fixtures?ids=` (20 matches with events and lineups per call), plus a week of fixtures and the standings. `admin/match_sync.next_check_at` avoids reading all matches when nothing is live; `details_key` on a match avoids rewriting unchanged events. A new function that calls the API must declare `secrets: [SPORTS_API_KEY]`. Sync callables are admin only. Botola Pro is league **200**. Statuses lag by minutes, so `placeBet` and `status.ts` also close bets by kickoff time.
 
 Match resolution: `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers on `artifacts/botola-v1/public/data/matches/{id}`. The `resolveMatch` HTTP endpoint is public, so it only takes a `matchId` and reads the score from Firestore.
 
