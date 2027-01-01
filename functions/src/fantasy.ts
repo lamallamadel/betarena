@@ -5,7 +5,7 @@ import * as admin from "firebase-admin";
 import { requireOpen } from "./flags";
 import { FieldValue } from "firebase-admin/firestore";
 import {
-    BENCH_KEEPER_SLOT, BUDGET, FORMATIONS, LAST_SLOT, MAX_PER_CLUB, SQUAD, STARTERS, pointsFor, scoreLineup, starterPositions, sumPoints,
+    BENCH_KEEPER_SLOT, BUDGET, COINS_PER_POINT, FORMATIONS, LAST_SLOT, MAX_PER_CLUB, SQUAD, STARTERS, XP_PER_POINT, pointsFor, scoreLineup, starterPositions, sumPoints,
     type LineupPlayer, type PlayerStats, type Position,
 } from "./fantasyScoring";
 import { isAdmin } from "./adminManagement";
@@ -19,8 +19,6 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const APP_ID = "botola-v1";
 
-const COINS_PER_POINT = 10;
-const XP_PER_POINT = 5;
 /** Équipes traitées en même temps au verrouillage et au calcul. */
 const BATCH_SIZE = 20;
 /** Une journée se joue sur 4 jours, comme gameweekWindow côté client. */

@@ -649,6 +649,73 @@
     "rankingErrorText": "Vérifie ta connexion, puis recharge la page.",
     "seeMyTeam": "Voir mon équipe"
   },
+  "rules": {
+    "title": "Règles du jeu",
+    "tab": "Règles",
+    "intro": "Tout ce qui compte pour ton équipe Fantazia, tel que le jeu l’applique aujourd’hui.",
+    "readAll": "Lire toutes les règles",
+    "action": "Action",
+    "points": "Points",
+    "team": {
+      "title": "Ton équipe",
+      "squad": "Choisis {{players}} joueurs de Botola avec un budget de {{budget}}.",
+      "club": "{{max}} joueurs du même club au plus.",
+      "lineup": "{{starters}} titulaires et {{bench}} remplaçants à chaque journée.",
+      "formations": "Formations",
+      "price": "Le prix d’un joueur peut changer. Tu gardes le prix que tu as payé."
+    },
+    "captain": {
+      "title": "Capitaine",
+      "choose": "Choisis ton capitaine parmi tes titulaires.",
+      "double": "Ses points comptent double, s’il a joué."
+    },
+    "lock": {
+      "title": "Verrouillage",
+      "deadline": "Ton équipe est verrouillée à l’heure limite de la journée.",
+      "late": "Une équipe enregistrée après la limite joue la journée suivante.",
+      "end": "Les points de la journée sont comptés quand elle est terminée."
+    },
+    "scoring": {
+      "title": "Barème",
+      "short": "A joué de 1 à {{max}} minutes",
+      "full": "A joué {{min}} minutes ou plus",
+      "goalFwd": "But d’un attaquant",
+      "goalMid": "But d’un milieu",
+      "goalDef": "But d’un défenseur ou d’un gardien",
+      "assist": "Passe décisive",
+      "cleanSheet": "Aucun but encaissé (défenseur ou gardien, {{min}} minutes ou plus)",
+      "conceded": "Tous les {{every}} buts encaissés (défenseur ou gardien)",
+      "yellow": "Carton jaune",
+      "red": "Carton rouge"
+    },
+    "subs": {
+      "title": "Remplacements automatiques",
+      "rule": "Si un titulaire n’a pas joué, le premier remplaçant du même poste qui a joué prend sa place.",
+      "order": "L’ordre du banc décide : 1, puis 2, puis 3.",
+      "keeper": "Le gardien remplaçant ne remplace que le gardien."
+    },
+    "transfers": {
+      "title": "Transferts",
+      "first": "Avant ta première journée, change autant de joueurs que tu veux.",
+      "free": "Ensuite, 1 transfert gratuit par journée.",
+      "reserve": "Un transfert gratuit non utilisé est gardé pour la suite, {{max}} au plus.",
+      "extra": "Chaque transfert en plus retire {{cost}} points à ta journée.",
+      "gone": "Remplacer un joueur qui a quitté le championnat est toujours gratuit.",
+      "break": "Pendant une trêve, tu as {{max}} transferts gratuits, sans toucher à ta réserve."
+    },
+    "gains": {
+      "title": "Ce que tu gagnes",
+      "coins": "À la fin de la journée, chaque point de ton équipe te rapporte {{coins}} pièces et {{xp}} XP.",
+      "balance": "Ces pièces s’ajoutent à ton solde. Tes points, eux, ne changent pas.",
+      "negative": "Un total négatif ne te retire aucune pièce."
+    },
+    "ranking": {
+      "title": "Classement",
+      "season": "Le classement de la saison additionne les points de ton équipe, journée après journée.",
+      "only": "Rien d’autre n’y entre : ni les pronostics, ni les pièces, ni la boutique.",
+      "league": "Dans une ligue privée, seules comptent les journées verrouillées après ton arrivée."
+    }
+  },
   "purchase": {
     "price": "Prix",
     "balance": "Ton solde",

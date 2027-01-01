@@ -21,6 +21,7 @@ export const PATHS = {
     fantasyRanking: '/fantazia/classement',
     fantasyLeagueRanking: (leagueId: string) => `/fantazia/classement?ligue=${encodeURIComponent(leagueId)}`,
     fantasyResults: '/fantazia?vue=resultats',
+    fantasyRules: '/fantazia/regles',
     leagues: '/ligues',
     league: (id: string) => `/ligues/${id}`,
     blitz: '/blitz',

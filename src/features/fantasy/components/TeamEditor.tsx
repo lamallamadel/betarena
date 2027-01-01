@@ -16,6 +16,7 @@ import { BudgetBar, BudgetStrip } from './BudgetBar';
 import { FantasyPitch } from './FantasyPitch';
 import { Market } from './Market';
 import { PacksLink } from './PacksLink';
+import { RulesLink } from './RulesLink';
 import { PlayerDialog } from './PlayerDialog';
 import { TeamHeading } from './TeamHeading';
 import { TeamLayout } from './TeamLayout';
@@ -105,7 +106,7 @@ export const TeamEditor: React.FC<TeamEditorProps> = ({ state, title, subtitle, 
                 side={<><Bench playerAt={playerAt} handlers={{ ...handlers, holeAt: (slot) => holes.get(slot), onSwap: (a, b) => setDraft(swapPlayers(draft, a, b, players)) }} />{!state.team && <PacksLink />}</>}
                 panel={isWide && <Market state={state} />}
             />
-            {!isWide && <><BlitzLink /><BudgetBar {...figures}>{action}</BudgetBar></>}
+            {!isWide && <><RulesLink /><BlitzLink /><BudgetBar {...figures}>{action}</BudgetBar></>}
             {openId !== null && <PlayerDialog state={state} playerId={openId} onClose={() => setOpenId(null)} />}
         </>
     );
