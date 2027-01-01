@@ -19,6 +19,7 @@ npm run dev:emulators       # Vite against those emulators instead of the shared
 npm run lint                # ESLint 9 flat config, functions/src included; old errors are listed in eslint-suppressions.json
 npm test                    # pure rules (functions/test/unit), no emulator
 npm run test:emulators      # builds functions, starts the emulators, runs functions/test/emulator (needs Java and firebase-tools)
+npm run test:screens        # starts the emulators and opens every screen in a browser (Playwright, e2e/); first run: npx playwright install chromium
 npm run validate:env        # scripts/validate-env.js (--frontend / --functions variants exist)
 
 # Cloud Functions (cd functions)
@@ -29,7 +30,7 @@ npm run lint                # ESLint 8 legacy config (.eslintrc.js, google style
 npm run logs
 ```
 
-Tests use Node's built-in runner through `tsx`. `.github/workflows/verification.yml` runs lint, build and both test suites on every pull request. New lint errors fail; after fixing old ones, run `npx eslint . --prune-suppressions`. A known defect is a `todo` test (see `predictions.test.ts`), reported without failing. There are no component tests: check screens in the browser.
+Tests use Node's built-in runner through `tsx`. `.github/workflows/verification.yml` runs lint, build, both test suites and the screen tests on every pull request. New lint errors fail; after fixing old ones, run `npx eslint . --prune-suppressions`. A known defect is a `todo` test (see `predictions.test.ts`), reported without failing. There are no component tests. Screen tests (`e2e/ecrans.spec.ts`) open every route on phone and desktop, in French and Arabic, and fail on an empty screen, a console error or horizontal overflow; they run against the Vite dev server and the emulators, with data seeded by `e2e/preparation.ts` through the admin test buttons. A new route must be added to `SCREENS` there.
 
 Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) . `SPORTS_API_KEY` (API-Football) is a Firebase secret, never in `functions/.env`: see `DEPLOYMENT.md`; emulators read `functions/.secret.local`. `functions/.env` is optional ( `REDIS_URL`/`REDIS_PASSWORD`/`REDIS_TLS_ENABLED`, no cache when unset). `src/config/firebase.ts` throws at startup if a frontend var is missing.
 
@@ -66,7 +67,7 @@ Match resolution: `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers o
 `firestore.rules` enforces owner and admin checks. Admin = `isAdmin == true` on the user's profile doc, and users cannot set it themselves (`grantAdminAccess`/`revokeAdminAccess` callables manage it). Adding a collection usually means adding a rule and possibly an index in `firestore.indexes.json`.
 
 ### Frontend structure
-- **Routing:** `react-router` (declarative mode, `BrowserRouter` in `main.tsx`). `App.tsx` holds auth/maintenance gates and `<Routes>`; paths live in `src/routes/paths.ts` (never hard-code them). A new page needs a path, a `<Route>`, and an entry in `AppShell` navigation if it should be reachable. Query-string mode: `?admin=true` (AdminApp, bypasses maintenance).
+- **Routing:** `react-router` (declarative mode, `BrowserRouter` in `main.tsx`). `App.tsx` holds auth/maintenance gates and `<Routes>`; paths live in `src/routes/paths.ts` (never hard-code them). A new page needs a path, a `<Route>`, and an entry in `AppShell` navigation if it should be reachable. Query-string mode: `?admin=true` (AdminApp, bypasses maintenance). The interface being rebuilt lives in `src/next/` beside the current one: `/?interface=nouvelle` switches this device to it (`NextApp`), `/?interface=ancienne` switches back (`src/next/interfaceChoice.ts`, read once in `main.tsx`). Players keep the current interface until the switch-over.
 - **Shell:** `src/components/layout/AppShell.tsx` (top bar, mobile bottom bar, footer). The page itself scrolls; use `--bar-top` / `--bar-bottom` for sticky or fixed-height blocks. Only the admin panel keeps the old `slate-*` look (dark, LTR, French).
 - **Theme and language:** semantic colours in `src/index.css` (`bg-app`, `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-accent`…), dark by default, `data-theme="light"` optional (`useTheme`). Strings in `src/locales/{fr,ar}.json` via `react-i18next`; Arabic is RTL, so use logical classes (`ms-`, `pe-`, `start-`, `text-start`). Dialogs use `src/components/ui/Dialog.tsx`.
 - Feature-module layout (in migration): betting and match live in `src/features/{betting,match}/` with `components/`, `hooks/`, `types.ts`, and a barrel `index.ts`. Other domains still use `src/components/{domain}/` and `src/hooks/use*.ts`. `useBetting` is at `src/features/betting/hooks/useBetting.ts`, not `src/hooks/`. Competitions, standings, fixtures and team lookup live in `src/features/competition/` (`COMPETITIONS` must match `SUPPORTED_LEAGUES` in `functions/src/sportsapi.ts`; the client reads `useStandings`, `useFixtures`, `useTeamDirectory`). Status rules for the UI (live, 1N2 open, exact score open, vote %) live in `src/features/match/status.ts`; use them instead of comparing `match.status` by hand.

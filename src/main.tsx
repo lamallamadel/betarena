@@ -7,6 +7,9 @@ import './i18n'
 import App from './App.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
 import { FeatureFlagsProvider } from './context/FeatureFlagsContext.tsx'
+import { applyInterfaceChoice } from './next/interfaceChoice.ts'
+
+applyInterfaceChoice()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

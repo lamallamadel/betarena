@@ -16,7 +16,7 @@ jobs:
   verification:
     name: Build, lint et tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       # Valeurs factices : le build n'appelle aucun service
       VITE_FIREBASE_API_KEY: demo
@@ -54,6 +54,19 @@ jobs:
         run: npm test
       - name: Tests sur émulateurs
         run: npm run test:emulators
+      - name: Navigateur des tests d'écran
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Tests d'écran
+        run: npm run test:screens
+      - name: Traces des écrans en échec
+        # Aussi quand un test n'a réussi qu'à sa seconde tentative
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecrans-en-echec
+          path: e2e/.results
+          if-no-files-found: ignore
+          retention-days: 7
 
   deploiement:
     name: Déploiement du site
