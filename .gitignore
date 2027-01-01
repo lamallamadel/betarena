@@ -59,3 +59,7 @@ ds-types/
 
 # Secrets des émulateurs
 .secret.local
+
+# Tests d'écran (Playwright) : session du joueur de test et traces des échecs
+e2e/.state/
+e2e/.results/

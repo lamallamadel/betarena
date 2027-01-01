@@ -882,5 +882,10 @@
       "network": "Pas de connexion internet. Réessaie.",
       "other": "Connexion impossible. Réessaie."
     }
+  },
+  "next": {
+    "badge": "Nouvelle interface",
+    "text": "Les écrans arrivent étape par étape. Tes pièces, ton équipe et tes ligues ne changent pas.",
+    "back": "Revenir à l’interface actuelle"
   }
 }
