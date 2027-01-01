@@ -1,10 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { httpsCallable } from 'firebase/functions';
-import { CalendarDays, Eye, EyeOff, RefreshCcw, X } from 'lucide-react';
-import { functions } from '../../config/firebase';
-import { useAuth } from '../../context/AuthContext';
+import { CalendarDays, Eye, EyeOff, X } from 'lucide-react';
 import { competitionByName, MAIN_COMPETITION } from '../../features/competition/competitions';
 import { useStandings } from '../../features/competition/hooks/useStandings';
 import { useTeamDirectory } from '../../features/competition/hooks/useTeamDirectory';
@@ -126,7 +123,6 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     const { t, i18n } = useTranslation();
     useDocumentTitle();
     const locale = intlLocale(i18n.language);
-    const { isAdmin } = useAuth();
     const { favorites } = useFavorites();
     const predictions = useMyPredictions(userId);
     const directory = useTeamDirectory(favorites.teams.length > 0);
@@ -174,19 +170,6 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     useEffect(() => {
         localStorage.setItem(NO_SPOILER_KEY, String(hideScores));
     }, [hideScores]);
-
-    // Réservé aux admins : chaque appel consomme le quota API-Football
-    const [syncing, setSyncing] = useState(false);
-    const handleSync = async () => {
-        setSyncing(true);
-        try {
-            await httpsCallable(functions, 'syncFixtures')({ date: selectedKey });
-        } catch (e) {
-            console.error('Sync error', e);
-        } finally {
-            setSyncing(false);
-        }
-    };
 
     // Sur mobile la bande des jours défile : amener le jour choisi à l'écran
     const selectedDayRef = useRef<HTMLButtonElement>(null);
@@ -289,11 +272,6 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
                                 </button>
                             ))}
                         </div>
-                        {isAdmin && (
-                            <button type="button" onClick={handleSync} disabled={syncing} aria-label={t('home.sync')} className={`${iconButton} max-sm:hidden`}>
-                                <RefreshCcw size={20} className={syncing ? 'animate-spin' : ''} />
-                            </button>
-                        )}
                         <button type="button" onClick={() => setHideScores((v) => !v)} aria-label={t(hideScores ? 'home.showScores' : 'home.hideScores')} className={iconButton}>
                             {hideScores ? <EyeOff size={20} /> : <Eye size={20} />}
                         </button>
