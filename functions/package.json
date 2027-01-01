@@ -9,7 +9,10 @@
     "start": "npm run shell",
     "deploy": "node ../scripts/validate-env.js --functions && firebase deploy --only functions --project crossteamz",
     "logs": "firebase functions:log  --project crossteamz",
-    "validate:env": "node ../scripts/validate-env.js --functions"
+    "validate:env": "node ../scripts/validate-env.js --functions",
+    "test": "tsx --test test/unit/*.test.ts",
+    "test:emulators": "tsx --test --test-concurrency=1 test/emulator/*.test.ts",
+    "typecheck:test": "tsc -p tsconfig.test.json"
   },
   "name": "functions",
   "engines": {

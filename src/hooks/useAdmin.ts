@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { collection, query, getDocs, doc, updateDoc, addDoc, where, orderBy, limit, serverTimestamp, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, query, getDocs, doc, updateDoc, addDoc, where, orderBy, limit, serverTimestamp, onSnapshot, writeBatch } from 'firebase/firestore';
 import { db, APP_ID } from '../config/firebase';
-import type { Environment, FeatureFlagsConfig, EnvironmentConfig } from '../types/types';
+import type { Environment, FeatureFlagsConfig } from '../types/types';
+import { DEFAULT_FLAGS, FLAGS_VERSION, resolveFlags } from '../utils/flagRules';
 
 interface AdminLog {
     id?: string;
@@ -349,144 +350,57 @@ export const useApiQuota = (): ApiQuotaData => {
     };
 };
 
-// Default feature flags configuration
-const DEFAULT_FLAGS: FeatureFlagsConfig = {
-    debug_mode: false,
-    experimental_features: {
-        ultimate_fantazia: false,
-        blitz_mode: false,
-        marketplace: false,
-        social_stories: true,
-        voice_chat: false,
-    },
-    sync_intervals: {
-        match_polling_seconds: 60,
-        leaderboard_refresh_seconds: 30,
-        chat_refresh_seconds: 5,
-        api_quota_check_minutes: 15,
-    },
-    api_settings: {
-        enable_api_calls: true,
-        max_daily_calls: 100,
-        enable_caching: true,
-        cache_ttl_minutes: 60,
-    },
-    maintenance: {
-        enabled: false,
-        message: '',
-        allowed_users: [],
-    },
-    last_updated: Date.now(),
-    updated_by: 'system',
-};
-
-// Hook for feature flags management
-export const useFeatureFlags = (environment: Environment = 'dev') => {
+/** Lecture et modification des interrupteurs d'un environnement, pour l'admin. */
+export const useFlagsAdmin = (environment: Environment) => {
     const [flags, setFlags] = useState<FeatureFlagsConfig>(DEFAULT_FLAGS);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        const flagsDocRef = doc(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'environments', environment);
+    useEffect(() => onSnapshot(
+        doc(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'environments', environment),
+        (snapshot) => {
+            setFlags(resolveFlags(snapshot.data()?.flags));
+            setLoading(false);
+        },
+        (err) => {
+            console.error('[useFlagsAdmin] Error fetching flags:', err);
+            setError(err.message);
+            setLoading(false);
+        }
+    ), [environment]);
 
-        const unsubscribe = onSnapshot(
-            flagsDocRef,
-            (snapshot) => {
-                if (snapshot.exists()) {
-                    const data = snapshot.data() as EnvironmentConfig;
-                    setFlags(data.flags);
-                } else {
-                    setFlags(DEFAULT_FLAGS);
-                }
-                setLoading(false);
-            },
-            (err) => {
-                console.error('[useFeatureFlags] Error fetching flags:', err);
-                setError(err.message);
-                setFlags(DEFAULT_FLAGS);
-                setLoading(false);
-            }
-        );
-
-        return () => unsubscribe();
-    }, [environment]);
-
-    const updateFlags = async (
-        newFlags: Partial<FeatureFlagsConfig>,
-        userId: string,
-        userName: string
-    ): Promise<boolean> => {
+    /** Enregistre les réglages et la ligne d'historique ensemble : l'un ne passe pas sans l'autre. */
+    const save = async (next: FeatureFlagsConfig, changes: object, userId: string, userName: string): Promise<boolean> => {
+        setError(null);
         try {
-            const flagsDocRef = doc(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'environments', environment);
-            
-            const updatedFlags: FeatureFlagsConfig = {
-                ...flags,
-                ...newFlags,
-                last_updated: Date.now(),
-                updated_by: userName,
-            };
-
-            await setDoc(flagsDocRef, {
+            const batch = writeBatch(db);
+            batch.set(doc(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'environments', environment), {
                 environment,
-                flags: updatedFlags,
+                flags: { ...next, version: FLAGS_VERSION, last_updated: Date.now(), updated_by: userName },
             });
-
-            const logRef = collection(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'logs');
-            await addDoc(logRef, {
+            batch.set(doc(collection(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'logs')), {
                 environment,
-                changed_by: userId,
+                adminId: userId,
                 changed_by_name: userName,
-                changes: newFlags,
+                changes,
                 timestamp: serverTimestamp(),
             });
-
+            await batch.commit();
             return true;
         } catch (err) {
-            console.error('[useFeatureFlags] Error updating flags:', err);
+            console.error('[useFlagsAdmin] Error saving flags:', err);
             setError(err instanceof Error ? err.message : 'Unknown error');
             return false;
         }
     };
 
-    const resetToDefaults = async (userId: string, userName: string): Promise<boolean> => {
-        try {
-            const flagsDocRef = doc(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'environments', environment);
-            
-            const resetFlags: FeatureFlagsConfig = {
-                ...DEFAULT_FLAGS,
-                last_updated: Date.now(),
-                updated_by: userName,
-            };
-
-            await setDoc(flagsDocRef, {
-                environment,
-                flags: resetFlags,
-            });
-
-            const logRef = collection(db, 'artifacts', APP_ID, 'config', 'feature_flags', 'logs');
-            await addDoc(logRef, {
-                environment,
-                changed_by: userId,
-                changed_by_name: userName,
-                changes: { action: 'RESET_TO_DEFAULTS' },
-                timestamp: serverTimestamp(),
-            });
-
-            return true;
-        } catch (err) {
-            console.error('[useFeatureFlags] Error resetting flags:', err);
-            setError(err instanceof Error ? err.message : 'Unknown error');
-            return false;
-        }
+    const updateFlags = (next: FeatureFlagsConfig, userId: string, userName: string) => {
+        const changed = Object.entries(next).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(flags[key as keyof FeatureFlagsConfig]));
+        return save(next, Object.fromEntries(changed), userId, userName);
     };
+    const resetToDefaults = (userId: string, userName: string) => save(DEFAULT_FLAGS, { action: 'RESET_TO_DEFAULTS' }, userId, userName);
 
-    return {
-        flags,
-        loading,
-        error,
-        updateFlags,
-        resetToDefaults,
-    };
+    return { flags, loading, error, updateFlags, resetToDefaults };
 };
 
 // Hook to get change logs

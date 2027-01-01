@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ClosedModule } from '../components/layout/ClosedModule';
 import { GameTabs } from '../components/layout/GameTabs';
 import { Dialog } from '../components/ui/Dialog';
 import { Notice } from '../components/ui/Notice';
@@ -15,6 +16,7 @@ import { buyListing, buyPack, marketErrorKey } from '../features/market/marketAc
 import { useListings, usePacks } from '../features/market/useMarket';
 import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useModule } from '../hooks/useModule';
 import type { Card, CardScarcity, MarketListing, Pack } from '../types/types';
 import { PATHS } from './paths';
 
@@ -37,6 +39,7 @@ export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
     const { t } = useTranslation();
     useDocumentTitle(t('market.title'));
     const coins = useCoins();
+    const market = useModule('marketplace');
     const packs = usePacks();
     const listings = useListings();
     const [filter, setFilter] = useState(ALL_CARDS);
@@ -50,12 +53,26 @@ export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
     if (byPrice) shown.sort((a, b) => a.price - b.price);
     const errorText = (error: unknown) => t(marketErrorKey(error));
 
-    return (
-        <div className="flex flex-1 flex-col bg-surface">
+    const header = (
+        <>
             <PageTitle title={t('market.title')} intro={t('market.intro')}>
                 <Link to={PATHS.inventory} className="inline-flex min-h-12 items-center rounded-xs bg-surface-2 px-5 font-display text-lg font-bold hover:bg-line">{t('market.seeMine')}</Link>
             </PageTitle>
             <GameTabs selected="cards" />
+        </>
+    );
+    if (!market.isOpen) {
+        return (
+            <div className="flex flex-1 flex-col bg-surface">
+                {header}
+                {market.isClosed ? <ClosedModule module="marketplace" /> : <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-1 flex-col bg-surface">
+            {header}
 
             <section>
                 <SectionTitle>{t('market.packs')}</SectionTitle>

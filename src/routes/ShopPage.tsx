@@ -8,6 +8,7 @@ import { buyShopItem, equipShopItem, SHOP_ITEMS, type ShopItem } from '../featur
 import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import type { RichUserProfile } from '../types/types';
+import { closedErrorKey } from '../utils/closedError';
 
 interface ShopPageProps {
     user: RichUserProfile;
@@ -30,7 +31,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ user, lastBonusAt, showToast
             showToast(t('shop.equipDone'));
         } catch (error) {
             console.error('Equip error:', error);
-            showToast(t('shop.failed'), 'error');
+            showToast(t(closedErrorKey(error) ?? 'shop.failed'), 'error');
         } finally {
             setEquipping(false);
         }
@@ -71,7 +72,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ user, lastBonusAt, showToast
             </div>
             {buying && (
                 <PurchaseDialog
-                    title={t(`shop.item.${buying.id}`)} price={buying.price} balance={user.coins} confirmLabel={t('shop.buy')} errorText={() => t('shop.failed')} onClose={() => setBuying(null)}
+                    title={t(`shop.item.${buying.id}`)} price={buying.price} balance={user.coins} confirmLabel={t('shop.buy')} errorText={(error) => t(closedErrorKey(error) ?? 'shop.failed')} onClose={() => setBuying(null)}
                     onConfirm={async () => { await buyShopItem(buying.id); setBuying(null); showToast(t('shop.bought')); }}
                 />
             )}

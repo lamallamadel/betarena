@@ -21,7 +21,8 @@ interface MatchCenterViewProps {
     initialChoice?: Choice;
     onPlaceBet: (type: '1N2' | 'EXACT_SCORE', selection: string, amount: number) => Promise<void>;
     onBack: () => void;
-    onShare: () => void;
+    /** Absent : partage en pause. */
+    onShare?: () => void;
 }
 
 const TABS = ['bet', 'summary', 'lineups', 'chat'] as const;
@@ -112,7 +113,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
                 />
                 <div data-theme="dark" className="absolute inset-x-0 top-0 flex justify-between p-2">
                     <button type="button" onClick={onBack} aria-label={t('match.back')} className={heroButton}><ChevronLeft size={24} className="rtl:-scale-x-100" /></button>
-                    <button type="button" onClick={onShare} aria-label={t('share.title')} className={heroButton}><Share2 size={20} /></button>
+                    {onShare && <button type="button" onClick={onShare} aria-label={t('share.title')} className={heroButton}><Share2 size={20} /></button>}
                 </div>
             </div>
 

@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as admin from "firebase-admin";
+import { requireOpen } from "./flags";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -122,6 +123,7 @@ const entryRef = (uid: string, tournamentId: string) =>
 export const joinBlitz = onCall(async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
     const uid = request.auth.uid;
+    await requireOpen(uid, "blitz_mode");
     const tournamentId = request.data?.tournamentId;
     if (!isId(tournamentId)) throw new HttpsError("invalid-argument", "Tournoi manquant.");
 
@@ -167,6 +169,7 @@ export const joinBlitz = onCall(async (request) => {
 export const submitBlitzLineup = onCall(async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
     const uid = request.auth.uid;
+    await requireOpen(uid, "blitz_mode");
     const { tournamentId, playerIds } = (request.data || {}) as { tournamentId?: string; playerIds?: string[] };
     if (!isId(tournamentId)) throw new HttpsError("invalid-argument", "Tournoi manquant.");
     if (!Array.isArray(playerIds) || playerIds.length !== 5 || new Set(playerIds).size !== 5) {

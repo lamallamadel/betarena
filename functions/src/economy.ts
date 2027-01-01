@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { requireOpen } from "./flags";
 import { FieldValue } from "firebase-admin/firestore";
 import { levelFor } from "./levels";
 
@@ -143,6 +144,7 @@ const VOTE_KEYS: Record<string, "h" | "n" | "a"> = { "1": "h", "N": "n", "2": "a
 
 export const placeBet = onCall(async (request) => {
     const uid = requireUid(request);
+    await requireOpen(uid);
     const { matchId, type, selection, amount } = (request.data || {}) as {
         matchId?: string; type?: string; selection?: string; amount?: number;
     };
@@ -249,6 +251,7 @@ export const placeBet = onCall(async (request) => {
 
 export const buyShopItem = onCall(async (request) => {
     const uid = requireUid(request);
+    await requireOpen(uid);
     const itemId = Number((request.data || {}).itemId);
     const item = SHOP_CATALOG[itemId];
     if (!item) throw new HttpsError("not-found", "Article inconnu.");
@@ -277,6 +280,7 @@ export const buyShopItem = onCall(async (request) => {
 /** Équipe un avatar ou un cadre, uniquement s'il est dans l'inventaire. */
 export const equipShopItem = onCall(async (request) => {
     const uid = requireUid(request);
+    await requireOpen(uid);
     const { type, asset } = (request.data || {}) as { type?: string; asset?: string };
     const entry = Object.entries(SHOP_CATALOG).find(([, item]) => item.type === type && item.asset === asset);
     if (!entry) throw new HttpsError("not-found", "Article inconnu.");
@@ -298,6 +302,7 @@ export const equipShopItem = onCall(async (request) => {
 
 export const claimDailyBonus = onCall(async (request) => {
     const uid = requireUid(request);
+    await requireOpen(uid);
     const userRef = profileRef(uid);
     return db.runTransaction(async (t) => {
         const snap = await t.get(userRef);

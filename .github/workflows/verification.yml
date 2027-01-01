@@ -1,0 +1,56 @@
+name: Vérification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verification:
+    name: Build, lint et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Valeurs factices : le build n'appelle aucun service
+      VITE_FIREBASE_API_KEY: demo
+      VITE_FIREBASE_AUTH_DOMAIN: demo.localhost
+      VITE_FIREBASE_PROJECT_ID: demo-betarena
+      VITE_FIREBASE_STORAGE_BUCKET: demo
+      VITE_FIREBASE_MESSAGING_SENDER_ID: '0'
+      VITE_FIREBASE_APP_ID: demo
+      VITE_FIREBASE_MEASUREMENT_ID: demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Dépendances
+        run: |
+          npm ci
+          npm ci --prefix functions
+          npm install --global firebase-tools@14.27.0
+      - name: Lint
+        run: npm run lint
+      - name: Build de l'app
+        run: npx tsc -b && npx vite build
+      - name: Build des fonctions et types des tests
+        run: npm --prefix functions run build && npm --prefix functions run typecheck:test
+      - name: Tests des règles
+        run: npm test
+      - name: Tests sur émulateurs
+        run: npm run test:emulators

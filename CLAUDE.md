@@ -16,7 +16,9 @@ npm run dev                 # Vite dev server
 npm run build               # validate:env → tsc -b → vite build (fails if .env is incomplete)
 npm run emulators           # local Auth + Firestore + Functions emulators (needs Java; build functions first)
 npm run dev:emulators       # Vite against those emulators instead of the shared crossteamz project
-npm run lint                # ESLint 9 flat config; ignores functions/**
+npm run lint                # ESLint 9 flat config, functions/src included; old errors are listed in eslint-suppressions.json
+npm test                    # pure rules (functions/test/unit), no emulator
+npm run test:emulators      # builds functions, starts the emulators, runs functions/test/emulator (needs Java and firebase-tools)
 npm run validate:env        # scripts/validate-env.js (--frontend / --functions variants exist)
 
 # Cloud Functions (cd functions)
@@ -27,7 +29,7 @@ npm run lint                # ESLint 8 legacy config (.eslintrc.js, google style
 npm run logs
 ```
 
-There is **no test suite** and no test runner configured. Verify changes with `npm run build` and `npm run lint`.
+Tests use Node's built-in runner through `tsx`. `.github/workflows/verification.yml` runs lint, build and both test suites on every pull request. New lint errors fail; after fixing old ones, run `npx eslint . --prune-suppressions`. A known defect is a `todo` test (see `predictions.test.ts`), reported without failing. There are no component tests: check screens in the browser.
 
 Env setup: copy `.env.example` → `.env` (`VITE_FIREBASE_*`) and `functions/.env.example` → `functions/.env` (`SPORTS_API_KEY` for API-Football, free tier 100 req/day; optional `REDIS_URL`/`REDIS_PASSWORD`/`REDIS_TLS_ENABLED`, caching is disabled when unset). `src/config/firebase.ts` throws at startup if a frontend var is missing.
 
@@ -70,7 +72,7 @@ Match resolution: `onMatchFinished` (`functions/src/resolveMatch.ts`) triggers o
 - Feature-module layout (in migration): betting and match live in `src/features/{betting,match}/` with `components/`, `hooks/`, `types.ts`, and a barrel `index.ts`. Other domains still use `src/components/{domain}/` and `src/hooks/use*.ts`. `useBetting` is at `src/features/betting/hooks/useBetting.ts`, not `src/hooks/`. Competitions, standings, fixtures and team lookup live in `src/features/competition/` (`COMPETITIONS` must match `SUPPORTED_LEAGUES` in `functions/src/sportsapi.ts`; the client reads `useStandings`, `useFixtures`, `useTeamDirectory`). Status rules for the UI (live, 1N2 open, exact score open, vote %) live in `src/features/match/status.ts`; use them instead of comparing `match.status` by hand.
 - Cards, packs and sales are in `src/features/market/`, Blitz in `src/features/blitz/`, shop and daily bonus in `src/features/shop/`, profile in `src/features/profile/`. Keep `SHOP_ITEMS` (`src/features/shop/shop.ts`) in step with `functions/src/economy.ts`, and `src/utils/levels.ts` with `functions/src/levels.ts` (a level is always computed from XP, never stored on the profile).
 - Shared types are in `src/types/types.ts`. Feature-local types are in `src/features/*/types.ts`.
-- `main.tsx` wraps `<BrowserRouter>` and `<AuthProvider>` only. Feature flags come from the `useFeatureFlags` hook (`src/hooks/useFeatureFlags.ts`, with Firestore `onSnapshot` and defaults); `useFeatureFlag` is a re-export. `FeatureFlagsContext`/`FeatureFlagsProvider` exists but is **not mounted**, so don't call `useFeatureFlagsContext`. The environment is picked from the hostname (localhost → dev).
+- `main.tsx` wraps `<BrowserRouter>`, `<AuthProvider>` and `<FeatureFlagsProvider>`. Feature flags (`docs/FEATURE_FLAGS.md`): `useModule(module)` in the app, `requireOpen(uid, module)` in every player callable. `src/utils/flagRules.ts` and `functions/src/flagRules.ts` must stay identical. Pausing a module never stops scoring, payouts or refunds. Emulators read `dev`; everything else, including the server, reads `prod` (`staging` only changes the staging site's display).
 - Auth is anonymous Firebase auth. Onboarding then creates the profile (500 coins, +200 with referral).
 - The client calls functions through `httpsCallable` (e.g. `syncLiveMatch`, `getMarketplaceErrorStats`). Rule RG-C01: never call API-Football from the client; go through functions.
 - Offline support: `useOfflineMode` + `useSyncQueue` (see `docs/OFFLINE_MODE.md`).

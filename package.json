@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "validate:env": "node scripts/validate-env.js",
     "validate:env:frontend": "node scripts/validate-env.js --frontend",
-    "validate:env:functions": "node scripts/validate-env.js --functions"
+    "validate:env:functions": "node scripts/validate-env.js --functions",
+    "test": "npm --prefix functions test",
+    "test:emulators": "npm --prefix functions run build && firebase emulators:exec --project demo-betarena --only auth,firestore,functions \"npm --prefix functions run test:emulators\""
   },
   "dependencies": {
     "@dataconnect/generated": "file:src/dataconnect-generated",

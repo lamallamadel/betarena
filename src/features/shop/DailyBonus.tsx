@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { closedErrorKey } from '../../utils/closedError';
 import { useCoins } from '../../hooks/useCoins';
 import { countdown } from '../fantasy/countdown';
 import { useNow } from '../fantasy/hooks/useNow';
@@ -24,7 +25,7 @@ export const DailyBonus: React.FC<DailyBonusProps> = ({ lastBonusAt, showToast }
             showToast(t('shop.bonusDone', { amount: coins(await claimDailyBonus()) }));
         } catch (error) {
             console.error('Daily bonus error:', error);
-            showToast(t('shop.bonusFailed'), 'error');
+            showToast(t(closedErrorKey(error) ?? 'shop.bonusFailed'), 'error');
         } finally {
             setPending(false);
         }

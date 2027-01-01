@@ -154,7 +154,7 @@ export const AdminDashboard: React.FC = () => {
                     }`}
                 >
                     <Flag size={18} />
-                    Feature Flags
+                    Interrupteurs
                 </button>
                 <button
                     onClick={() => setActiveTab('marketplace-errors')}

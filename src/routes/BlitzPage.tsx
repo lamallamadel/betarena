@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ClosedModule } from '../components/layout/ClosedModule';
 import { GameTabs, type GameTab } from '../components/layout/GameTabs';
 import { BannerHero } from '../components/ui/BannerHero';
 import { Notice } from '../components/ui/Notice';
@@ -17,6 +18,7 @@ import { countdown } from '../features/fantasy/countdown';
 import { useNow } from '../features/fantasy/hooks/useNow';
 import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useModule } from '../hooks/useModule';
 import { PATHS } from './paths';
 
 interface BlitzPageProps {
@@ -41,6 +43,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     const now = useNow();
     const [searchParams] = useSearchParams();
     const { tournaments, entries } = useBlitz(user.uid);
+    const blitz = useModule('blitz_mode');
     const [joining, setJoining] = useState(false);
     const id = searchParams.get('tournoi');
 
@@ -49,7 +52,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     const page = (hero: React.ReactNode, content: React.ReactNode, tab: GameTab = showsResults ? 'results' : 'blitz') => (
         <div className="flex flex-1 flex-col bg-surface">{hero}<GameTabs selected={tab} />{content}</div>
     );
-    if (!tournaments || !entries) return page(<BannerHero title={t('nav.blitz')} />, <p className="px-4 py-10 text-muted lg:px-6">{t('common.loading')}</p>);
+    if (!tournaments || !entries || (!blitz.isOpen && !blitz.isClosed)) return page(<BannerHero title={t('nav.blitz')} />, <p className="px-4 py-10 text-muted lg:px-6">{t('common.loading')}</p>);
 
     if (!id && showsResults) {
         const done = tournaments.filter((item) => phaseOf(item, now) === 'done');
@@ -67,6 +70,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
         );
     }
     if (!id) {
+        if (blitz.isClosed) return page(<BannerHero title={t('nav.blitz')} subtitle={t('blitz.intro')} />, <ClosedModule module="blitz_mode" />);
         return page(
             <BannerHero title={t('nav.blitz')} subtitle={t('blitz.intro')} />,
             tournaments.every((item) => phaseOf(item, now) === 'done')
@@ -102,6 +106,8 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     );
 
     if (phase === 'open') {
+        // Un tournoi en cours ou terminé reste consultable ; seules l'inscription et l'équipe sont suspendues
+        if (blitz.isClosed) return page(hero, <ClosedModule module="blitz_mode" />);
         if (entry) return page(hero, <BlitzDraft key={entry.id} entry={entry} showToast={showToast} />);
         return page(hero, (
             <div className="max-w-2xl px-4 py-8 lg:px-6">

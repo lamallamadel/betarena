@@ -1,149 +1,42 @@
-import { useState, useEffect } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { useAuth } from '../context/AuthContext';
-import { db, APP_ID } from '../config/firebase';
+import { createContext, useContext } from 'react';
+import { usesEmulators } from '../config/firebase';
 import type { Environment, FeatureFlagsConfig } from '../types/types';
 
-const DEFAULT_FLAGS: FeatureFlagsConfig = {
-    debug_mode: false,
-    experimental_features: {
-        ultimate_fantazia: false,
-        blitz_mode: false,
-        marketplace: false,
-        social_stories: true,
-        voice_chat: false,
-    },
-    sync_intervals: {
-        match_polling_seconds: 60,
-        leaderboard_refresh_seconds: 30,
-        chat_refresh_seconds: 5,
-        api_quota_check_minutes: 15,
-    },
-    api_settings: {
-        enable_api_calls: true,
-        max_daily_calls: 100,
-        enable_caching: true,
-        cache_ttl_minutes: 60,
-    },
-    maintenance: {
-        enabled: false,
-        message: '',
-        allowed_users: [],
-    },
-    last_updated: Date.now(),
-    updated_by: 'system',
-};
-
+/** Où tourne l'app, d'après son adresse. Décide de l'affichage des données de test. */
 export const getEnvironment = (): Environment => {
     const hostname = window.location.hostname;
-    
+
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
         return 'dev';
     }
-    
+
     if (hostname.includes('staging') || hostname.includes('preview')) {
         return 'staging';
     }
-    
+
     return 'prod';
 };
 
+/**
+ * Réglages lus par cette app, les mêmes que le serveur auquel elle parle (functions/src/flags.ts) :
+ * « dev » sur les émulateurs, « prod » en local sur le projet partagé.
+ */
+export const flagsEnvironment = (): Environment => {
+    if (usesEmulators) return 'dev';
+    return getEnvironment() === 'staging' ? 'staging' : 'prod';
+};
+
+export interface FeatureFlagsValue {
+    flags: FeatureFlagsConfig;
+    /** Réglages pas encore reçus : ne pas montrer un module qui est peut-être en pause. */
+    loading: boolean;
+}
+
+export const FeatureFlagsContext = createContext<FeatureFlagsValue | null>(null);
+
+/** Interrupteurs en direct. À lire avec les fonctions de src/utils/flagRules.ts. */
 export const useFeatureFlags = () => {
-    const [flags, setFlags] = useState<FeatureFlagsConfig>(DEFAULT_FLAGS);
-    const [loading, setLoading] = useState(true);
-    const [environment] = useState<Environment>(getEnvironment());
-
-    // Lecture réservée aux connectés : avant la connexion elle serait refusée, sans nouvel essai
-    const { user } = useAuth();
-    const uid = user?.uid;
-
-    useEffect(() => {
-        if (!uid) return;
-        const flagsDocRef = doc(
-            db,
-            'artifacts',
-            APP_ID,
-            'config',
-            'feature_flags',
-            'environments',
-            environment
-        );
-
-        const unsubscribe = onSnapshot(
-            flagsDocRef,
-            (snapshot) => {
-                if (snapshot.exists()) {
-                    const data = snapshot.data();
-                    setFlags(data.flags || DEFAULT_FLAGS);
-                } else {
-                    setFlags(DEFAULT_FLAGS);
-                }
-                setLoading(false);
-            },
-            (error) => {
-                console.error('[useFeatureFlags] Error fetching flags:', error);
-                setFlags(DEFAULT_FLAGS);
-                setLoading(false);
-            }
-        );
-
-        return () => unsubscribe();
-    }, [environment, uid]);
-
-    const isFeatureEnabled = (feature: keyof FeatureFlagsConfig['experimental_features']): boolean => {
-        return flags.experimental_features[feature] ?? false;
-    };
-
-    const isDebugMode = (): boolean => {
-        return flags.debug_mode ?? false;
-    };
-
-    const getPollingInterval = (type: keyof FeatureFlagsConfig['sync_intervals']): number => {
-        return flags.sync_intervals[type] ?? DEFAULT_FLAGS.sync_intervals[type];
-    };
-
-    const isMaintenanceMode = (): boolean => {
-        return flags.maintenance.enabled ?? false;
-    };
-
-    const getMaintenanceMessage = (): string => {
-        return flags.maintenance.message;
-    };
-
-    const canAccessDuringMaintenance = (userId: string): boolean => {
-        if (!flags.maintenance.enabled) return true;
-        return flags.maintenance.allowed_users.includes(userId);
-    };
-
-    const apiCallsEnabled = (): boolean => {
-        return flags.api_settings.enable_api_calls ?? true;
-    };
-
-    const cachingEnabled = (): boolean => {
-        return flags.api_settings.enable_caching ?? true;
-    };
-
-    const getCacheTTL = (): number => {
-        return (flags.api_settings.cache_ttl_minutes ?? 60) * 60 * 1000; // Convert to ms
-    };
-
-    const getMaxDailyCalls = (): number => {
-        return flags.api_settings.max_daily_calls ?? 100;
-    };
-
-    return {
-        flags,
-        loading,
-        environment,
-        isFeatureEnabled,
-        isDebugMode,
-        getPollingInterval,
-        isMaintenanceMode,
-        getMaintenanceMessage,
-        canAccessDuringMaintenance,
-        apiCallsEnabled,
-        cachingEnabled,
-        getCacheTTL,
-        getMaxDailyCalls,
-    };
+    const value = useContext(FeatureFlagsContext);
+    if (!value) throw new Error('useFeatureFlags doit être utilisé dans <FeatureFlagsProvider>');
+    return value;
 };

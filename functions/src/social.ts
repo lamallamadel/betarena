@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/https";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import { requireOpen } from "./flags";
 import { FieldValue } from "firebase-admin/firestore";
 
 if (!admin.apps.length) {
@@ -25,6 +26,7 @@ export const rewardShare = onCall(async (request) => {
     }
 
     const userId = request.auth.uid;
+    await requireOpen(userId, "social_stories");
     const now = Date.now();
     const userRef = db.collection("artifacts").doc(APP_ID).collection("users").doc(userId).collection("data").doc("profile");
 
