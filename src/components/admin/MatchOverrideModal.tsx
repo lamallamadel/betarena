@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { X, AlertTriangle, Lock, RefreshCw } from 'lucide-react';
+import { X, AlertTriangle, Lock } from 'lucide-react';
 
 interface MatchOverrideModalProps {
-    isOpen: boolean;
     onClose: () => void;
     matchId: string;
     matchInfo?: {
         homeTeam: string;
         awayTeam: string;
-        currentScore?: { home: number; away: number };
+        currentScore?: { home: number | null; away: number | null };
+        status: string;
     };
     onConfirm: (data: OverrideData) => void;
 }
@@ -17,11 +17,9 @@ interface OverrideData {
     matchId: string;
     newScore: { home: number; away: number };
     lockFromApi: boolean;
-    strategy: 'ROLLBACK' | 'HOUSE_LOSS';
 }
 
 export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
-    isOpen,
     onClose,
     matchId,
     matchInfo,
@@ -30,10 +28,8 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
     const [homeScore, setHomeScore] = useState(matchInfo?.currentScore?.home ?? 0);
     const [awayScore, setAwayScore] = useState(matchInfo?.currentScore?.away ?? 0);
     const [lockFromApi, setLockFromApi] = useState(true);
-    const [strategy, setStrategy] = useState<'ROLLBACK' | 'HOUSE_LOSS'>('ROLLBACK');
     const [confirmed, setConfirmed] = useState(false);
-
-    if (!isOpen) return null;
+    const isSettled = matchInfo?.status === 'FINISHED';
 
     const handleSubmit = () => {
         if (!confirmed) {
@@ -44,8 +40,7 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
         onConfirm({
             matchId,
             newScore: { home: homeScore, away: awayScore },
-            lockFromApi,
-            strategy
+            lockFromApi
         });
         onClose();
     };
@@ -60,11 +55,11 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
                             <AlertTriangle size={20} className="text-amber-500" />
                         </div>
                         <div>
-                            <h3 className="font-bold text-white">Forcer le Résultat</h3>
-                            <p className="text-xs text-slate-500">Action critique - Modification manuelle</p>
+                            <h3 className="font-bold text-white">Corriger le score</h3>
+                            <p className="text-xs text-slate-500">Le match sera marqué « Terminé »</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
+                    <button type="button" aria-label="Fermer" onClick={onClose} className="p-2 hover:bg-slate-800 rounded-lg transition-colors">
                         <X size={20} className="text-slate-400" />
                     </button>
                 </div>
@@ -81,7 +76,7 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
 
                     {/* Score Input */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-3">Nouveau Score</label>
+                        <label className="block text-xs font-bold text-slate-500 uppercase mb-3">Score final</label>
                         <div className="flex items-center justify-center gap-4">
                             <div className="text-center">
                                 <p className="text-xs text-slate-500 mb-1">{matchInfo?.homeTeam || 'DOM'}</p>
@@ -89,7 +84,8 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
                                     type="number"
                                     min={0}
                                     value={homeScore}
-                                    onChange={(e) => setHomeScore(parseInt(e.target.value) || 0)}
+                                    onChange={(e) => { setHomeScore(Math.max(0, parseInt(e.target.value) || 0)); setConfirmed(false); }}
+                                    aria-label={`Score ${matchInfo?.homeTeam ?? 'domicile'}`}
                                     className="w-20 h-16 bg-slate-800 border border-slate-700 rounded-xl text-center text-2xl font-bold text-white focus:border-indigo-500 outline-none"
                                 />
                             </div>
@@ -100,7 +96,8 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
                                     type="number"
                                     min={0}
                                     value={awayScore}
-                                    onChange={(e) => setAwayScore(parseInt(e.target.value) || 0)}
+                                    onChange={(e) => { setAwayScore(Math.max(0, parseInt(e.target.value) || 0)); setConfirmed(false); }}
+                                    aria-label={`Score ${matchInfo?.awayTeam ?? 'extérieur'}`}
                                     className="w-20 h-16 bg-slate-800 border border-slate-700 rounded-xl text-center text-2xl font-bold text-white focus:border-indigo-500 outline-none"
                                 />
                             </div>
@@ -112,11 +109,15 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
                         <div className="flex items-center gap-3">
                             <Lock size={18} className="text-slate-400" />
                             <div>
-                                <p className="text-sm font-semibold text-white">Verrouiller contre API</p>
+                                <p className="text-sm font-semibold text-white">Verrouiller contre l’API</p>
                                 <p className="text-xs text-slate-500">Empêcher les mises à jour automatiques</p>
                             </div>
                         </div>
                         <button
+                            type="button"
+                            role="switch"
+                            aria-checked={lockFromApi}
+                            aria-label="Verrouiller contre l’API"
                             onClick={() => setLockFromApi(!lockFromApi)}
                             className={`w-12 h-6 rounded-full transition-colors relative ${lockFromApi ? 'bg-indigo-600' : 'bg-slate-700'
                                 }`}
@@ -126,46 +127,12 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
                         </button>
                     </div>
 
-                    {/* Strategy Selection */}
-                    <div>
-                        <label className="block text-xs font-bold text-slate-500 uppercase mb-3">Stratégie de Recalcul</label>
-                        <div className="grid grid-cols-2 gap-3">
-                            <button
-                                onClick={() => setStrategy('ROLLBACK')}
-                                className={`p-4 rounded-xl border transition-all text-left ${strategy === 'ROLLBACK'
-                                        ? 'border-indigo-500 bg-indigo-500/10'
-                                        : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2 mb-2">
-                                    <RefreshCw size={16} className={strategy === 'ROLLBACK' ? 'text-indigo-400' : 'text-slate-400'} />
-                                    <span className={`font-bold text-sm ${strategy === 'ROLLBACK' ? 'text-white' : 'text-slate-300'}`}>
-                                        Rollback
-                                    </span>
-                                </div>
-                                <p className="text-xs text-slate-500">
-                                    Annuler les gains erronés et payer les vrais gagnants
-                                </p>
-                            </button>
-                            <button
-                                onClick={() => setStrategy('HOUSE_LOSS')}
-                                className={`p-4 rounded-xl border transition-all text-left ${strategy === 'HOUSE_LOSS'
-                                        ? 'border-indigo-500 bg-indigo-500/10'
-                                        : 'border-slate-700 bg-slate-800/50 hover:border-slate-600'
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2 mb-2">
-                                    <AlertTriangle size={16} className={strategy === 'HOUSE_LOSS' ? 'text-amber-400' : 'text-slate-400'} />
-                                    <span className={`font-bold text-sm ${strategy === 'HOUSE_LOSS' ? 'text-white' : 'text-slate-300'}`}>
-                                        House Loss
-                                    </span>
-                                </div>
-                                <p className="text-xs text-slate-500">
-                                    Garder les anciens gains + payer les nouveaux
-                                </p>
-                            </button>
-                        </div>
-                    </div>
+                    {/* Recalcul : la fonction serveur n'existe pas encore (lot 2) */}
+                    <p className="rounded-xl bg-slate-800/50 p-4 text-sm text-slate-300">
+                        {isSettled
+                            ? 'Ce match est déjà terminé : ses pronostics ont été réglés. Corriger le score change l’affichage, mais pas les pièces ni les points déjà donnés.'
+                            : 'Le match passera en « Terminé » et ses pronostics seront réglés avec ce score. Impossible de les régler une deuxième fois.'}
+                    </p>
 
                     {/* Warning */}
                     {confirmed && (
@@ -174,8 +141,7 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
                             <div>
                                 <p className="text-sm font-semibold text-red-400">Confirmation requise</p>
                                 <p className="text-xs text-red-300/70 mt-1">
-                                    Cette action va modifier les soldes de tous les utilisateurs ayant parié sur ce match.
-                                    Cliquez à nouveau pour confirmer.
+                                    Score final : {homeScore} - {awayScore}. Clique à nouveau pour confirmer.
                                 </p>
                             </div>
                         </div>
@@ -194,10 +160,10 @@ export const MatchOverrideModal: React.FC<MatchOverrideModalProps> = ({
                         onClick={handleSubmit}
                         className={`flex-1 py-3 px-4 font-semibold rounded-xl transition-colors ${confirmed
                                 ? 'bg-red-600 hover:bg-red-500 text-white'
-                                : 'bg-amber-600 hover:bg-amber-500 text-white'
+                                : 'bg-amber-500 hover:bg-amber-400 text-black'
                             }`}
                     >
-                        {confirmed ? '⚠️ CONFIRMER' : 'Appliquer'}
+                        {confirmed ? 'Confirmer' : 'Appliquer'}
                     </button>
                 </div>
             </div>

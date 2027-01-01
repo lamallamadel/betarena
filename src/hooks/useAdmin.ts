@@ -1,8 +1,14 @@
 import { useState, useEffect } from 'react';
-import { collection, query, getDocs, doc, updateDoc, addDoc, where, orderBy, limit, serverTimestamp, onSnapshot, writeBatch } from 'firebase/firestore';
+import { collection, query, getDocs, doc, updateDoc, addDoc, where, orderBy, limit, serverTimestamp, onSnapshot, Timestamp, writeBatch } from 'firebase/firestore';
 import { db, APP_ID } from '../config/firebase';
 import type { Environment, FeatureFlagsConfig } from '../types/types';
+import { voteCount } from './useAdminOverview';
 import { DEFAULT_FLAGS, FLAGS_VERSION, resolveFlags } from '../utils/flagRules';
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Période affichée dans la liste des matchs. */
+export const PAST_DAYS = 14;
+export const NEXT_DAYS = 7;
 
 interface AdminLog {
     id?: string;
@@ -19,10 +25,9 @@ interface OverrideData {
     matchId: string;
     newScore: { home: number; away: number };
     lockFromApi: boolean;
-    strategy: 'ROLLBACK' | 'HOUSE_LOSS';
 }
 
-interface AdminMatch {
+export interface AdminMatch {
     id: string;
     homeTeam: string;
     awayTeam: string;
@@ -30,7 +35,7 @@ interface AdminMatch {
     status: string;
     source: 'API' | 'MANUAL';
     isLocked: boolean;
-    betsCount: number;
+    votesCount: number;
     date: string;
 }
 
@@ -59,7 +64,7 @@ export interface ApiQuotaData {
 export const useAdmin = (adminUser: { uid: string; name: string; role: string } | null) => {
     const [matches, setMatches] = useState<AdminMatch[]>([]);
     const [logs, setLogs] = useState<AdminLog[]>([]);
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     // Fetch matches from Firestore
@@ -69,8 +74,11 @@ export const useAdmin = (adminUser: { uid: string; name: string; role: string } 
             const matchesQuery = query(
                 collection(db, 'artifacts', APP_ID, 'public', 'data', 'matches'),
                 // Les docs (synchro API et matchs de test) ont kickoff_at, pas de champ date
+                // Autour d'aujourd'hui : sans borne haute, les matchs à venir occupaient toute la liste
+                where('kickoff_at', '>=', Timestamp.fromMillis(Date.now() - PAST_DAYS * DAY)),
+                where('kickoff_at', '<=', Timestamp.fromMillis(Date.now() + NEXT_DAYS * DAY)),
                 orderBy('kickoff_at', 'desc'),
-                limit(50)
+                limit(500)
             );
             const snapshot = await getDocs(matchesQuery);
             const matchData = snapshot.docs.map(docSnap => {
@@ -84,6 +92,7 @@ export const useAdmin = (adminUser: { uid: string; name: string; role: string } 
                     score: d.score && 'h' in d.score
                         ? { home: d.score.h, away: d.score.a }
                         : d.score,
+                    votesCount: voteCount(d.votes),
                     date: d.date ?? (kickoff ? kickoff.toLocaleString('fr-FR') : ''),
                 };
             }) as AdminMatch[];
@@ -167,7 +176,6 @@ export const useAdmin = (adminUser: { uid: string; name: string; role: string } 
             await logAction('MATCH_OVERRIDE', data.matchId, {
                 oldScore: oldScore ? `${oldScore.home}-${oldScore.away}` : 'N/A',
                 newScore: `${data.newScore.home}-${data.newScore.away}`,
-                strategy: data.strategy,
                 locked: data.lockFromApi
             });
 
