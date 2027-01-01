@@ -7,7 +7,7 @@ import { seasonOf, withGameweek } from "../../src/fantasyRanking";
 import { countTransfers, MAX_FREE_TRANSFERS, TRANSFER_COST } from "../../src/fantasyTransfers";
 import { levelFor } from "../../src/levels";
 import { drawPack } from "../../src/packDraw";
-import { MIN_POLL_MINUTES, planLiveSync, remainingLiveMinutes, SAFETY_CALLS, utcDay } from "../../src/syncPlan";
+import { FREE_POLL_MINUTES, planLiveSync, remainingLiveMinutes, SAFETY_CALLS, utcDay } from "../../src/syncPlan";
 
 test("niveaux : 100 XP pour le niveau 2, puis 282 de plus pour le 3", () => {
     assert.deepEqual([undefined, 0, 99, 100, 381, 382].map(levelFor), [1, 1, 1, 2, 2, 3]);
@@ -48,11 +48,19 @@ test("minutes de jeu restantes : matchs simultanés comptés une fois, coupées 
     assert.equal(remainingLiveMinutes([Date.parse("2026-10-10T23:00:00Z")], noon), 60);
 });
 
-test("relevés : toutes les 5 minutes si le quota suffit, plus espacés sinon, arrêtés sans quota", () => {
-    const plan = (callsLeft: number) => planLiveSync({ now: noon, callsLeft, kickoffs: [noon], liveCount: 1 });
-    assert.deepEqual(plan(100), { intervalMinutes: MIN_POLL_MINUTES, withLiveDetails: true });
+test("relevés, offre gratuite : toutes les 5 minutes si le quota suffit, plus espacés sinon, arrêtés sans quota", () => {
+    const plan = (callsLeft: number) => planLiveSync({ now: noon, callsLeft, kickoffs: [noon], liveCount: 1, isPaid: false });
+    assert.deepEqual(plan(100), { intervalMinutes: FREE_POLL_MINUTES, withLiveDetails: true });
     assert.deepEqual(plan(SAFETY_CALLS + 1 + 10), { intervalMinutes: 13, withLiveDetails: false });
     assert.equal(plan(SAFETY_CALLS + 1), null);
+});
+
+test("relevés, offre payante : chaque minute, même un jour chargé, et plus espacés si le plafond est bas", () => {
+    const plan = (callsLeft: number, liveCount = 1) => planLiveSync({ now: noon, callsLeft, kickoffs: Array<number>(liveCount).fill(noon), liveCount, isPaid: true });
+    assert.deepEqual(plan(7500), { intervalMinutes: 1, withLiveDetails: true });
+    assert.equal(plan(7500, 45)?.intervalMinutes, 1);
+    assert.equal(plan(SAFETY_CALLS + 1 + 50)?.intervalMinutes, 3);
+    assert.equal(plan(SAFETY_CALLS), null);
 });
 
 test("le jour d'appels API suit l'heure UTC", () => {

@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { onCall, HttpsError, type CallableRequest } from "firebase-functions/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import {
+    SPORTS_API_KEY,
     SUPPORTED_LEAGUES,
     fetchFromApiDirect,
     getEventRef,
@@ -18,19 +20,20 @@ import {
     type ApiOddsResponse,
 } from "./sportsapi";
 import { readFlags } from "./flags";
-import { planLiveSync, SAFETY_CALLS, utcDay } from "./syncPlan";
+import { FREE_LIMIT, FREE_POLL_MINUTES, MATCHES_PER_CALL, planLiveSync, SAFETY_CALLS, utcDay } from "./syncPlan";
 
 /**
  * Synchro des matchs. L'offre gratuite d'API-Football refuse la saison en cours, mais
  * accepte `fixtures?date=` pour hier, aujourd'hui et demain, tous championnats confondus.
- * Au-delà de 100 appels par jour (offre payante), le calendrier s'étend et les classements
- * sont mis à jour, sans changement de code.
+ * Au-delà de 100 appels par jour (offre payante), les matchs en cours sont relevés chaque minute
+ * avec leurs buts et compositions, le calendrier s'étend et les classements sont mis à jour.
+ * L'offre est reconnue au plafond annoncé par l'API : changer d'abonnement ne demande pas de changer le code.
  */
 
 const db = admin.firestore();
 const APP_ID = "botola-v1";
-const DAY = 24 * 60 * 60 * 1000;
-const FREE_LIMIT = 100;
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 const PAID_DAYS_AHEAD = 7;
 /** Au-delà, un match resté « en cours » attend la synchro du matin. */
 const LIVE_WINDOW = 4 * 60 * 60 * 1000;
@@ -50,8 +53,10 @@ type FixtureDetails = ApiFixture & { events?: ApiEvent[]; lineups?: ApiLineup[] 
 
 /** Appels restants aujourd'hui, d'après notre compteur et celui du fournisseur. */
 const readQuota = async (now: number) => {
-    const stats = (await adminDoc(`api_monitoring/daily_stats/${utcDay(now)}`).get()).data() || {};
-    const limit = Number(stats.last_limit) || FREE_LIMIT;
+    const statsOf = async (time: number) => (await adminDoc(`api_monitoring/daily_stats/${utcDay(time)}`).get()).data() || {};
+    const stats = await statsOf(now);
+    // Juste après minuit UTC, aucun appel n'a encore donné le plafond : celui de la veille évite de ralentir un match du soir
+    const limit = Number(stats.last_limit ?? (await statsOf(now - DAY)).last_limit) || FREE_LIMIT;
     const cap = (await readFlags()).api_settings.max_daily_calls;
     const byUs = Math.min(limit, cap) - (Number(stats.total_calls) || 0);
     const left = typeof stats.last_remaining === "number" ? Math.min(byUs, stats.last_remaining) : byUs;
@@ -82,13 +87,27 @@ const saveFixtures = async (fixtures: ApiFixture[]) => {
 
 const syncDay = async (day: string) => saveFixtures((await fetchFromApiDirect(`/fixtures?date=${day}`) || []) as ApiFixture[]);
 
-/** Buts, cartons, remplacements et compositions d'un match, en un seul appel. */
-const syncDetails = async (apiId: number) => {
-    const [fixture] = (await fetchFromApiDirect(`/fixtures?id=${apiId}`) || []) as FixtureDetails[];
-    if (!fixture) return false;
-    await saveFixtures([fixture]);
+const digest = (value: unknown) => createHash("sha1").update(JSON.stringify(value)).digest("hex");
+
+/** Enregistre buts, cartons, remplacements et compositions d'un match, seulement s'ils ont changé. */
+const saveDetails = async (fixture: FixtureDetails) => {
+    const apiId = fixture.fixture.id;
+    const matchRef = getMatchRef(`api_${apiId}`);
+    let current = (await matchRef.get()).data();
+    if (!current) {
+        await saveFixtures([fixture]);
+        current = (await matchRef.get()).data();
+    }
+    // Championnat non suivi, ou match corrigé à la main par un admin
+    if (!current || current.isLocked) return;
 
     const homeId = fixture.teams.home.id;
+    const complete = (fixture.lineups || []).filter((l) => l.startXI?.length === 11);
+    const home = complete.find((l) => l.team.id === homeId);
+    const away = complete.find((l) => l.team.id !== homeId);
+    const key = digest([fixture.events || [], home ?? null, away ?? null]);
+    if (current.details_key === key) return;
+
     const events = (fixture.events || []).map((event, index) => mapEvent(event, apiId, homeId, index));
     const eventsRef = db.collection(`artifacts/${APP_ID}/public/data/match_events`);
     const saved = await eventsRef.where("match_id", "==", `api_${apiId}`).get();
@@ -103,17 +122,33 @@ const syncDetails = async (apiId: number) => {
             old.player_assist === event.player_assist && old.is_cancelled === event.is_cancelled;
         if (!same) batch.set(getEventRef(event.id), event);
     }
-
-    const complete = (fixture.lineups || []).filter((l) => l.startXI?.length === 11);
-    const home = complete.find((l) => l.team.id === homeId);
-    const away = complete.find((l) => l.team.id !== homeId);
-    if (home && away) {
-        batch.set(getMatchRef(`api_${apiId}`), {
-            lineups: { confirmed: true, home: mapLineup(home, true), away: mapLineup(away, false) },
-        }, { merge: true });
-    }
+    batch.set(matchRef, {
+        details_key: key,
+        ...(home && away && { lineups: { confirmed: true, home: mapLineup(home, true), away: mapLineup(away, false) } }),
+    }, { merge: true });
     await batch.commit();
-    return true;
+};
+
+/** Score et détail de ces matchs. `ids` en donne 20 par appel, avec une offre payante seulement. Renvoie ceux reçus. */
+const syncDetails = async (apiIds: number[]) => {
+    const received = new Set<number>();
+    for (let i = 0; i < apiIds.length; i += MATCHES_PER_CALL) {
+        const group = apiIds.slice(i, i + MATCHES_PER_CALL);
+        const query = group.length === 1 ? `id=${group[0]}` : `ids=${group.join("-")}`;
+        const fixtures = (await fetchFromApiDirect(`/fixtures?${query}`) || []) as FixtureDetails[];
+        // Les buts avant le score : à « terminé », la fiche du match est déjà complète
+        for (const fixture of fixtures) {
+            try {
+                await saveDetails(fixture);
+                received.add(fixture.fixture.id);
+            } catch (error) {
+                // Un détail illisible ne doit pas bloquer les scores, ni les autres matchs
+                logger.error("Match details error", { apiId: fixture.fixture.id, error: String(error) });
+            }
+        }
+        await saveFixtures(fixtures);
+    }
+    return received;
 };
 
 const syncOdds = async (apiId: number) => {
@@ -169,33 +204,54 @@ export const runDailySync = async (now = Date.now()) => {
     return count;
 };
 
-/** Relève les scores des matchs en cours, à un rythme qui tient jusqu'à la fin de la journée. */
+/** Sans match en cours, la liste des matchs est relue toutes les 5 minutes, ou au prochain coup d'envoi. */
+const IDLE_CHECK = 5 * MINUTE;
+
+/** Relève les scores des matchs en cours : chaque minute avec une offre payante, sinon à un rythme qui tient la journée. */
 export const runLiveSync = async (now = Date.now(), force = false): Promise<"idle" | "waiting" | "quota" | "synced"> => {
+    const stateRef = adminDoc("match_sync");
+    // Le planificateur passe chaque minute : ce seul document évite de relire tous les matchs pour rien
+    if (!force && Number((await stateRef.get()).data()?.next_check_at) > now) return "waiting";
+    const waitUntil = (time: number) => stateRef.set({ next_check_at: time }, { merge: true });
+
     const endOfDay = Date.parse(`${utcDay(now)}T23:59:59Z`);
-    const matches = await matchesBetween(now - LIVE_WINDOW, Math.max(endOfDay, now));
+    const matches = await matchesBetween(now - LIVE_WINDOW, Math.max(endOfDay, now + IDLE_CHECK));
     const pending = matches.filter((m) => !FINAL.includes(m.data.status));
     const live = pending.filter((m) => m.kickoff <= now);
     const needsDetails = (m: typeof matches[number]) =>
         m.data.status === "FINISHED" && !m.data.details_synced && (m.data.details_attempts || 0) < MAX_DETAIL_ATTEMPTS;
-    if (live.length === 0 && !matches.some(needsDetails)) return "idle";
+    if (live.length === 0 && !matches.some(needsDetails)) {
+        await waitUntil(Math.min(now + IDLE_CHECK, ...pending.map((m) => m.kickoff)));
+        return "idle";
+    }
 
-    const { left } = await readQuota(now);
-    const plan = planLiveSync({ now, callsLeft: left, kickoffs: pending.map((m) => m.kickoff), liveCount: live.length });
+    const { left, isPaid } = await readQuota(now);
+    const plan = planLiveSync({ now, callsLeft: left, kickoffs: pending.map((m) => m.kickoff), liveCount: live.length, isPaid });
     if (!plan) {
         logger.warn("Live sync paused: API quota reached", { left });
+        await waitUntil(now + FREE_POLL_MINUTES * MINUTE);
         return "quota";
     }
 
     // Réserve le passage avant d'appeler l'API : deux exécutions simultanées ne comptent qu'une fois
-    const stateRef = adminDoc("match_sync");
     const claimed = await db.runTransaction(async (t) => {
         const last = Number((await t.get(stateRef)).data()?.last_poll_at) || 0;
         // 30 s de marge : le planificateur n'est pas à la seconde près
-        if (!force && now - last < plan.intervalMinutes * 60_000 - 30_000) return false;
-        t.set(stateRef, { last_poll_at: now, interval_minutes: plan.intervalMinutes });
+        const wait = plan.intervalMinutes * MINUTE - MINUTE / 2;
+        if (!force && now - last < wait) return false;
+        t.set(stateRef, { last_poll_at: now, interval_minutes: plan.intervalMinutes, next_check_at: now + wait });
         return true;
     });
     if (!claimed) return "waiting";
+
+    if (isPaid) {
+        const finished = matches.filter(needsDetails);
+        const received = await syncDetails([...live, ...finished].map((m) => m.data.api_id));
+        // Une panne de l'API lève une erreur plus haut et n'use donc pas d'essai : on redemande à la minute suivante
+        await Promise.all(finished.map((m) => m.ref.update(received.has(m.data.api_id) ?
+            { details_synced: true } : { details_attempts: FieldValue.increment(1) })));
+        return "synced";
+    }
 
     for (const day of new Set(live.map((m) => utcDay(m.kickoff)))) await syncDay(day);
 
@@ -204,10 +260,9 @@ export const runLiveSync = async (now = Date.now(), force = false): Promise<"idl
     for (const match of after.filter((m) => needsDetails(m) || (plan.withLiveDetails && inPlay(m)))) {
         const finished = match.data.status === "FINISHED";
         try {
-            // Compté avant l'appel : un match en erreur n'est pas redemandé sans fin
             if (finished) await match.ref.update({ details_attempts: FieldValue.increment(1) });
-            const ok = await syncDetails(match.data.api_id);
-            if (finished && ok) await match.ref.update({ details_synced: true });
+            const received = await syncDetails([match.data.api_id]);
+            if (finished && received.size > 0) await match.ref.update({ details_synced: true });
         } catch (error) {
             logger.error("Match details error", { apiId: match.data.api_id, error: String(error) });
         }
@@ -228,16 +283,16 @@ const areApiCallsOn = async () => {
 
 export const scheduledFixtureSync = onSchedule(
     // 16 h en plus de 4 h : programmations tardives et cotes du lendemain
-    { schedule: "0 4,16 * * *", timeZone: "Africa/Casablanca", timeoutSeconds: TIMEOUT_SECONDS, maxInstances: 1 },
+    { schedule: "0 4,16 * * *", timeZone: "Africa/Casablanca", timeoutSeconds: TIMEOUT_SECONDS, maxInstances: 1, secrets: [SPORTS_API_KEY] },
     async () => { if (await areApiCallsOn()) await runDailySync(); }
 );
 
 export const scheduledLiveSync = onSchedule(
-    { schedule: "every 5 minutes", timeoutSeconds: 290, maxInstances: 1 },
+    { schedule: "every 1 minutes", timeoutSeconds: 290, maxInstances: 1, secrets: [SPORTS_API_KEY] },
     async () => {
         if (!await areApiCallsOn()) return;
         const result = await runLiveSync();
-        if (result !== "idle") logger.info("Live sync", { result });
+        if (result === "quota" || result === "synced") logger.info("Live sync", { result });
     }
 );
 
@@ -254,7 +309,7 @@ const orUnavailable = async <T>(work: Promise<T>) => work.catch((error) => {
 });
 
 /** Matchs d'un jour ({ date: "AAAA-MM-JJ" }), ou synchro complète sans date. */
-export const syncFixtures = onCall({ timeoutSeconds: TIMEOUT_SECONDS }, async (request) => {
+export const syncFixtures = onCall({ timeoutSeconds: TIMEOUT_SECONDS, secrets: [SPORTS_API_KEY] }, async (request) => {
     await requireSyncAdmin(request);
     const date = request.data?.date;
     if (date === undefined) return { success: true, count: await runDailySync() };
@@ -264,19 +319,19 @@ export const syncFixtures = onCall({ timeoutSeconds: TIMEOUT_SECONDS }, async (r
     return { success: true, count: await orUnavailable(syncDay(date)) };
 });
 
-export const syncLiveMatch = onCall(async (request) => {
+export const syncLiveMatch = onCall({ secrets: [SPORTS_API_KEY] }, async (request) => {
     await requireSyncAdmin(request);
     const apiId = request.data?.apiId;
     if (!Number.isInteger(apiId)) throw new HttpsError("invalid-argument", "apiId manquant.");
-    return { success: await orUnavailable(syncDetails(apiId)) };
+    return { success: await orUnavailable(syncDetails([apiId]).then((received) => received.size > 0)) };
 });
 
-export const syncAllLive = onCall({ timeoutSeconds: 290 }, async (request) => {
+export const syncAllLive = onCall({ timeoutSeconds: 290, secrets: [SPORTS_API_KEY] }, async (request) => {
     await requireSyncAdmin(request);
     return { success: true, result: await orUnavailable(runLiveSync(Date.now(), true)) };
 });
 
-export const syncStandings = onCall({ timeoutSeconds: 120 }, async (request) => {
+export const syncStandings = onCall({ timeoutSeconds: 120, secrets: [SPORTS_API_KEY] }, async (request) => {
     await requireSyncAdmin(request);
     const leagueId = request.data?.leagueId;
     return { success: await refreshStandings(leagueId ? [Number(leagueId)] : Object.keys(SUPPORTED_LEAGUES).map(Number)) };

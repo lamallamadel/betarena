@@ -2,13 +2,14 @@ import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/https";
+import { defineSecret } from "firebase-functions/params";
 import {
     getOrFetch,
     getStandingsKey,
     isCacheEnabled,
 } from "./cache";
 import { readFlags } from "./flags";
-import { utcDay } from "./syncPlan";
+import { FREE_LIMIT, utcDay } from "./syncPlan";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -17,18 +18,18 @@ if (!admin.apps.length) {
 const db = admin.firestore();
 const APP_ID = "botola-v1";
 
-// Vérifiée au premier appel API : sans clé, les autres fonctions et les tests se chargent quand même
-function validateApiKey(): string {
-  const apiKey = process.env.SPORTS_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      "Missing required environment variable: SPORTS_API_KEY. " +
-      "For local development, set it in functions/.env file. " +
-      "For production, use: firebase functions:config:set sports.api_key=YOUR_KEY " +
-      "or Firebase Secrets Manager: firebase functions:secrets:set SPORTS_API_KEY"
-    );
-  }
-  return apiKey;
+/**
+ * Clé API-Football, gardée dans Secret Manager : firebase functions:secrets:set SPORTS_API_KEY.
+ * Seules les fonctions qui la déclarent (`secrets: [SPORTS_API_KEY]`) y ont accès.
+ * Sur les émulateurs : functions/.secret.local.
+ */
+export const SPORTS_API_KEY = defineSecret("SPORTS_API_KEY");
+
+/** Vérifiée à l'appel : sans clé, les autres fonctions et les tests se chargent quand même. */
+function readApiKey(): string {
+    const apiKey = SPORTS_API_KEY.value().trim();
+    if (!apiKey) throw new Error("Clé API-Football absente : voir DEPLOYMENT.md (firebase functions:secrets:set SPORTS_API_KEY).");
+    return apiKey;
 }
 
 // API Configuration
@@ -288,14 +289,16 @@ async function updateApiHealth(success: boolean, error?: string) {
 // API FETCH HELPER (Direct, no cache)
 // ============================================
 
-/** Offre gratuite : 10 appels par minute. Les appels sont espacés, même lancés ensemble. */
-export const apiPacing = { minGapMs: 6500 };
-let nextSlot = 0;
+/** Les appels sont espacés, même lancés ensemble : 10 par minute avec l'offre gratuite, 5 par seconde avec l'offre Pro. */
+const FREE_GAP_MS = 6500;
+const PAID_GAP_MS = 250;
+/** Prudent jusqu'à la première réponse, qui indique l'offre. */
+let gapMs = FREE_GAP_MS;
+let lastSlot = 0;
 async function waitForSlot() {
     const now = Date.now();
-    const slot = Math.max(now, nextSlot);
-    nextSlot = slot + apiPacing.minGapMs;
-    if (slot > now) await new Promise((resolve) => setTimeout(resolve, slot - now));
+    lastSlot = Math.max(now, lastSlot + gapMs);
+    if (lastSlot > now) await new Promise((resolve) => setTimeout(resolve, lastSlot - now));
 }
 
 /**
@@ -307,7 +310,7 @@ export async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | 
     if (!isEnabled) throw new Error("Appels API coupés par un admin (interrupteurs).");
     const today = await db.doc(`artifacts/${APP_ID}/admin/api_monitoring/daily_stats/${utcDay(Date.now())}`).get();
     if (Number(today.data()?.total_calls) >= maxCalls) throw new Error(`Plafond de ${maxCalls} appels API par jour atteint (interrupteurs).`);
-    const apiKey = validateApiKey();
+    const apiKey = readApiKey();
     await waitForSlot();
     const startTime = Date.now();
     let statusCode: number | undefined;
@@ -328,7 +331,10 @@ export async function fetchFromApiDirect(endpoint: string): Promise<unknown[] | 
         const remaining = response.headers.get("x-ratelimit-requests-remaining");
         const limit = response.headers.get("x-ratelimit-requests-limit");
         if (remaining) quotaHeaders.remaining = parseInt(remaining, 10);
-        if (limit) quotaHeaders.limit = parseInt(limit, 10);
+        if (limit) {
+            quotaHeaders.limit = parseInt(limit, 10);
+            gapMs = quotaHeaders.limit > FREE_LIMIT ? PAID_GAP_MS : FREE_GAP_MS;
+        }
 
         const responseTime = Date.now() - startTime;
 

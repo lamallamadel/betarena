@@ -75,21 +75,7 @@ See .env.example for required variables.
 1. Sign up at https://dashboard.api-football.com/register
 2. Free plan: 100 requests/day (sufficient for testing)
 3. Copy your API key from the dashboard
-4. Add to `functions/.env`:
-   ```
-   SPORTS_API_KEY=your_key_here
-   ```
-
-### Runtime Validation
-
-The API key is validated on first use in `functions/src/sportsapi.ts`. If missing, you'll see:
-
-```
-Error: Missing required environment variable: SPORTS_API_KEY.
-For local development, set it in functions/.env file.
-For production, use: firebase functions:config:set sports.api_key=YOUR_KEY
-or Firebase Secrets Manager: firebase functions:secrets:set SPORTS_API_KEY
-```
+4. Save it as a Firebase secret: see "API-Football key" in [DEPLOYMENT.md](DEPLOYMENT.md). For the emulators, use `functions/.secret.local`. Never put it in `functions/.env`.
 
 ## Local Development
 
@@ -131,63 +117,7 @@ For production, you can:
 
 ### Cloud Functions
 
-**Option 1: Firebase Secrets Manager (Recommended)**
-
-```bash
-# Set the secret
-firebase functions:secrets:set SPORTS_API_KEY
-# You'll be prompted to enter the value
-
-# Deploy with secrets
-firebase deploy --only functions
-```
-
-Access in code:
-```typescript
-import { defineSecret } from 'firebase-functions/params';
-
-const sportsApiKey = defineSecret('SPORTS_API_KEY');
-
-export const myFunction = onRequest(
-  { secrets: [sportsApiKey] },
-  (req, res) => {
-    const key = sportsApiKey.value();
-    // Use key...
-  }
-);
-```
-
-**Option 2: Firebase Config (Legacy)**
-
-```bash
-# Set config
-firebase functions:config:set sports.api_key=YOUR_KEY
-
-# View config
-firebase functions:config:get
-
-# Deploy
-firebase deploy --only functions
-```
-
-Access in code:
-```typescript
-import * as functions from 'firebase-functions';
-
-const apiKey = functions.config().sports.api_key;
-```
-
-**Option 3: Environment Variables (Current Implementation)**
-
-The current implementation uses `process.env.SPORTS_API_KEY`. For production:
-
-```bash
-# Set via Firebase CLI before deploying
-export SPORTS_API_KEY=your_key
-firebase deploy --only functions
-```
-
-Or configure in your CI/CD pipeline (GitHub Actions, etc.).
+See "API-Football key" in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Security Best Practices
 
@@ -254,11 +184,7 @@ The validation script:
 
 **Cause**: `SPORTS_API_KEY` not set in production environment.
 
-**Solution**: Use Firebase Secrets Manager:
-```bash
-firebase functions:secrets:set SPORTS_API_KEY
-firebase deploy --only functions
-```
+**Solution**: see "API-Football key" in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Vite Build Shows `undefined` for Environment Variables
 
@@ -292,8 +218,6 @@ jobs:
       
       # Functions deployment
       - name: Deploy functions
-        env:
-          SPORTS_API_KEY: ${{ secrets.SPORTS_API_KEY }}
         run: |
           cd functions
           npm run deploy

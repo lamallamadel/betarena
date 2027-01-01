@@ -42,9 +42,6 @@ const REQUIRED_VARS = {
     'VITE_FIREBASE_APP_ID',
     'VITE_FIREBASE_MEASUREMENT_ID',
   ],
-  functions: [
-    'SPORTS_API_KEY',
-  ],
 };
 
 /**
@@ -143,6 +140,21 @@ function validateComponent(component, envFilePath, requiredVars) {
 }
 
 /**
+ * La clé API-Football est un secret Firebase. Restée aussi dans functions/.env, elle ferait
+ * échouer le déploiement (même nom utilisé deux fois).
+ */
+function validateFunctionsSecret() {
+  const envVars = loadEnvFile(path.join(__dirname, '..', 'functions', '.env')) || {};
+  if ('SPORTS_API_KEY' in envVars) {
+    console.error(`${colors.red}✗ Retire la ligne SPORTS_API_KEY de functions/.env${colors.reset}`);
+    console.log(`${colors.yellow}La clé se renseigne avec : firebase functions:secrets:set SPORTS_API_KEY --project crossteamz${colors.reset}`);
+    return false;
+  }
+  console.log(`${colors.green}✓ functions/.env ne contient pas la clé API${colors.reset}`);
+  return true;
+}
+
+/**
  * Main validation function
  */
 function main() {
@@ -168,12 +180,7 @@ function main() {
 
   // Validate functions
   if (validateFunctions) {
-    const functionsValid = validateComponent(
-      'Functions',
-      path.join(__dirname, '..', 'functions', '.env'),
-      REQUIRED_VARS.functions
-    );
-    allValid = allValid && functionsValid;
+    allValid = validateFunctionsSecret() && allValid;
   }
 
   // Summary

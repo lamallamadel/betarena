@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
     Users, TrendingUp, AlertTriangle, Trophy,
     ArrowUpRight, ArrowDownRight, Coins, MessageSquare,
-    Activity, Database, Clock, TrendingDown, Zap, DollarSign,
+    Activity, Database, Clock, TrendingDown, Zap, Gauge,
     Flag, Wifi
 } from 'lucide-react';
 import {
@@ -97,19 +97,13 @@ export const AdminDashboard: React.FC = () => {
         { name: 'Restant', value: currentQuota.remaining, color: CHART_COLORS.info },
     ];
 
-    // Calculate cost projections (free tier = 100 requests/day)
     const avgDailyCalls = dailyStats.length > 0
         ? Math.round(dailyStats.reduce((sum, s) => sum + s.total_calls, 0) / dailyStats.length)
         : 0;
 
     const projectedMonthlyCalls = avgDailyCalls * 30;
-    const freeLimit = 100 * 30; // 100/day * 30 days
-    const overageRequests = Math.max(0, projectedMonthlyCalls - freeLimit);
-    
-    // API-Football pricing: ~$50/month for 10K requests (avg)
-    const estimatedMonthlyCost = overageRequests > 0 
-        ? Math.round((overageRequests / 10000) * 50)
-        : 0;
+    // Offre prépayée : au-delà du plafond, l'API refuse les appels, sans surcoût
+    const isNearLimit = avgDailyCalls > currentQuota.limit * 0.9;
 
     const quotaStatus = currentQuota.usagePercent >= 90 ? 'critical' : 
                        currentQuota.usagePercent >= 70 ? 'warning' : 'good';
@@ -282,13 +276,13 @@ export const AdminDashboard: React.FC = () => {
 
                             <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-4">
                                 <div className="flex items-center gap-2 mb-2">
-                                    <DollarSign size={16} className="text-purple-400" />
-                                    <span className="text-xs font-semibold text-slate-400 uppercase">Coût Projeté</span>
+                                    <Gauge size={16} className="text-purple-400" />
+                                    <span className="text-xs font-semibold text-slate-400 uppercase">Plafond du jour</span>
                                 </div>
                                 <p className="text-2xl font-black text-white">
-                                    {estimatedMonthlyCost > 0 ? `$${estimatedMonthlyCost}` : 'Gratuit'}
+                                    {currentQuota.limit.toLocaleString('fr-FR')}
                                 </p>
-                                <p className="text-xs text-slate-500 mt-1">{projectedMonthlyCalls.toLocaleString()} req/mois</p>
+                                <p className="text-xs text-slate-500 mt-1">d’après l’abonnement, {projectedMonthlyCalls.toLocaleString('fr-FR')} req/mois prévues</p>
                             </div>
                         </div>
 
@@ -486,19 +480,16 @@ export const AdminDashboard: React.FC = () => {
                             </ResponsiveContainer>
                         </div>
 
-                        {/* Cost Projection Alert */}
-                        {estimatedMonthlyCost > 0 && (
+                        {/* Plafond bientôt atteint */}
+                        {isNearLimit && (
                             <div className="mt-6 bg-amber-500/10 border border-amber-500/50 rounded-xl p-4">
                                 <div className="flex items-start gap-3">
                                     <AlertTriangle className="text-amber-500 flex-shrink-0 mt-0.5" size={20} />
                                     <div className="flex-1">
-                                        <h4 className="font-bold text-amber-400 mb-1">Alerte Dépassement Quota Gratuit</h4>
+                                        <h4 className="font-bold text-amber-400 mb-1">Plafond d’appels presque atteint</h4>
                                         <p className="text-sm text-slate-300">
-                                            Avec une moyenne de <strong>{avgDailyCalls} requêtes/jour</strong>, vous dépasserez 
-                                            le quota gratuit (100/jour). Coût estimé: <strong>${estimatedMonthlyCost}/mois</strong>
-                                        </p>
-                                        <p className="text-xs text-slate-400 mt-2">
-                                            💡 Conseil: Optimisez les appels API en utilisant le cache local et réduisez la fréquence de polling.
+                                            Avec une moyenne de <strong>{avgDailyCalls} requêtes/jour</strong>, le plafond de l’abonnement
+                                            ({currentQuota.limit.toLocaleString('fr-FR')} par jour) est presque atteint. Au-delà, l’API refuse les appels jusqu’au lendemain.
                                         </p>
                                     </div>
                                 </div>

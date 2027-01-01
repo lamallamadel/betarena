@@ -101,12 +101,10 @@ jobs:
    cp .env.example .env
    ```
 
-3. **Edit `functions/.env` with your API keys:**
+3. **API-Football key, only if you sync real matches locally:** create `functions/.secret.local` (ignored by git)
    ```env
-   SPORTS_API_KEY=your_api_football_key_here
+   SPORTS_API_KEY=...
    ```
-   
-   Get your API key from [API-Football Dashboard](https://dashboard.api-football.com/)
 
 4. **Install dependencies:**
    ```bash
@@ -120,91 +118,21 @@ jobs:
 
 ### Production Deployment
 
-You have three options for managing environment variables in production:
+#### API-Football key
 
-#### Option 1: Firebase Secrets Manager (Recommended)
-
-Best for sensitive data like API keys. Secrets are encrypted and securely managed by Google Secret Manager.
+The key is a Firebase secret, bound to the six sync functions in `functions/src/matchSync.ts`. It is the only way to provide it.
 
 ```bash
-# Set the secret
-firebase functions:secrets:set SPORTS_API_KEY
-# Enter your API key when prompted
+# 1. Paste the key when asked; it is never written in the project
+firebase functions:secrets:set SPORTS_API_KEY --project crossteamz
 
-# Deploy functions
-firebase deploy --only functions
+# 2. Remove any SPORTS_API_KEY line from functions/.env (the deploy refuses a name used twice)
+
+# 3. Redeploy: a new key is only read after a deploy
+cd functions && npm run build && npm run deploy
 ```
 
-**View secrets:**
-```bash
-firebase functions:secrets:access SPORTS_API_KEY
-```
-
-**Update a secret:**
-```bash
-firebase functions:secrets:set SPORTS_API_KEY
-```
-
-#### Option 2: Firebase Functions Config (Legacy)
-
-Simpler but less secure. Config values are stored in Firebase's runtime config.
-
-```bash
-# Set config value
-firebase functions:config:set sports.api_key="YOUR_API_KEY"
-
-# Deploy functions
-firebase deploy --only functions
-```
-
-**View config:**
-```bash
-firebase functions:config:get
-```
-
-**In your code, access via:**
-```typescript
-const apiKey = functions.config().sports.api_key;
-```
-
-#### Option 3: CI/CD Environment Variables
-
-For automated deployments via GitHub Actions or similar:
-
-**GitHub Actions Example:**
-
-```yaml
-name: Deploy Functions
-on:
-  push:
-    branches: [main]
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: '22'
-      
-      - name: Install dependencies
-        run: |
-          cd functions
-          npm ci
-      
-      - name: Create .env file
-        run: |
-          cd functions
-          echo "SPORTS_API_KEY=${{ secrets.SPORTS_API_KEY }}" > .env
-      
-      - name: Deploy to Firebase
-        run: firebase deploy --only functions
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-```
+The plan is detected from the limit sent back by the API. On a free plan (100 calls) live scores are polled every 5 minutes at best; on a paid plan, every minute.
 
 ### Deployment Commands
 
@@ -315,10 +243,10 @@ grep -r "FIREBASE_API_KEY" src/
 
 ### Cloud Functions Issues
 
-**Error: `Missing required environment variable: SPORTS_API_KEY`**
+**Error: `Clé API-Football absente`**
 
-- For local: Ensure `functions/.env` exists with `SPORTS_API_KEY`
-- For production: Set secret via `firebase functions:secrets:set SPORTS_API_KEY`
+- For local: `functions/.secret.local` with `SPORTS_API_KEY=...`
+- For production: see "API-Football key" above
 
 **Functions deploy succeeds but API calls fail**
 
