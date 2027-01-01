@@ -10,7 +10,7 @@ const db = admin.firestore();
 const APP_ID = "botola-v1";
 
 /**
- * Blitz côté serveur : inscription (débit du droit d'entrée, RG-N03) et
+ * Blitz côté serveur : inscription gratuite et
  * composition (RG-N04). Les règles Firestore interdisent ces écritures au client.
  */
 
@@ -136,19 +136,10 @@ export const joinBlitz = onCall(async (request) => {
         const [tournDoc, userDoc, entryDoc] = await Promise.all([t.get(tournament), t.get(userRef), t.get(myEntry)]);
         assertOpen(tournDoc.data());
         if (!userDoc.exists) throw new HttpsError("failed-precondition", "Profil introuvable.");
-        // Sans ce contrôle, un double clic débitait deux fois le droit d'entrée
         if (entryDoc.exists) throw new HttpsError("already-exists", "Déjà inscrit à ce tournoi.");
 
         const tourn = tournDoc.data() || {};
-        const coins = Number(userDoc.data()?.coins) || 0;
-        const fee = Number(tourn.entry_fee) || 0;
-        if (coins < fee) throw new HttpsError("out-of-range", "Solde insuffisant.");
-
-        // RG-N03 : rake prélevé sur le droit d'entrée
-        const rake = Math.floor(fee * ((Number(tourn.rake_percent) || 0) / 100));
-        t.update(userRef, { coins: coins - fee });
         t.update(tournament, {
-            prize_pool: (Number(tourn.prize_pool) || 0) + (fee - rake),
             participant_count: (Number(tourn.participant_count) || 0) + 1,
         });
         t.set(myEntry, {
@@ -160,6 +151,7 @@ export const joinBlitz = onCall(async (request) => {
             total_score: 0,
             rank: 0,
             win_amount: 0,
+            entry_fee: 0,
             created_at: Date.now(),
         });
     });

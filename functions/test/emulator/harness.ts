@@ -83,7 +83,7 @@ export const until = async <T>(get: () => Promise<T>, isDone: (value: T) => bool
 const HOUR = 60 * 60 * 1000;
 export const newMatch = async (id: string, values: Record<string, unknown> = {}) => {
     await pub(`matches/${id}`).set({
-        id, home: "Raja", away: "Wydad", status: "SCHEDULED", score: { h: 0, a: 0 }, odds: { h: 2, n: 3, a: 4 },
+        id, home: "Raja", away: "Wydad", status: "SCHEDULED", score: { h: 0, a: 0 },
         kickoff_at: Timestamp.fromMillis(Date.now() + HOUR), ...values,
     });
     return pub(`matches/${id}`);

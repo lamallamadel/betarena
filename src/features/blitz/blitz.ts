@@ -35,7 +35,6 @@ export const submitBlitzLineup = async (tournamentId: string, playerIds: string[
 
 const ERROR_KEYS = {
     'functions/failed-precondition': 'blitz.error.closed',
-    'functions/out-of-range': 'purchase.notEnough',
     'functions/already-exists': 'blitz.error.joined',
 } as const;
 

@@ -40,7 +40,7 @@ export interface Prediction {
   matchId: string;
   type: PredictionType;
   selection: string;
-  odd: number;
+  /** 0 : gratuit. Plus que 0 : mise d'avant la gratuité, rendue par le serveur. */
   amount: number;
   gain: number;
   status: PredictionStatus;
@@ -160,9 +160,6 @@ export interface BlitzTournament {
   id: string;
   name: string;
   start_time: number;
-  entry_fee: number;
-  rake_percent: number;
-  prize_pool: number;
   participant_count: number;
   status: BlitzStatus;
 }

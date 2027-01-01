@@ -94,18 +94,6 @@ export interface ApiLineup {
     substitutes: ApiLineupPlayer[];
 }
 
-export interface ApiOddsResponse {
-    bookmakers: Array<{
-        id: number;
-        name: string;
-        bets: Array<{
-            id: number;
-            name: string;
-            values: Array<{ value: string; odd: string }>;
-        }>;
-    }>;
-}
-
 interface ApiStandingRecord {
     played: number;
     win: number;

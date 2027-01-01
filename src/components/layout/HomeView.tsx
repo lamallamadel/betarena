@@ -23,6 +23,7 @@ import type { DataStaleness, Match, Prediction } from '../../types/types';
 import { StandingsTable } from '../standings';
 import { LatestNews } from '../../features/news/components/LatestNews';
 import { dayKey } from '../../utils/dates';
+import { PREDICTION_REWARD } from '../../utils/rewards';
 import { FavoriteButton } from '../ui/FavoriteButton';
 import { PHOTOS } from '../ui/photos';
 import { SectionTitle } from '../ui/SectionTitle';
@@ -87,7 +88,7 @@ const MyPredictions: React.FC<{ matches: Match[]; byMatch: Record<string, Predic
                             {p.status === 'WON' ? t('match.won', { amount: p.gain ?? 0 })
                                 : p.status === 'LOST' ? t('bet.lost')
                                 : p.status === 'VOID' ? t('bet.refunded')
-                                : t('bet.stakeOf', { amount: p.amount })}
+                                : t('bet.rewardOf', { amount: PREDICTION_REWARD[p.type] })}
                         </span>
                     </Link>
                 </li>

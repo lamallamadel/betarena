@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SectionTitle } from '../../../components/ui/SectionTitle';
 import { useCoins } from '../../../hooks/useCoins';
 import { intlLocale } from '../../../i18n';
+import { BLITZ_REWARDS } from '../../../utils/rewards';
 import { PATHS } from '../../../routes/paths';
 import type { BlitzEntry, BlitzTournament } from '../../../types/types';
 import { countdown } from '../../fantasy/countdown';
@@ -48,8 +49,8 @@ export const BlitzList: React.FC<BlitzListProps> = ({ tournaments, entries, now,
                                         {' · '}{t('league.players', { value: tournament.participant_count })}
                                     </span>
                                 </span>
-                                <span className="basis-32"><span className="block text-sm text-muted">{t('blitz.pot')}</span><span className="font-display text-xl font-bold text-gold">{coins(tournament.prize_pool)}</span></span>
-                                <span className="basis-32"><span className="block text-sm text-muted">{t('blitz.fee')}</span><span className="font-display text-xl font-bold">{coins(tournament.entry_fee)}</span></span>
+                                <span className="basis-32"><span className="block text-sm text-muted">{t('blitz.firstReward')}</span><span className="font-display text-xl font-bold text-gold">{coins(BLITZ_REWARDS[0])}</span></span>
+                                <span className="basis-32"><span className="block text-sm text-muted">{t('blitz.fee')}</span><span className="font-display text-xl font-bold">{t('blitz.free')}</span></span>
                                 <span className="basis-36 font-semibold text-accent sm:text-end">{stateOf(tournament, phase)}</span>
                             </Link>
                         </li>

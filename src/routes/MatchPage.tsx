@@ -27,16 +27,14 @@ const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user,
     const [searchParams] = useSearchParams();
     const { isAdmin } = useAuth();
     const { events, newGoal } = useMatchEvents(match.id);
-    const { placeBet, history } = useBetting(user.uid, match.id, match.status);
+    const { placeBet, predictions } = useBetting(user.uid, match.id);
     const sharing = useModule('social_stories');
     const [isSharing, setIsSharing] = useState(false);
     useDocumentTitle(`${match.home} – ${match.away}`);
 
-    const predictions = history.filter((p) => p.matchId === match.id);
-
-    const handlePlaceBet = async (type: PredictionType, selection: string, amount: number) => {
+    const handlePlaceBet = async (type: PredictionType, selection: string) => {
         try {
-            await placeBet(type, selection, amount);
+            await placeBet(type, selection);
             showToast(t('bet.success'));
         } catch (e) {
             const closed = closedErrorKey(e);

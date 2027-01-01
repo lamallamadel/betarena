@@ -5,7 +5,6 @@ import { ClosedModule } from '../components/layout/ClosedModule';
 import { GameTabs, type GameTab } from '../components/layout/GameTabs';
 import { BannerHero } from '../components/ui/BannerHero';
 import { Notice } from '../components/ui/Notice';
-import { PurchaseDialog } from '../components/ui/PurchaseDialog';
 import { SectionTitle } from '../components/ui/SectionTitle';
 import { blitzErrorKey, joinBlitz, phaseOf } from '../features/blitz/blitz';
 import { BlitzDraft } from '../features/blitz/components/BlitzDraft';
@@ -19,10 +18,11 @@ import { useNow } from '../features/fantasy/hooks/useNow';
 import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useModule } from '../hooks/useModule';
+import { BLITZ_REWARDS } from '../utils/rewards';
 import { PATHS } from './paths';
 
 interface BlitzPageProps {
-    user: { uid: string; coins: number };
+    user: { uid: string };
     showToast: (message: string, type?: 'success' | 'error') => void;
 }
 
@@ -30,7 +30,7 @@ const Rules: React.FC = () => {
     const { t } = useTranslation();
     return (
         <ul className="max-w-2xl list-disc space-y-2 ps-5 pt-3">
-            {(['draw', 'team', 'points', 'prizes'] as const).map((rule) => <li key={rule}>{t(`blitz.rule.${rule}`)}</li>)}
+            {(['draw', 'team', 'points', 'prizes'] as const).map((rule) => <li key={rule}>{t(`blitz.rule.${rule}`, { first: BLITZ_REWARDS[0], second: BLITZ_REWARDS[1], third: BLITZ_REWARDS[2] })}</li>)}
         </ul>
     );
 };
@@ -89,6 +89,16 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     const tournament = tournaments.find((item) => item.id === id);
     if (!tournament) return page(<BannerHero title={t('nav.blitz')} subtitle={allLink} />, <Notice title={t('blitz.notFoundTitle')} text={t('blitz.notFoundText')} />);
 
+    const join = async () => {
+        setJoining(true);
+        try {
+            await joinBlitz(tournament.id);
+        } catch (error) {
+            showToast(t(blitzErrorKey(error)), 'error');
+        } finally {
+            setJoining(false);
+        }
+    };
     const phase = phaseOf(tournament, now);
     const entry = entries.find((item) => item.tournament_id === id);
     const lineup = entry?.selected_lineup ?? [];
@@ -100,7 +110,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
             <dl className="flex flex-wrap gap-x-8 gap-y-3">
                 {phase === 'open' && figure(t('blitz.start'), countdown(t, tournament.start_time - now))}
                 {entry?.settled && figure(t('blitz.myScore'), t('fantasy.points', { value: entry.total_score }))}
-                {figure(t('blitz.pot'), coins(tournament.prize_pool))}
+                {figure(t('blitz.firstReward'), coins(BLITZ_REWARDS[0]))}
             </dl>
         </BannerHero>
     );
@@ -113,18 +123,10 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
             <div className="max-w-2xl px-4 py-8 lg:px-6">
                 <h2 className="text-3xl font-extrabold">{t('blitz.rulesTitle')}</h2>
                 <Rules />
-                <button type="button" onClick={() => setJoining(true)} className="mt-6 min-h-12 rounded-xs bg-accent px-6 font-display text-lg font-bold text-on-accent hover:brightness-110">
-                    {t('blitz.join', { price: coins(tournament.entry_fee) })}
+                <button type="button" onClick={join} disabled={joining} className="mt-6 min-h-12 rounded-xs bg-accent px-6 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:opacity-60">
+                    {t(joining ? 'common.loading' : 'blitz.join')}
                 </button>
-                {joining && (
-                    <PurchaseDialog
-                        title={tournament.name} price={tournament.entry_fee} balance={user.coins} confirmLabel={t('blitz.joinConfirm')}
-                        errorText={(error) => t(blitzErrorKey(error))} onClose={() => setJoining(false)}
-                        onConfirm={async () => { await joinBlitz(tournament.id); setJoining(false); }}
-                    >
-                        <p className="pb-4 text-muted">{t('blitz.joinHint')}</p>
-                    </PurchaseDialog>
-                )}
+                <p className="pt-3 text-muted">{t('blitz.joinHint')}</p>
             </div>
         ));
     }

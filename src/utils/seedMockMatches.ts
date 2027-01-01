@@ -97,7 +97,6 @@ const KICKOFF_HOURS = [14, 16, 18, 20, 21];
 const pad = (n: number) => String(n).padStart(2, '0');
 const localDateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const randomGoals = () => Math.floor(Math.random() * 4);
-const randomOdd = (min: number, max: number) => Math.round((min + Math.random() * (max - min)) * 100) / 100;
 
 const eventsRef = () => collection(db, 'artifacts', APP_ID, 'public', 'data', 'match_events');
 
@@ -181,8 +180,8 @@ function buildStandings(name: string, league: MockLeague) {
 
 /**
  * Crée des matchs de J-2 à J+4 (heure locale) et les classements. Renvoie le nombre de matchs écrits.
- * Un match de test qui existe déjà n'est jamais réécrit : son score et ses cotes
- * restent ceux sur lesquels les joueurs ont parié.
+ * Un match de test qui existe déjà n'est jamais réécrit : son score
+ * reste celui sur lequel les joueurs ont pronostiqué.
  */
 export async function seedMockMatches(admin: { uid: string; name: string }): Promise<number> {
     assertDev();
@@ -262,7 +261,6 @@ export async function seedMockMatches(admin: { uid: string; name: string }): Pro
                     status,
                     minute,
                     score,
-                    odds: { h: randomOdd(1.5, 3.2), n: randomOdd(2.8, 3.6), a: randomOdd(1.8, 4.5) },
                     updated_at: serverTimestamp(),
                     ...(minute > 0 && offset === 0
                         ? { lineups: { confirmed: true, home: lineup(HOME_NAMES, true), away: lineup(AWAY_NAMES, false) } }
@@ -293,14 +291,13 @@ export async function countPendingMockBets(): Promise<number> {
 
 /**
  * Supprime tous les matchs, événements et classements marqués `is_mock: true`. Renvoie le nombre supprimé.
- * Refuse s'il reste des paris en attente sur ces matchs : leurs mises ne seraient
- * jamais remboursées (RG-A03), et seul le serveur peut créditer d'autres joueurs.
+ * Refuse s'il reste des pronostics en attente sur ces matchs : ils ne seraient jamais réglés.
  */
 export async function clearMockMatches(admin: { uid: string; name: string }): Promise<number> {
     assertDev();
     const pendingBets = await countPendingMockBets();
     if (pendingBets > 0) {
-        throw new Error(`${pendingBets} pari(s) en attente sur des matchs de test : suppression bloquée pour ne pas perdre les mises.`);
+        throw new Error(`${pendingBets} pronostic(s) en attente sur des matchs de test : termine ou annule d’abord ces matchs.`);
     }
     const isMock = where('is_mock', '==', true);
     const [snapshot, events, standings] = await Promise.all([matchesRef(), eventsRef(), mockStandingsRef()].map((ref) => getDocs(query(ref, isMock))));

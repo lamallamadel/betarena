@@ -9,12 +9,12 @@ export const SAMPLE_ARTICLES: NewsContent[] = [
         fr: {
             title: 'Botola : tes pronostics de la journée',
             summary: 'Vainqueur ou score exact, tout se joue avant le coup d’envoi.',
-            body: 'Chaque journée de Botola Pro est ouverte aux pronostics dès que le calendrier est connu. Choisis 1, N ou 2, puis ta mise en pièces.\n\nTon choix reste modifiable jusqu’au coup d’envoi. Si tu changes d’avis, ton ancienne mise t’est rendue.\n\n## Le score exact reste ouvert plus longtemps\n\nTu peux tenter un score exact jusqu’au début de la seconde période. C’est plus difficile, mais cela rapporte trois fois et demie ta mise.',
+            body: 'Chaque journée de Botola Pro est ouverte aux pronostics dès que le calendrier est connu. Choisis 1, N ou 2 : c’est gratuit.\n\nTon choix reste modifiable jusqu’au coup d’envoi.\n\n## Le score exact reste ouvert plus longtemps\n\nTu peux tenter un score exact jusqu’au début de la seconde période. C’est plus difficile, mais cela rapporte 200 pièces.',
         },
         ar: {
             title: 'البطولة: توقعاتك لهذه الجولة',
             summary: 'الفائز أو النتيجة الدقيقة، كل شيء يُحسم قبل صافرة البداية.',
-            body: 'كل جولة من البطولة الاحترافية مفتوحة للتوقعات بمجرد معرفة البرنامج. اختر 1 أو N أو 2 ثم حدد رهانك بالقطع.\n\nيمكنك تعديل اختيارك حتى انطلاق المباراة، وتُعاد إليك قطعك السابقة إذا غيرت رأيك.\n\n## النتيجة الدقيقة تبقى مفتوحة مدة أطول\n\nيمكنك تجربة النتيجة الدقيقة حتى بداية الشوط الثاني. الأمر أصعب، لكنه يمنحك ثلاثة أضعاف ونصف ما وضعته.',
+            body: 'كل جولة من البطولة الاحترافية مفتوحة للتوقعات بمجرد معرفة البرنامج. اختر 1 أو N أو 2، والمشاركة مجانية.\n\nيمكنك تعديل اختيارك حتى انطلاق المباراة.\n\n## النتيجة الدقيقة تبقى مفتوحة مدة أطول\n\nيمكنك تجربة النتيجة الدقيقة حتى بداية الشوط الثاني. الأمر أصعب، لكنه يمنحك 200 قطعة.',
         },
     },
     {
@@ -53,7 +53,7 @@ export const SAMPLE_ARTICLES: NewsContent[] = [
         fr: {
             title: 'Score exact ou 1N2 : le barème expliqué',
             summary: 'Ce que rapporte chaque type de pronostic.',
-            body: 'Un 1N2 rapporte ta mise multipliée par la cote du match. Un score exact rapporte trois fois et demie ta mise.\n\nSi un match est annulé ou reporté, ta mise t’est rendue.',
+            body: 'Un bon 1N2 rapporte 50 pièces, un score exact 200. Jouer est gratuit et tu ne perds jamais de pièces.\n\nSi un match est annulé ou reporté, ton pronostic est simplement annulé.',
         },
         ar: { title: '', summary: '', body: '' },
     },

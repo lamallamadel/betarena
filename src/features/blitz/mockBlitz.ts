@@ -22,7 +22,7 @@ export const openMockBlitz = async (admin: Admin) => {
     const id = `mock_${Date.now()}`;
     await setDoc(doc(tournamentsRef(), id), {
         is_mock: true, name: 'Blitz de test', status: 'OPEN', start_time: Date.now() + OPEN_MS,
-        entry_fee: 100, rake_percent: 10, prize_pool: 0, participant_count: 0,
+        participant_count: 0,
     });
     await logAdminAction(admin, 'OPEN_MOCK_BLITZ', {}, id);
 };

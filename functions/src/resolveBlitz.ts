@@ -6,6 +6,7 @@ import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { pointsFor, sumPoints, type PlayerStats, type Position } from "./fantasyScoring";
+import { BLITZ_REWARDS } from "./rewards";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -15,19 +16,13 @@ const db = admin.firestore();
 const APP_ID = "botola-v1";
 const TIMEOUT_SECONDS = 300;
 const BATCH_SIZE = 20;
-/** Part des participants payés, et partage du pot : 50 % au premier, 25 % au deuxième, 25 % entre les suivants. */
-const PAID_SHARE = 0.1;
-
 interface BlitzPlayer { player_reference_id: string; player: { position: Position } }
 
 const tournamentRef = (id: string) => db.doc(`artifacts/${APP_ID}/public/data/blitz_tournaments/${id}`);
 
-const prizeFor = (index: number, paidCount: number, pool: number): number => {
-    if (index >= paidCount) return 0;
-    if (index === 0) return Math.floor(pool * 0.5);
-    if (index === 1) return Math.floor(pool * 0.25);
-    return Math.floor(Math.floor(pool * 0.25) / (paidCount - 2));
-};
+/** Inscription payée avant la gratuité : rendue à la fin du tournoi. Les inscriptions actuelles portent `entry_fee: 0`. */
+const oldFeeOf = (entry: admin.firestore.DocumentData | undefined, tournament: admin.firestore.DocumentData | undefined) =>
+    Math.max(Number(entry?.entry_fee ?? tournament?.entry_fee) || 0, 0);
 
 const scoreOf = (lineup: BlitzPlayer[], stats: Map<string, PlayerStats>) => lineup.reduce((total, { player_reference_id: id, player }) => {
     const playerStats = stats.get(id);
@@ -36,7 +31,7 @@ const scoreOf = (lineup: BlitzPlayer[], stats: Map<string, PlayerStats>) => line
 }, 0);
 
 /**
- * Classe les équipes, paie les gagnants et publie le classement. Peut être relancé sans
+ * Classe les équipes, donne les récompenses fixes et publie le classement. Peut être relancé sans
  * payer deux fois. Sans statistiques, rien n'est calculé : les équipes attendent.
  */
 export const settleBlitz = async (tournamentId: string) => {
@@ -56,8 +51,7 @@ export const settleBlitz = async (tournamentId: string) => {
         .filter((d) => d.data().selected_lineup?.length > 0)
         .map((d) => ({ ref: d.ref, userId: d.data().user_id as string, createdAt: Number(d.data().created_at) || 0, score: scoreOf(d.data().selected_lineup, stats) }))
         .sort((a, b) => b.score - a.score || a.createdAt - b.createdAt);
-    const paidCount = Math.max(1, Math.floor(ranked.length * PAID_SHARE));
-    const pool = Number(tournament.data()?.prize_pool) || 0;
+    const refundOnly = entriesSnap.docs.filter((d) => !(d.data().selected_lineup?.length > 0) && oldFeeOf(d.data(), tournament.data()) > 0);
 
     for (let i = 0; i < ranked.length; i += BATCH_SIZE) {
         await Promise.all(ranked.slice(i, i + BATCH_SIZE).map((entry, offset) => db.runTransaction(async (t) => {
@@ -65,7 +59,7 @@ export const settleBlitz = async (tournamentId: string) => {
             const [current, profile] = await t.getAll(entry.ref, profileRef);
             if (current.data()?.settled) return;
             const rank = i + offset + 1;
-            const winAmount = prizeFor(rank - 1, paidCount, pool);
+            const winAmount = BLITZ_REWARDS[rank - 1] ?? 0;
             t.update(entry.ref, { total_score: entry.score, rank, win_amount: winAmount, settled: true });
             t.set(ref.collection("leaderboard").doc(entry.userId), {
                 user_id: entry.userId,
@@ -76,8 +70,19 @@ export const settleBlitz = async (tournamentId: string) => {
                 win_amount: winAmount,
                 created_at: entry.createdAt,
             });
-            if (winAmount > 0 && profile.exists) t.update(profileRef, { coins: FieldValue.increment(winAmount) });
+            const credit = winAmount + oldFeeOf(current.data(), tournament.data());
+            if (credit > 0 && profile.exists) t.update(profileRef, { coins: FieldValue.increment(credit) });
         })));
+    }
+    // Inscrits payants d'avant, sans équipe : pas de classement, mais l'inscription est rendue
+    for (const entry of refundOnly) {
+        await db.runTransaction(async (t) => {
+            const profileRef = db.doc(`artifacts/${APP_ID}/users/${entry.data().user_id}/data/profile`);
+            const [current, profile] = await t.getAll(entry.ref, profileRef);
+            if (current.data()?.fee_refunded) return;
+            t.update(entry.ref, { fee_refunded: true });
+            if (profile.exists) t.update(profileRef, { coins: FieldValue.increment(oldFeeOf(current.data(), tournament.data())) });
+        });
     }
     await ref.update({ settled_at: Date.now() });
     logger.info("Blitz settled", { tournamentId, entries: ranked.length });

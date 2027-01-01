@@ -8,6 +8,8 @@ import { onDocumentUpdated } from "firebase-functions/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import { addLeaguePoints, readScoringLeagues } from "./leagues";
+import { oldStakeOf } from "./oldStake";
+import { PREDICTION_REWARD } from "./rewards";
 
 // Initialize admin if not already initialized
 if (!admin.apps.length) {
@@ -28,10 +30,8 @@ interface Prediction {
     matchId: string;
     type: PredictionType;
     selection: string;
-    amount: number;
-    odd: number | null;
-    potentialGain?: number;
-    source?: string;
+    /** Mise d'avant la gratuité, toujours rendue. 0 pour les pronostics actuels. */
+    amount?: number;
     status: PredictionStatus;
 }
 
@@ -49,19 +49,6 @@ interface MatchResult {
         team: "home" | "away";
     }>;
 }
-
-interface CompetitionRules {
-    calculation_mode: "ODDS_MULTIPLIER" | "FIXED";
-    points_correct_1n2: number;
-    points_correct_score: number;
-}
-
-// Default rules if competition rules not found
-const DEFAULT_RULES: CompetitionRules = {
-    calculation_mode: "FIXED",
-    points_correct_1n2: 200,
-    points_correct_score: 1000,
-};
 
 // ============================================
 // CORE RESOLUTION LOGIC
@@ -84,44 +71,18 @@ const determineWinner = (
 };
 
 /**
- * RG-B02: Calcule le gain selon le mode
- */
-const calculateGain = (
-    prediction: { type: PredictionType; amount: number; odd: number | null; potentialGain?: number; source?: string },
-    rules: CompetitionRules
-): number => {
-    // Gain calculé par le serveur au moment de la mise (placeBet) : il fait foi.
-    // Les anciens paris écrits par le client (sans source "server") sont recalculés :
-    // leur potentialGain a pu être forgé.
-    if (prediction.source === "server" && typeof prediction.potentialGain === "number" && prediction.potentialGain > 0) {
-        return prediction.potentialGain;
-    }
-    if (rules.calculation_mode === "FIXED") {
-        if (prediction.type === "1N2") return rules.points_correct_1n2;
-        if (prediction.type === "EXACT_SCORE") return rules.points_correct_score;
-        return 500; // PENALTY_MISS default
-    } else {
-        if (prediction.odd) {
-            return Math.floor(prediction.amount * prediction.odd);
-        }
-        return prediction.amount * 2; // Fallback
-    }
-};
-
-/**
  * RG-B01: Résout un pari Penalty Miss
  * Saved/Missed/Woodwork = GAGNANT (car pas de but)
  */
 const resolvePenaltyBet = (
     prediction: Prediction,
-    penaltyEvents: MatchResult["penaltyEvents"],
-    rules: CompetitionRules
+    penaltyEvents: MatchResult["penaltyEvents"]
 ): { status: PredictionStatus; gain: number; reason?: string } => {
     if (!penaltyEvents || penaltyEvents.length === 0) {
-        // Pas d'événements penalty - VOID + remboursement
+        // Pas d'événements penalty - pronostic annulé
         return {
             status: "VOID",
-            gain: prediction.amount,
+            gain: 0,
             reason: "Aucun penalty tiré durant le match",
         };
     }
@@ -133,10 +94,10 @@ const resolvePenaltyBet = (
     );
 
     if (!playerPenalty) {
-        // Le joueur n'a pas tiré - VOID + remboursement
+        // Le joueur n'a pas tiré - pronostic annulé
         return {
             status: "VOID",
-            gain: prediction.amount,
+            gain: 0,
             reason: `${playerName} n'a pas tiré de penalty`,
         };
     }
@@ -149,7 +110,7 @@ const resolvePenaltyBet = (
     ) {
         return {
             status: "WON",
-            gain: calculateGain(prediction, rules),
+            gain: PREDICTION_REWARD[prediction.type],
         };
     }
 
@@ -162,8 +123,7 @@ const resolvePenaltyBet = (
  */
 const resolveBet = (
     prediction: Prediction,
-    match: MatchResult,
-    rules: CompetitionRules
+    match: MatchResult
 ): { status: PredictionStatus; gain: number; reason?: string } => {
     const winner = determineWinner(
         match.score,
@@ -177,12 +137,12 @@ const resolveBet = (
         if (match.hadPenaltyShootout && prediction.selection === "N") {
             return {
                 status: "VOID",
-                gain: prediction.amount,
+                gain: 0,
                 reason: "Match avec prolongations/TAB",
             };
         }
         if (prediction.selection === winner) {
-            return { status: "WON", gain: calculateGain(prediction, rules) };
+            return { status: "WON", gain: PREDICTION_REWARD[prediction.type] };
         }
         return { status: "LOST", gain: 0 };
     }
@@ -190,14 +150,14 @@ const resolveBet = (
     // Type EXACT_SCORE
     if (prediction.type === "EXACT_SCORE") {
         if (prediction.selection === finalScore) {
-            return { status: "WON", gain: calculateGain(prediction, rules) };
+            return { status: "WON", gain: PREDICTION_REWARD[prediction.type] };
         }
         return { status: "LOST", gain: 0 };
     }
 
     // Type PENALTY_MISS
     if (prediction.type === "PENALTY_MISS") {
-        return resolvePenaltyBet(prediction, match.penaltyEvents, rules);
+        return resolvePenaltyBet(prediction, match.penaltyEvents);
     }
 
     return { status: "LOST", gain: 0 };
@@ -242,7 +202,7 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
             const prediction = { id: betDoc.id, userId, ...betDoc.data() } as Prediction;
 
             // 2. Résoudre le pari
-            const result = resolveBet(prediction, matchResult, DEFAULT_RULES);
+            const result = resolveBet(prediction, matchResult);
 
             // 3. Transaction atomique: update pari + créditer wallet
             await db.runTransaction(async (t: admin.firestore.Transaction) => {
@@ -263,17 +223,18 @@ const resolveMatchBets = async (matchResult: MatchResult): Promise<{
                     ? await readScoringLeagues(t, userId, prediction.type, matchResult.kickoff)
                     : [];
 
+                const refund = oldStakeOf(freshBet.data());
                 // Update prediction status
                 t.update(betDoc.ref, {
                     status: result.status,
                     resolvedAt: Date.now(),
                     gain: result.gain,
                     reason: result.reason || null,
+                    ...(refund > 0 ? { refund } : {}),
                 });
 
-                // Créditer le wallet si WON ou VOID
-                if (result.status === "WON" || result.status === "VOID") {
-                    t.update(userProfileRef, { coins: currentCoins + result.gain });
+                if (result.gain + refund > 0) {
+                    t.update(userProfileRef, { coins: currentCoins + result.gain + refund });
                 }
 
                 // Update exact_score_count si applicable
@@ -348,7 +309,7 @@ export const resolveMatch = onRequest(async (req, res) => {
 });
 
 /**
- * RG-A06: Rembourse tous les paris PENDING d'un match annulé/reporté
+ * RG-A06 : annule les pronostics en attente d'un match annulé ou reporté, et rend les anciennes mises
  */
 const refundMatchBets = async (matchId: string, reason: string): Promise<number> => {
     let refunded = 0;
@@ -359,8 +320,6 @@ const refundMatchBets = async (matchId: string, reason: string): Promise<number>
         for (const betDoc of pendingBets) {
             const userId = betDoc.ref.parent.parent?.id;
             if (!userId) continue;
-            const prediction = betDoc.data();
-
             await db.runTransaction(async (t: admin.firestore.Transaction) => {
                 const userProfileRef = db
                     .collection("artifacts")
@@ -374,15 +333,17 @@ const refundMatchBets = async (matchId: string, reason: string): Promise<number>
                 const freshBet = await t.get(betDoc.ref);
                 if (freshBet.data()?.status !== "PENDING") return;
                 const currentCoins = profileDoc.data()?.coins || 0;
+                const refund = oldStakeOf(freshBet.data());
 
                 t.update(betDoc.ref, {
                     status: "VOID",
                     resolvedAt: Date.now(),
-                    gain: prediction.amount,
+                    gain: 0,
                     reason,
+                    ...(refund > 0 ? { refund } : {}),
                 });
 
-                t.update(userProfileRef, { coins: currentCoins + prediction.amount });
+                if (refund > 0) t.update(userProfileRef, { coins: currentCoins + refund });
             });
 
             refunded++;
@@ -394,7 +355,7 @@ const refundMatchBets = async (matchId: string, reason: string): Promise<number>
 
 /**
  * Firestore trigger: Auto-resolve when match status changes to FINISHED,
- * or refund all bets if CANCELLED/POSTPONED (RG-A06)
+ * or void all predictions if CANCELLED/POSTPONED (RG-A06)
  */
 export const onMatchFinished = onDocumentUpdated(
     // Chemin réel des matchs (synchro API, admin, matchs de test)
@@ -410,14 +371,14 @@ export const onMatchFinished = onDocumentUpdated(
             await resolveMatchBets(toMatchResult(event.params.matchId, after));
         }
 
-        // RG-A06: Remboursement batch si match annulé ou reporté
+        // RG-A06 : match annulé ou reporté
         if (after.status === "CANCELLED" || after.status === "POSTPONED") {
-            logger.info(`Refunding bets for ${after.status} match ${event.params.matchId}`);
+            logger.info(`Voiding predictions for ${after.status} match ${event.params.matchId}`);
             const refunded = await refundMatchBets(
                 event.params.matchId,
-                `Match ${after.status.toLowerCase()} — remboursement automatique`
+                `Match ${after.status.toLowerCase()} — pronostic annulé`
             );
-            logger.info(`Refunded ${refunded} bets for match ${event.params.matchId}`);
+            logger.info(`Voided ${refunded} predictions for match ${event.params.matchId}`);
         }
     }
 );

@@ -4,6 +4,8 @@ import * as admin from "firebase-admin";
 import { requireOpen } from "./flags";
 import { FieldValue } from "firebase-admin/firestore";
 import { levelFor } from "./levels";
+import { oldStakeOf } from "./oldStake";
+import { PREDICTION_REWARD } from "./rewards";
 
 if (!admin.apps.length) {
     admin.initializeApp();
@@ -24,15 +26,6 @@ const APP_ID = "botola-v1";
 
 const START_COINS = 500;
 const REFERRAL_BONUS = 200;
-const MIN_STAKE = 10;
-const MAX_STAKE = 10000;
-// Gains pour une mise de référence de 100, quand le match n'a pas de cote.
-// EXACT_SCORE = 3,5x : c'est la cote affichée par MatchCenterView (garder les deux alignés).
-const FIXED_GAIN_PER_100: Record<string, number> = {
-    "1N2": 200,
-    "EXACT_SCORE": 350,
-    "PENALTY_MISS": 500,
-};
 /** La 2e mi-temps commence au plus tôt 60 minutes après le coup d'envoi. Même délai dans src/features/match/status.ts. */
 const SECOND_HALF_AFTER_MS = 60 * 60 * 1000;
 const DAILY_BONUS_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -136,25 +129,24 @@ export const createProfile = onCall(async (request) => {
 });
 
 // ============================================
-// PARIS (RG-A01, RG-A02, RG-A03)
+// PRONOSTICS (RG-A01, RG-A02, RG-A03)
 // ============================================
 
-/** Choix 1N2 → champ du match (cotes et votes). */
+/** Choix 1N2 → champ des votes du match. */
 const VOTE_KEYS: Record<string, "h" | "n" | "a"> = { "1": "h", "N": "n", "2": "a" };
 
+/**
+ * Enregistre un pronostic gratuit. Récompense fixe s'il est juste, rien à perdre sinon.
+ * Le nom et le paramètre `amount` datent des mises : ce dernier est ignoré.
+ */
 export const placeBet = onCall(async (request) => {
     const uid = requireUid(request);
     await requireOpen(uid);
-    const { matchId, type, selection, amount } = (request.data || {}) as {
-        matchId?: string; type?: string; selection?: string; amount?: number;
-    };
+    const { matchId, type, selection } = (request.data || {}) as { matchId?: string; type?: string; selection?: string };
 
-    if (!matchId || typeof matchId !== "string") throw new HttpsError("invalid-argument", "Match manquant.");
-    if (!type || !(type in FIXED_GAIN_PER_100)) throw new HttpsError("invalid-argument", "Type de pari invalide.");
-    if (!Number.isInteger(amount) || (amount as number) < MIN_STAKE || (amount as number) > MAX_STAKE) {
-        throw new HttpsError("invalid-argument", `Mise invalide (entre ${MIN_STAKE} et ${MAX_STAKE}).`);
-    }
-    const stake = amount as number;
+    if (!matchId || typeof matchId !== "string" || matchId.includes("/")) throw new HttpsError("invalid-argument", "Match manquant.");
+    if (!type || !Object.keys(PREDICTION_REWARD).includes(type)) throw new HttpsError("invalid-argument", "Type de pronostic invalide.");
+    const reward = PREDICTION_REWARD[type as keyof typeof PREDICTION_REWARD];
     const sel = String(selection || "");
     if (type === "1N2" && !["1", "N", "2"].includes(sel)) {
         throw new HttpsError("invalid-argument", "Sélection 1N2 invalide.");
@@ -178,41 +170,30 @@ export const placeBet = onCall(async (request) => {
         const status = String(match.status || "");
 
         // Statut lu sur le match en base, jamais celui envoyé par le client
-        if (CLOSED.includes(status)) throw new HttpsError("failed-precondition", "Paris fermés pour ce match.");
+        if (CLOSED.includes(status)) throw new HttpsError("failed-precondition", "Pronostics fermés pour ce match.");
         if (type === "1N2" && !PRE_KICKOFF.includes(status)) {
-            throw new HttpsError("failed-precondition", "Paris 1N2 fermés (match commencé).");
+            throw new HttpsError("failed-precondition", "Pronostic du vainqueur fermé (match commencé).");
         }
         if (type === "EXACT_SCORE" && status === "LIVE_2ND_HALF") {
-            throw new HttpsError("failed-precondition", "Paris score fermés (2ème mi-temps commencée).");
+            throw new HttpsError("failed-precondition", "Score exact fermé (2e mi-temps commencée).");
         }
 
         // Les scores arrivent avec quelques minutes de retard : l'heure ferme aussi les pronostics
         const kickoff: number | undefined = match.kickoff_at?.toMillis?.();
         if (kickoff && Date.now() >= kickoff + (type === "EXACT_SCORE" ? SECOND_HALF_AFTER_MS : 0)) {
-            throw new HttpsError("failed-precondition", "Paris fermés : le match a commencé.");
+            throw new HttpsError("failed-precondition", "Pronostics fermés : le match a commencé.");
         }
 
-        // RG-A03 : upsert, l'ancienne mise est remboursée dans la même transaction
+        // RG-A03 : un seul pronostic par match et par type, modifiable. Une mise d'avant la gratuité est rendue.
         const previous = predSnap.exists ? predSnap.data() || {} : null;
         if (previous && previous.status !== "PENDING") {
-            throw new HttpsError("failed-precondition", "Ce pari est déjà résolu.");
+            throw new HttpsError("failed-precondition", "Ce pronostic est déjà réglé.");
         }
-        const previousStake = previous ? Number(previous.amount) || 0 : 0;
-        const coins = Number(userSnap.data()?.coins) || 0;
-        const available = coins + previousStake;
-        if (available < stake) {
-            throw new HttpsError("failed-precondition", `Solde insuffisant (disponible : ${available}, requis : ${stake}).`);
-        }
-
-        // Cote lue sur le match (1N2) ; sinon barème forfaitaire proportionnel à la mise
-        const oddKey = VOTE_KEYS[sel];
-        const odd = type === "1N2" && match.odds && typeof match.odds[oddKey] === "number" ? match.odds[oddKey] : null;
-        const potentialGain = odd
-            ? Math.floor(stake * odd)
-            : Math.floor(stake * (FIXED_GAIN_PER_100[type] / 100));
+        const oldStake = oldStakeOf(previous);
+        const balance = (Number(userSnap.data()?.coins) || 0) + oldStake;
 
         // Votes de la communauté (RG-A04), affichés en % sur le match. Un vote par joueur :
-        // changer de choix déplace le vote. voteCounted distingue les paris d'avant ce compteur.
+        // changer de choix déplace le vote. voteCounted distingue les pronostics d'avant ce compteur.
         // Limite : ~1 écriture/s par match ; au-delà, passer à un compteur réparti.
         if (type === "1N2") {
             const previousKey = previous?.voteCounted ? VOTE_KEYS[String(previous.selection)] : undefined;
@@ -224,22 +205,20 @@ export const placeBet = onCall(async (request) => {
             }
         }
 
-        t.update(userRef, { coins: available - stake });
+        if (oldStake > 0) t.update(userRef, { coins: balance });
         t.set(predRef, {
             userId: uid,
             matchId,
             type,
             selection: sel,
-            amount: stake,
-            odd,
-            potentialGain,
+            amount: 0,
+            potentialGain: reward,
             status: "PENDING",
             timestamp: Date.now(),
-            // Seuls les paris marqués "server" voient leur potentialGain payé tel quel
             source: "server",
             ...(type === "1N2" ? { voteCounted: true } : {}),
         });
-        return { balance: available - stake, potentialGain };
+        return { balance, potentialGain: reward };
     });
 
     return result;

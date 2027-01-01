@@ -17,10 +17,9 @@ import {
     type ApiEvent,
     type ApiFixture,
     type ApiLineup,
-    type ApiOddsResponse,
 } from "./sportsapi";
 import { readFlags } from "./flags";
-import { FREE_LIMIT, FREE_POLL_MINUTES, MATCHES_PER_CALL, planLiveSync, SAFETY_CALLS, utcDay } from "./syncPlan";
+import { FREE_LIMIT, FREE_POLL_MINUTES, MATCHES_PER_CALL, planLiveSync, utcDay } from "./syncPlan";
 
 /**
  * Synchro des matchs. L'offre gratuite d'API-Football refuse la saison en cours, mais
@@ -38,11 +37,6 @@ const PAID_DAYS_AHEAD = 7;
 /** Au-delà, un match resté « en cours » attend la synchro du matin. */
 const LIVE_WINDOW = 4 * 60 * 60 * 1000;
 const FINAL = ["FINISHED", "CANCELLED", "POSTPONED"];
-const BET365 = 8;
-const MATCH_WINNER = 1;
-const MAX_ODDS_PER_RUN = 20;
-/** Offre gratuite : appels laissés aux scores du jour, que la recherche des cotes n'entame pas. */
-const LIVE_RESERVE = 40;
 const MAX_DETAIL_ATTEMPTS = 3;
 const TIMEOUT_SECONDS = 540;
 
@@ -151,14 +145,6 @@ const syncDetails = async (apiIds: number[]) => {
     return received;
 };
 
-const syncOdds = async (apiId: number) => {
-    const [response] = (await fetchFromApiDirect(`/odds?fixture=${apiId}&bookmaker=${BET365}`) || []) as ApiOddsResponse[];
-    const values = response?.bookmakers?.[0]?.bets?.find((bet) => bet.id === MATCH_WINNER)?.values || [];
-    const odd = (name: string) => parseFloat(values.find((v) => v.value === name)?.odd || "");
-    const odds = { h: odd("Home"), n: odd("Draw"), a: odd("Away") };
-    if (Object.values(odds).every((value) => value > 1)) await getMatchRef(`api_${apiId}`).update({ odds });
-};
-
 const matchesBetween = async (from: number, to: number) => {
     const snap = await matchesRef()
         .where("kickoff_at", ">=", Timestamp.fromMillis(from))
@@ -168,7 +154,7 @@ const matchesBetween = async (from: number, to: number) => {
         .filter((m) => m.data.api_id && !m.data.is_mock && !m.data.isLocked);
 };
 
-/** Calendrier, puis cotes des matchs à venir (la Botola d'abord), puis classements si l'offre les donne. */
+/** Calendrier, puis classements si l'offre les donne. */
 export const runDailySync = async (now = Date.now()) => {
     let count = 0;
     const loadDays = async (offsets: number[]) => {
@@ -185,19 +171,6 @@ export const runDailySync = async (now = Date.now()) => {
     await loadDays([0, 1, -1]);
     const { isPaid } = await readQuota(now);
     if (isPaid) await loadDays(Array.from({ length: PAID_DAYS_AHEAD - 1 }, (_, i) => i + 2));
-
-    const upcoming = (await matchesBetween(now, now + 2 * DAY))
-        .filter((m) => m.data.status === "SCHEDULED" && !m.data.odds)
-        .sort((a, b) => b.data.league_id - a.data.league_id || a.kickoff - b.kickoff)
-        .slice(0, MAX_ODDS_PER_RUN);
-    for (const match of upcoming) {
-        if ((await readQuota(now)).left <= (isPaid ? SAFETY_CALLS : LIVE_RESERVE)) break;
-        try {
-            await syncOdds(match.data.api_id);
-        } catch (error) {
-            logger.warn("Odds sync error", { apiId: match.data.api_id, error: String(error) });
-        }
-    }
 
     if (isPaid) await refreshStandings(Object.keys(SUPPORTED_LEAGUES).map(Number));
     logger.info("Daily sync done", { count, isPaid });
@@ -282,7 +255,7 @@ const areApiCallsOn = async () => {
 };
 
 export const scheduledFixtureSync = onSchedule(
-    // 16 h en plus de 4 h : programmations tardives et cotes du lendemain
+    // 16 h en plus de 4 h : programmations tardives
     { schedule: "0 4,16 * * *", timeZone: "Africa/Casablanca", timeoutSeconds: TIMEOUT_SECONDS, maxInstances: 1, secrets: [SPORTS_API_KEY] },
     async () => { if (await areApiCallsOn()) await runDailySync(); }
 );

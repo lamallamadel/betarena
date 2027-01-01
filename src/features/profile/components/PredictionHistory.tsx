@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { intlLocale } from '../../../i18n';
 import { PATHS } from '../../../routes/paths';
 import type { Prediction } from '../../../types/types';
+import { PREDICTION_REWARD } from '../../../utils/rewards';
 import { PredictionLabel } from '../../match/components/PredictionLabel';
 import { useMatchesByIds } from '../../match/hooks/useMatchesByIds';
 import { hasScore } from '../../match/status';
@@ -36,7 +37,7 @@ export const PredictionHistory: React.FC<{ predictions: Prediction[] }> = ({ pre
                             </span>
                             <span className="text-end">
                                 <span className={`block font-display text-lg font-bold ${p.status === 'WON' ? 'text-accent' : p.status === 'LOST' ? 'text-live' : 'text-muted'}`}>{outcome}</span>
-                                <span className="text-sm text-muted">{t('bet.stakeOf', { amount: p.amount })}</span>
+                                {p.status === 'PENDING' && <span className="text-sm text-muted">{t('bet.rewardOf', { amount: PREDICTION_REWARD[p.type] })}</span>}
                             </span>
                         </>
                     );

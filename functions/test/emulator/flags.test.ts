@@ -6,8 +6,9 @@ import { at, call, callHttp, coins, newMatch, newPlayer, pub, read, setFlags, un
 const closing = (...modules: (keyof FeatureFlagsConfig["experimental_features"])[]) => setFlags({
     ...DEFAULT_FLAGS, experimental_features: { ...DEFAULT_FLAGS.experimental_features, ...Object.fromEntries(modules.map((m) => [m, false])) },
 });
+/** Tournoi d'avant la gratuité : il annonce encore une inscription à 100 pièces. */
 const newTournament = (id: string) => pub(`blitz_tournaments/${id}`).set({
-    name: id, status: "OPEN", start_time: Date.now() + 3_600_000, entry_fee: 100, rake_percent: 10, prize_pool: 0, participant_count: 0,
+    name: id, status: "OPEN", start_time: Date.now() + 3_600_000, entry_fee: 100, rake_percent: 10, prize_pool: 90, participant_count: 0,
 });
 
 beforeEach(() => setFlags(null));
@@ -25,7 +26,7 @@ test("Blitz coupé : inscription et équipe refusées, rien n'est débité ; rou
     assert.equal(await coins(player.uid), 500);
     await setFlags(DEFAULT_FLAGS);
     assert.deepEqual((await call(player, "joinBlitz", { tournamentId: "coupe" })).result, { ok: true });
-    assert.equal(await coins(player.uid), 400);
+    assert.equal(await coins(player.uid), 500, "inscription gratuite");
 });
 
 test("un tournoi commencé est payé même si Blitz est en pause", async () => {
@@ -39,10 +40,15 @@ test("un tournoi commencé est payé même si Blitz est en pause", async () => {
     assert.deepEqual((await call(player, "submitBlitzLineup", { tournamentId: "paye", playerIds })).result, { ok: true });
     await pub(`blitz_tournaments/paye/stats/${playerIds[0]}`).set({ minutes: 90, goals: 0, assists: 0, yellow: 0, red: 0, conceded: 0 });
     await closing("blitz_mode");
+    // Inscrit payant d'avant, sans équipe : son inscription lui est rendue
+    const old = await newPlayer({ coins: 400 });
+    await at(`users/${old.uid}/blitz_entries/paye`).set({ tournament_id: "paye", user_id: old.uid, selected_lineup: [] });
     await pub("blitz_tournaments/paye").update({ status: "COMPLETED" });
     const result = await until(() => read(entry), (e) => e?.settled === true, "Blitz payé");
     assert.equal(result?.total_score, 6);
-    assert.equal(await coins(player.uid), 400 + result?.win_amount);
+    assert.equal(result?.win_amount, 500, "récompense fixe, quelle que soit la cagnotte");
+    assert.equal(await coins(player.uid), 1000);
+    assert.equal(await until(() => coins(old.uid), (value) => value !== 400, "inscription rendue"), 500);
 });
 
 test("les anciens réglages « false » ne ferment pas Blitz", async () => {

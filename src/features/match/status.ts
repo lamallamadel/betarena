@@ -23,7 +23,7 @@ export const isExactScoreOpen = (match: Timing) =>
 
 export type Choice = '1' | 'N' | '2';
 export const CHOICES: Choice[] = ['1', 'N', '2'];
-/** Choix 1N2 → clé des cotes et des votes du match. */
+/** Choix 1N2 → clé des votes du match. */
 export const CHOICE_KEY = { '1': 'h', N: 'n', '2': 'a' } as const;
 
 /** Votes de la communauté en %, ou null si personne n'a encore voté. */

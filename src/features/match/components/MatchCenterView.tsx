@@ -19,7 +19,7 @@ interface MatchCenterViewProps {
     user: RichUserProfile;
     predictions: Prediction[];
     initialChoice?: Choice;
-    onPlaceBet: (type: '1N2' | 'EXACT_SCORE', selection: string, amount: number) => Promise<void>;
+    onPlaceBet: (type: '1N2' | 'EXACT_SCORE', selection: string) => Promise<void>;
     onBack: () => void;
     /** Absent : partage en pause. */
     onShare?: () => void;
@@ -141,7 +141,7 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
                 </div>
                 <div className="max-md:order-first md:col-start-2 md:row-span-2 md:row-start-1 md:border-s md:border-line xl:col-start-3 xl:row-span-1">
                     <Section title={t('bet.title')} className={only('bet')}>
-                        <BetPanel match={match} coins={user.coins} predictions={predictions} initialChoice={initialChoice} onPlaceBet={onPlaceBet} />
+                        <BetPanel match={match} predictions={predictions} initialChoice={initialChoice} onPlaceBet={onPlaceBet} />
                     </Section>
                     <Section title={t('match.chat')} className={only('chat')}><ChatPanel roomId={`match-${match.id}`} label={t('match.chat')} user={user} /></Section>
                 </div>
