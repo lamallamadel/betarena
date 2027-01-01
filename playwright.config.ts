@@ -20,6 +20,8 @@ export default defineConfig({
     workers: process.env.CI ? 2 : undefined,
     reporter: process.env.CI ? [['github'], ['list']] : 'list',
     timeout: 30_000,
+    // Au chargement, l'app retrouve la session puis lit le profil : plus lent quand les émulateurs partagent la machine
+    expect: { timeout: 10_000 },
     use: {
         baseURL: BASE_URL,
         locale: 'fr-FR',
