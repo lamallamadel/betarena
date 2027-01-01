@@ -10,6 +10,7 @@ import type { Players } from '../team';
 import type { StarterPack } from '../types';
 import { BlitzLink } from './BlitzLink';
 import { PackRow } from './PackRow';
+import { RulesLink } from './RulesLink';
 
 /** Premier écran, tant que l'utilisateur n'a choisi aucun joueur : partir d'un pack ou de zéro. */
 export const StartTeam: React.FC<{ packs: StarterPack[] | undefined; players: Players }> = ({ packs = [], players }) => {
@@ -33,6 +34,7 @@ export const StartTeam: React.FC<{ packs: StarterPack[] | undefined; players: Pl
                     <li key={step} className="px-4 py-3.5"><strong className="block">{t(`fantasy.how.${step}.title`)}</strong><span className="text-muted">{t(`fantasy.how.${step}.text`)}</span></li>
                 ))}
             </ol>
+            <RulesLink />
             <BlitzLink />
             {hasPacks && !isWide && (
                 <div className="sticky bottom-[var(--bar-bottom)] z-10 mt-auto border-t border-line bg-surface px-4 py-2.5">

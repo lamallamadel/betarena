@@ -25,6 +25,7 @@ const SCREENS: Record<string, (seed: Seed) => string> = {
     'Fantazia, transferts': () => '/fantazia/transferts',
     'Fantazia, fiche d’un joueur': ({ playerId }) => `/fantazia/joueur/${playerId}`,
     'Fantazia, classement': () => '/fantazia/classement',
+    'Fantazia, règles du jeu': () => '/fantazia/regles',
     'ligues': () => '/ligues',
     'ligue': ({ leagueId }) => `/ligues/${leagueId}`,
     'Blitz': () => '/blitz',

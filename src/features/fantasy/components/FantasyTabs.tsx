@@ -6,14 +6,15 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { PATHS } from '../../../routes/paths';
 import { WIDE } from '../layout';
 
-type FantasyTab = 'team' | 'market' | 'transfers' | 'ranking';
-const TAB_PATHS: Record<FantasyTab, string> = { team: PATHS.fantasy, market: PATHS.fantasyMarket, transfers: PATHS.fantasyTransfers, ranking: PATHS.fantasyRanking };
+type FantasyTab = 'team' | 'market' | 'transfers' | 'ranking' | 'rules';
+const TAB_PATHS: Record<FantasyTab, string> = { team: PATHS.fantasy, market: PATHS.fantasyMarket, transfers: PATHS.fantasyTransfers, ranking: PATHS.fantasyRanking, rules: PATHS.fantasyRules };
 
 /** Rubriques Fantazia. Sur grand écran, le marché est à côté du terrain : il n'a pas d'onglet. */
 export const FantasyTabs: React.FC<{ selected: FantasyTab }> = ({ selected }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const isWide = useMediaQuery(WIDE);
-    const tabs = (isWide ? ['team', 'transfers', 'ranking'] as const : ['team', 'market', 'transfers', 'ranking'] as const).map((value) => ({ value, label: t(value === 'market' ? 'nav.market' : `fantasy.${value}`) }));
+    const tabs = (isWide ? ['team', 'transfers', 'ranking', 'rules'] as const : ['team', 'market', 'transfers', 'ranking', 'rules'] as const)
+        .map((value) => ({ value, label: t(value === 'market' ? 'nav.market' : value === 'rules' ? 'rules.tab' : `fantasy.${value}`) }));
     return <TabStrip<FantasyTab> label={t('fantasy.sections')} tabs={tabs} selected={selected} onSelect={(tab) => navigate(TAB_PATHS[tab])} />;
 };

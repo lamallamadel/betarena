@@ -16,6 +16,10 @@ export const SQUAD: Record<Position, number> = { GK: 2, DEF: 5, MID: 5, FWD: 3 }
 export const BUDGET = 100;
 export const MAX_PER_CLUB = 3;
 
+/** Ce que rapporte chaque point de l'équipe à la fin de la journée. */
+export const COINS_PER_POINT = 10;
+export const XP_PER_POINT = 5;
+
 export const STARTERS = 11;
 /** 12 : gardien remplaçant. 13 à 15 : joueurs de champ, par ordre de priorité. */
 export const BENCH_KEEPER_SLOT = 12;

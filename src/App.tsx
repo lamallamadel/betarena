@@ -19,6 +19,7 @@ import { FantasyPackPage } from './routes/FantasyPackPage';
 import { FantasyTransfersPage } from './routes/FantasyTransfersPage';
 import { FantasyRankingPage } from './routes/FantasyRankingPage';
 import { FantasyPlayerPage } from './routes/FantasyPlayerPage';
+import { FantasyRulesPage } from './routes/FantasyRulesPage';
 import { InventoryPage } from './routes/InventoryPage';
 import { LeaguePage } from './routes/LeaguePage';
 import { LeaguesPage } from './routes/LeaguesPage';
@@ -112,6 +113,7 @@ export default function App() {
                     <Route path={PATHS.fantasyMarket} element={<FantasyGate><FantasyMarketPage userId={user.uid} showToast={showToast} /></FantasyGate>} />
                     <Route path={PATHS.fantasyTransfers} element={<FantasyGate><FantasyTransfersPage userId={user.uid} showToast={showToast} /></FantasyGate>} />
                     <Route path={PATHS.fantasyRanking} element={<FantasyRankingPage userId={user.uid} />} />
+                    <Route path={PATHS.fantasyRules} element={<FantasyRulesPage />} />
                     <Route path="/fantazia/pack/:id" element={<FantasyGate><FantasyPackPage userId={user.uid} /></FantasyGate>} />
                     <Route path="/fantazia/joueur/:id" element={<FantasyGate><FantasyPlayerPage userId={user.uid} /></FantasyGate>} />
                     <Route path={PATHS.blitz} element={<BlitzPage user={user} showToast={showToast} />} />

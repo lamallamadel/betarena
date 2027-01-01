@@ -12,6 +12,7 @@ import { ACTION, STRIP_HEIGHT, WIDE } from '../layout';
 import type { Gameweek, Lineup } from '../types';
 import { Bench } from './Bench';
 import { BlitzLink } from './BlitzLink';
+import { RulesLink } from './RulesLink';
 import { BudgetBar, BudgetStrip } from './BudgetBar';
 import { FantasyPitch } from './FantasyPitch';
 import { TeamHeading } from './TeamHeading';
@@ -54,7 +55,7 @@ export const LockedTeam: React.FC<LockedTeamProps> = ({ gameweek, lineup, state 
                     </>
                 }
             />
-            {!isWide && <><BlitzLink /><BudgetBar {...figures}>{action}</BudgetBar></>}
+            {!isWide && <><RulesLink /><BlitzLink /><BudgetBar {...figures}>{action}</BudgetBar></>}
         </>
     );
 };
