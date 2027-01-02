@@ -43,7 +43,7 @@ const check = (name: string, tokens: Tokens, pairs: [string, string][]) => {
 
 for (const theme of THEMES) {
     const page = blocks.get(`[data-theme="${theme}"]`);
-    const scopes = ["[data-theme=\"dark\"]", "[data-chrome]", "[data-tone=\"card\"]"];
+    const scopes = ["[data-theme=\"dark\"]", "[data-chrome]", "[data-tone=\"card\"]", "[data-tone=\"featured\"]"];
 
     test(`thème ${theme} : les textes se lisent sur la page, dans les blocs sombres, l'en-tête et les cartes`, () => {
         assert.ok(page, "thème absent de src/index.css");

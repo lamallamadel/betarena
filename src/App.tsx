@@ -9,6 +9,7 @@ import { useFeatureFlags } from './hooks/useFeatureFlags';
 // Structure et adresses
 import { AppShell } from './components/layout/AppShell';
 import { usesNextInterface } from './next/interfaceChoice';
+import { DirectPage } from './next/direct/DirectPage';
 import { NextShell } from './next/NextShell';
 import { FantasyGate } from './components/layout/ClosedModule';
 import { MessagePage } from './components/layout/MessagePage';
@@ -100,7 +101,7 @@ export default function App() {
         <>
             <Routes>
                 <Route element={usesNextInterface() ? <NextShell userId={user.uid} coins={user.coins} /> : <AppShell userId={user.uid} coins={user.coins} />}>
-                    <Route index element={<HomeView userId={user.uid} />} />
+                    <Route index element={usesNextInterface() ? <DirectPage userId={user.uid} lastBonusAt={lastBonusAt} showToast={showToast} /> : <HomeView userId={user.uid} />} />
                     <Route path="/match/:id" element={<MatchPage user={user} showToast={showToast} />} />
                     <Route path="/competition/:id" element={<CompetitionPage userId={user.uid} />} />
                     <Route path="/equipe/:id" element={<TeamPage />} />

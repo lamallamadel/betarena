@@ -12,14 +12,16 @@ import { PageHero } from './PageHero';
 import { LeagueStrip } from '../../features/leagues/components/LeagueStrip';
 import { MatchHero, MatchRow, useMatchEvents, useMatchFeed } from '../../features/match';
 import { ChoiceLinks } from '../../features/match/components/ChoiceLinks';
-import { PredictionLabel } from '../../features/match/components/PredictionLabel';
+import { DayPredictions } from '../../features/match/components/DayPredictions';
+import { LiveDelay } from '../../features/match/components/LiveDelay';
+import { addDays, parseDay, pickFeatured, rowOrder } from '../../features/match/dayFeed';
 import { areScoresHidden, NO_SPOILER_KEY } from '../../features/match/spoiler';
 import { hasScore, is1N2Open, isExactScoreOpen, isInPlay } from '../../features/match/status';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { useFavorites } from '../../hooks/useFavorites';
 import { intlLocale } from '../../i18n';
 import { PATHS } from '../../routes/paths';
-import type { DataStaleness, Match, Prediction } from '../../types/types';
+import type { Match } from '../../types/types';
 import { StandingsTable } from '../standings';
 import { LatestNews } from '../../features/news/components/LatestNews';
 import { dayKey } from '../../utils/dates';
@@ -35,27 +37,6 @@ type Filter = typeof FILTERS[number];
 /** Lignes du classement affichées dans la colonne de droite. */
 const STANDINGS_ROWS = 6;
 
-const addDays = (date: Date, days: number) => {
-    const next = new Date(date);
-    next.setDate(next.getDate() + days);
-    return next;
-};
-const parseDay = (value: string | null) => {
-    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-    const date = new Date(`${value}T12:00:00`);
-    return Number.isNaN(date.getTime()) ? null : date;
-};
-
-/** Match à la une : en direct d'abord, sinon le prochain ; Botola en priorité. */
-const pickFeatured = (matches: Match[]) => {
-    const candidates = matches.filter((m) => isInPlay(m.status));
-    const pool = candidates.length > 0 ? candidates : matches.filter((m) => is1N2Open(m));
-    return pool.find((m) => m.competition === MAIN_COMPETITION.name) ?? pool[0];
-};
-
-/** À pronostiquer d'abord, puis en cours, puis fermés ; l'ordre des heures est gardé. */
-const rowOrder = (match: Match) => (is1N2Open(match) ? 0 : isInPlay(match.status) ? 1 : 2);
-
 const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean; myChoice?: string }> = ({ match, hideScore, myChoice }) => {
     const { t } = useTranslation();
     const { events, newGoal } = useMatchEvents(match.id);
@@ -67,32 +48,6 @@ const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean; myChoice?: str
                 : isExactScoreOpen(match) && <Link to={PATHS.match(match.id)} className={`${button} bg-accent text-on-accent hover:brightness-110`}>{t('home.predictScore')}</Link>}
             {hasScore(match.status) && !isExactScoreOpen(match) && <Link to={PATHS.match(match.id)} className={`${button} bg-white text-[#0a0f14] hover:bg-white/85`}>{t('home.openLive')}</Link>}
         </MatchHero>
-    );
-};
-
-const MyPredictions: React.FC<{ matches: Match[]; byMatch: Record<string, Prediction[]> }> = ({ matches, byMatch }) => {
-    const { t } = useTranslation();
-    const items = matches.flatMap((match) => (byMatch[match.id] ?? []).map((prediction) => ({ match, prediction })));
-    if (items.length === 0) return <p className="px-4 py-4 text-muted">{t('home.noPredictions')}</p>;
-    return (
-        <ul className="divide-y divide-line">
-            {items.map(({ match, prediction: p }) => (
-                <li key={p.id}>
-                    <Link to={PATHS.match(match.id)} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-surface-2">
-                        <span className="min-w-0">
-                            <span className="block truncate text-sm text-muted"><bdi>{match.home}</bdi> – <bdi>{match.away}</bdi></span>
-                            <span className="font-semibold"><PredictionLabel match={match} prediction={p} /></span>
-                        </span>
-                        <span className={`font-display text-lg font-bold whitespace-nowrap ${p.status === 'WON' ? 'text-accent' : 'text-muted'}`}>
-                            {p.status === 'WON' ? t('match.won', { amount: p.gain ?? 0 })
-                                : p.status === 'LOST' ? t('bet.lost')
-                                : p.status === 'VOID' ? t('bet.refunded')
-                                : t('bet.stakeOf', { amount: p.amount })}
-                        </span>
-                    </Link>
-                </li>
-            ))}
-        </ul>
     );
 };
 
@@ -108,15 +63,6 @@ const MainStandings: React.FC = () => {
             <Link to={PATHS.standings} className="flex min-h-12 items-center border-y border-line px-4 font-semibold text-accent hover:bg-surface-2">{t('standings.all')}</Link>
         </div>
     );
-};
-
-/** Prévenir seulement quand un match en direct n'est plus à jour. */
-const LiveDelay: React.FC<{ matches: Match[]; staleness: DataStaleness }> = ({ matches, staleness }) => {
-    const { t } = useTranslation();
-    const minutes = Math.round(staleness.minutesSinceUpdate ?? 0);
-    if (staleness.isFresh || minutes < 1 || !matches.some((m) => isInPlay(m.status))) return null;
-    const delay = minutes < 60 ? t('home.minutes', { value: minutes }) : t('home.hours', { value: Math.floor(minutes / 60) });
-    return <p role="status" className="border-b border-line bg-surface px-4 py-2.5 text-sm text-gold">{t('home.liveDelay', { delay })}</p>;
 };
 
 export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
@@ -343,7 +289,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
 
                 <aside className="md:border-s md:border-line">
                     <SectionTitle>{t('home.myPredictions')}</SectionTitle>
-                    <MyPredictions matches={matches} byMatch={predictions} />
+                    <DayPredictions matches={matches} byMatch={predictions} />
                     <LatestNews />
                     <MainStandings />
                 </aside>
