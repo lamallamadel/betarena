@@ -26,6 +26,11 @@ export const CHOICES: Choice[] = ['1', 'N', '2'];
 /** Choix 1N2 → clé des cotes et des votes du match. */
 export const CHOICE_KEY = { '1': 'h', N: 'n', '2': 'a' } as const;
 
+/** Sans cote sur le match, le bon vainqueur double la mise. Même valeur que FIXED_GAIN_PER_100 dans functions/src/economy.ts. */
+const DEFAULT_1N2_MULTIPLIER = 2;
+/** Ce que rapporte le bon vainqueur, en multiple de la mise. */
+export const multiplierOf = (match: Pick<Match, 'odds'>, choice: Choice) => match.odds?.[CHOICE_KEY[choice]] ?? DEFAULT_1N2_MULTIPLIER;
+
 /** Votes de la communauté en %, ou null si personne n'a encore voté. */
 export const votePercents = (votes: Match['votes']): Record<Choice, number> | null => {
     const count = { '1': votes?.h ?? 0, N: votes?.n ?? 0, '2': votes?.a ?? 0 };

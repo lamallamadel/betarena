@@ -102,6 +102,22 @@
   --highlight: #e3efd9;
 }
 
+/* Le match à l'affiche : une pelouse, texte clair */
+[data-theme="jeu"] [data-tone="featured"] {
+  --surface: #115f44;
+  --surface-2: #0c4a35;
+  --ink: #fff6e5;
+  --muted: #cfe5db;
+  --line: #2f7a5e;
+  --accent: #ffcb3d;
+  --on-accent: #0f231c;
+  --live: #ffc2b2;
+  --gold: #ffcb3d;
+  --highlight: #0c4a35;
+  border-color: transparent;
+  background-image: linear-gradient(160deg, #115f44, #0b4a35);
+}
+
 [data-theme="jour"] {
   --app: #f7f2e8;
   --surface: #fffaf1;
@@ -160,6 +176,11 @@
   --surface: #fffaf1;
 }
 
+[data-theme="jour"] [data-tone="featured"] {
+  --surface: #fffaf1;
+  --line: #15130f;
+}
+
 [data-theme="nuit"] {
   --app: #020617;
   --surface: #0f172a;
@@ -202,6 +223,11 @@
 
 [data-theme="nuit"] [data-tone="card"] {
   --surface: #0f172a;
+}
+
+[data-theme="nuit"] [data-tone="featured"] {
+  --surface: #0f172a;
+  --line: #10b981;
 }
 
 @theme inline {

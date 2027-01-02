@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, Minus, Plus } from 'lucide-react';
 import { intlLocale } from '../../../i18n';
 import type { Prediction } from '../../../types/types';
-import { CHOICES, CHOICE_KEY, is1N2Open, isExactScoreOpen, type Choice } from '../status';
+import { CHOICES, is1N2Open, isExactScoreOpen, multiplierOf, type Choice } from '../status';
 import type { Match } from '../types';
 import { PredictionLabel } from './PredictionLabel';
 
@@ -14,7 +14,6 @@ const QUICK_STAKES = [50, 100, 200, 500];
 const MIN_STAKE = 10;
 const MAX_STAKE = 10000;
 const EXACT_SCORE_MULTIPLIER = 3.5;
-const DEFAULT_1N2_MULTIPLIER = 2;
 const MAX_GOALS = 9;
 
 interface BetPanelProps {
@@ -53,8 +52,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
     const available = coins + (existing?.status === 'PENDING' ? existing.amount : 0);
 
     const nameOf = (c: Choice) => (c === 'N' ? t('match.draw') : c === '1' ? match.home : match.away);
-    const multiplierOf = (c: Choice) => match.odds?.[CHOICE_KEY[c]] ?? DEFAULT_1N2_MULTIPLIER;
-    const multiplier = type === 'EXACT_SCORE' ? EXACT_SCORE_MULTIPLIER : selection ? multiplierOf(selection as Choice) : null;
+    const multiplier = type === 'EXACT_SCORE' ? EXACT_SCORE_MULTIPLIER : selection ? multiplierOf(match, selection as Choice) : null;
     const isUnchanged = !!existing && existing.selection === selection && existing.amount === stake;
 
     const submit = async () => {
@@ -140,7 +138,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                                 className={`flex min-h-18 min-w-0 flex-col items-center justify-center gap-0.5 px-1 py-2 ${selection === c ? 'bg-accent text-on-accent' : 'bg-surface-2 hover:bg-line'}`}
                             >
                                 <bdi className="line-clamp-2 max-w-full font-display text-xl leading-tight font-bold">{nameOf(c)}</bdi>
-                                <bdi dir="ltr" className="text-sm">× {number(multiplierOf(c), 2)}</bdi>
+                                <bdi dir="ltr" className="text-sm">× {number(multiplierOf(match, c), 2)}</bdi>
                             </button>
                         ))}
                     </div>
