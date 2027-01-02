@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatPrice } from "../../../src/features/fantasy/prices";
+import { formatPrice } from "../../../src/features/fantasy/formatPrice";
 import { photoFor } from "../../../src/features/news/photo";
 
 test("prix : une somme à virgule s'affiche au dixième", () => {
