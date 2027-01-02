@@ -15,7 +15,7 @@ interface CardProps {
  * data-tone redonne aux couleurs habituelles (text-ink, text-muted, bg-surface-2…) les valeurs lisibles sur la carte.
  */
 export const Card: React.FC<CardProps> = ({ title, aside, tone = 'card', className = '', children }) => (
-    <section data-tone={tone} className={`overflow-hidden rounded-xl border border-line bg-surface text-ink ${className}`}>
+    <section data-tone={tone} className={`overflow-clip rounded-xl border border-line bg-surface text-ink ${className}`}>
         {title && (
             <header className="flex items-baseline justify-between gap-3 px-4 pt-3 pb-1">
                 <h2 className="text-lg leading-tight font-bold">{title}</h2>

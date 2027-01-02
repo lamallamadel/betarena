@@ -48,6 +48,20 @@
     "noPredictions": "اضغط على 1 أو N أو 2 في مباراة قادمة لتسجيل توقعك.",
     "todoBonusHint": "مجانية كل يوم."
   },
+  "matchScreen": {
+    "trend": "التوجه العام",
+    "votes": "التوقعات: {{value}}",
+    "stake": "القطع",
+    "gain": "الربح إذا أصبت",
+    "balanceAfter": "الرصيد بعد التوقع",
+    "impactGoal": "ماذا يغيّر هذا الهدف لك",
+    "impactNow": "توقعك الآن",
+    "result": "نتيجتك",
+    "holds": "{{amount}} إذا بقيت النتيجة",
+    "notHolding": "خاسر حالياً",
+    "pending": "جارٍ حساب النتيجة",
+    "noBet": "لم تتوقع هذه المباراة."
+  },
   "header": {
     "search": "بحث",
     "notifications": "الإشعارات",

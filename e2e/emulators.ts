@@ -10,7 +10,7 @@ const FUNCTIONS = `http://127.0.0.1:5001/${PROJECT}/us-central1`;
 const ROOT = 'artifacts/botola-v1';
 
 /** Ce que la préparation a créé, lu ensuite par les tests. */
-export interface Seed { matchId: string; competitionId: number; teamId: number; articleSlug: string; playerId: string; leagueId: string }
+export interface Seed { uid: string; matchId: string; competitionId: number; teamId: number; articleSlug: string; playerId: string; leagueId: string }
 
 const json = async (response: Response) => {
     const body = await response.json() as Record<string, unknown>;
@@ -60,3 +60,21 @@ export const listShared = async (collection: string) => {
 /** Champs d'un document partagé. */
 export const readShared = async (path: string) =>
     ((await fetch(`${FIRESTORE}/${ROOT}/public/data/${path}`, { headers: OWNER }).then(json)) as unknown as Document).fields ?? {};
+
+type Plain = string | number | boolean;
+const toValue = (value: Plain) => (typeof value === 'string' ? { stringValue: value }
+    : typeof value === 'boolean' ? { booleanValue: value }
+    : Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value });
+
+/** Pronostic d'un joueur tel que le serveur l'a enregistré (`{matchId}_{type}`), ou null. */
+export const readPrediction = async (uid: string, id: string) => {
+    const response = await fetch(`${FIRESTORE}/${ROOT}/users/${uid}/predictions/${id}`, { headers: OWNER });
+    if (response.status === 404) return null;
+    const { fields = {} } = await json(response) as unknown as Document;
+    return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, Object.values(value)[0]])) as Record<string, string | number | boolean>;
+};
+
+/** Écrit un pronostic à la place du serveur : un match déjà commencé ou terminé n'en accepte plus par l'app. */
+export const writePrediction = (uid: string, id: string, fields: Record<string, Plain>) => fetch(`${FIRESTORE}/${ROOT}/users/${uid}/predictions/${id}`, {
+    method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, toValue(value)])) }),
+}).then(json);
