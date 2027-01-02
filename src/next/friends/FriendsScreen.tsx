@@ -21,6 +21,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { PATHS } from '../../routes/paths';
 import { dayKey } from '../../utils/dates';
 import { OpenMatchRow } from '../direct/OpenMatchRow';
+import { Block } from '../ui/Block';
 import { Card } from '../ui/Card';
 import { ChatBubbles } from './ChatBubbles';
 import { Podium } from './Podium';
@@ -36,17 +37,6 @@ interface FriendsScreenProps {
 }
 
 const MATCH_ROWS = 5;
-
-/** Titre posé sur le fond, au-dessus de ses cartes. */
-const Block: React.FC<{ title: string; aside?: string; className?: string; children: React.ReactNode }> = ({ title, aside, className = '', children }) => (
-    <section className={`min-w-0 ${className}`}>
-        <header className="flex items-baseline justify-between gap-3 px-1 pb-2">
-            <h2 className="text-lg leading-tight font-bold">{title}</h2>
-            {aside && <span className="text-end text-sm text-muted">{aside}</span>}
-        </header>
-        {children}
-    </section>
-);
 
 const pill = 'min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink hover:bg-surface-2';
 const row = 'flex min-h-12 w-full items-center justify-between gap-3 px-4 text-start font-semibold hover:bg-surface-2 disabled:text-muted';

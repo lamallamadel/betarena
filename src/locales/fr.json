@@ -970,6 +970,7 @@
       "total": "Pronostics",
       "winRate": "Réussite",
       "exactRate": "Scores exacts réussis",
+      "exactWon": "Scores exacts",
       "rank": "Rang général"
     },
     "links": "Autres pages",
@@ -978,7 +979,41 @@
     "more": "Afficher plus",
     "referral": "Inviter un ami",
     "referralText": "Donne ce code à un ami : il recevra 200 pièces de plus à son inscription.",
-    "copyFailed": "Copie impossible : sélectionne le code."
+    "copyFailed": "Copie impossible : sélectionne le code.",
+    "inPlay": "en cours",
+    "waiting": "en attente",
+    "count_one": "{{count}} pronostic",
+    "count_many": "{{count}} pronostics",
+    "count_other": "{{count}} pronostics",
+    "wonCount_one": "{{count}} réussi",
+    "wonCount_many": "{{count}} réussis",
+    "wonCount_other": "{{count}} réussis",
+    "seeAll": "tout voir",
+    "stake": "mise {{amount}}",
+    "money": {
+      "balance": "Solde",
+      "staked": "Mises en cours",
+      "gain": "Gain possible"
+    },
+    "toNext": "{{percent}} % vers le niveau {{level}}",
+    "rankFirst": "1er",
+    "rankNth": "{{rank}}e",
+    "referralLabel": "Parrainage",
+    "referralPitch": "+200 pièces pour chaque ami invité",
+    "copy": "Copier",
+    "bonusNext": "prochain dans {{delay}}",
+    "bonusTaken": "Bonus déjà reçu",
+    "bonusIn": "Bonus dans {{delay}}",
+    "result": {
+      "exact": "Score exact réussi",
+      "won": "Pronostic gagné",
+      "lost": "Pronostic perdu"
+    },
+    "owned": "Dans ta collection",
+    "shopAll": "avatars et cadres",
+    "shopNote": "Ils ne donnent aucun avantage dans le jeu.",
+    "settings": "Réglages",
+    "notLinked": "Non enregistré"
   },
   "onboarding": {
     "title": "Le foot se joue aussi dans ta tête",
