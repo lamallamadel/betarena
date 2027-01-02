@@ -42,7 +42,7 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
     const { players, draft, setDraft, rest, season, hasPendingTransfers, saving, canSave } = state;
     // Le choix d'un joueur a déjà son lien de retour, vers les transferts
     const page = (content: React.ReactNode, isPicker = false) => <Screen>{!(isPicker && usesNextInterface()) && <FantasyTabs selected="transfers" />}
-        {!isPicker && usesNextInterface() && season && <Joker team={state.team} next={next} normal={season.normal}/>}{content}</Screen>;
+        {!isPicker && usesNextInterface() && season && <Joker team={state.team} live={live} next={next} normal={season.normal}/>}{content}</Screen>;
 
     if (gameweeks.loading || state.loading) return page(<p className="px-4 py-10 text-muted">{t('common.loading')}</p>);
     if (!season) {

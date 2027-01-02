@@ -94,6 +94,8 @@ export const swapPlayers = (draft: Draft, a: string, b: string, players: Players
     return checked.captainId === null && draft.captainId !== null ? { ...checked, captainId: draft.captainId === a ? b : a } : checked;
 };
 
+/** Nom court, sans l'initiale ni le prénom : sous un maillot ou à plusieurs sur une ligne. */
+export const surname = (name: string) => name.replace(/^\S+\s+/, '');
 export const spent = (draft: Draft, players: Players) => draft.ids.reduce((sum, id) => sum + (players.get(id)?.price ?? 0), 0);
 
 export type Refusal = { reason: 'position'; position: PlayerPosition } | { reason: 'club'; club: string } | { reason: 'budget'; missing: number };

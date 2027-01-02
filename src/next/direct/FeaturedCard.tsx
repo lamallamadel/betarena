@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TeamLogo } from '../../components/ui/TeamLogo';
+import { promisedGain } from '../../features/match/bet';
 import { MatchStatusLabel } from '../../features/match/components/MatchStatusLabel';
 import { PredictionLabel } from '../../features/match/components/PredictionLabel';
 import { hasScore, is1N2Open, isExactScoreOpen, isInPlay } from '../../features/match/status';
@@ -66,7 +67,7 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ match, hideScore, pr
                         {mine.status === 'WON' ? (hideScore ? t('match.predicted') : t('match.won', { amount: mine.gain ?? 0 }))
                             : mine.status === 'LOST' ? (hideScore ? t('match.predicted') : t('bet.lost'))
                             : mine.status === 'VOID' ? t('bet.refunded')
-                            : t('direct.stakeGain', { stake: coins(mine.amount), gain: coins(mine.potentialGain ?? Math.floor(mine.amount * mine.odd)) })}
+                            : t('direct.stakeGain', { stake: coins(mine.amount), gain: coins(promisedGain(mine)) })}
                     </span>
                 </p>
             )}

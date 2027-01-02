@@ -30,8 +30,10 @@ export const currentTransfers = (team: FantasyTeam | null | undefined, live: Gam
     let { transfers } = team;
     const isLocked = live && team.updated_at <= lockTime(live);
     if (isLocked && transfers?.gameweek_id !== live.id) {
+        // Ni une trêve ni un Joker ne touchent à la réserve
+        const keepsReserve = live.refill || team.joker?.week === live.id;
         const left = transfers && countTransfers(idsOf(transfers.base), idsOf(team.players), live.refill ? MAX_FREE_TRANSFERS : transfers.free, isGone).left;
-        transfers = { gameweek_id: live.id, free: Math.min(MAX_FREE_TRANSFERS, (live.refill ? transfers?.free ?? 0 : left ?? 0) + 1), base: team.players };
+        transfers = { gameweek_id: live.id, free: Math.min(MAX_FREE_TRANSFERS, (keepsReserve ? transfers?.free ?? 0 : left ?? 0) + 1), base: team.players };
     }
     return transfers ? { base: transfers.base, free: next?.refill ? MAX_FREE_TRANSFERS : transfers.free, reserve: transfers.free } : null;
 };

@@ -6,6 +6,7 @@ import { FixtureLine } from '../../features/competition/components/FixtureLine';
 import { PointRows } from '../../features/fantasy/components/PointRows';
 import { useSeasonRanking } from '../../features/fantasy/hooks/useSeasonRanking';
 import { rankingGap, seasonOf } from '../../features/fantasy/ranking';
+import { surname } from '../../features/fantasy/team';
 import type { Gameweek, Lineup } from '../../features/fantasy/types';
 import type { Match } from '../../features/match';
 import { PATHS } from '../../routes/paths';
@@ -14,9 +15,6 @@ import { playersIn, shortList } from './hub';
 
 const MORE = 'flex min-h-12 items-center justify-between gap-3 border-t border-line px-4 font-semibold hover:bg-surface-2';
 const Chevron: React.FC = () => <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted rtl:-scale-x-100" />;
-
-/** Sans l'initiale ni le prénom, plusieurs noms tiennent sur une ligne. */
-const surname = (name: string) => name.replace(/^\S+\s+/, '');
 
 /** Matchs de la journée où jouent des joueurs de l'équipe, avec leurs noms. */
 export const PlayerMatchesCard: React.FC<{ matches: Match[]; players: { name: string; club: string }[] }> = ({ matches, players }) => {
