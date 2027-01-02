@@ -21,7 +21,7 @@ interface PointsCardProps {
 
 /**
  * En tête de « Mon équipe » : les points de la dernière journée comptée, et l'état de l'équipe.
- * Pendant une journée, aucun point n'est affiché avant que le serveur ne les ait calculés.
+ * Pendant une journée, le sous-total provisoire est séparé de cette carte.
  */
 export const PointsCard: React.FC<PointsCardProps> = ({ last, locked, next, now, liveMatches }) => {
     const { t } = useTranslation();

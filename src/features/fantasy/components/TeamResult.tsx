@@ -22,6 +22,7 @@ export const TeamResult: React.FC<TeamResultProps> = ({ lineups, lineup, onSelec
 
     return (
         <>
+            {lineup.joker_applied !== undefined && <p className="p-4 font-bold">{lineup.joker_applied ? t('finish.joker')+' · '+lineup.joker_price+' '+t('fantasy.coins') : t('finish.refused')}</p>}
             {lineups.length > 1 && (
                 <label className="flex min-h-18 items-center justify-between gap-4 border-b border-line px-4 font-semibold">
                     {t('fantasy.chooseGameweek')}

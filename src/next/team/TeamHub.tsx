@@ -1,3 +1,4 @@
+import { LivePoints } from './LivePoints';
 import React from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -40,8 +41,6 @@ interface TeamHubProps {
 }
 
 /** Terrain plus large que haut sur ordinateur : il tient à l'écran avec le banc en dessous. */
-/** Une journée de Botola compte huit matchs. */
-const MAX_MATCHES = 8;
 const PITCH = 'aspect-[3/4] sm:max-xl:aspect-square xl:aspect-[5/4]';
 const ROW = 'flex min-h-12 items-center justify-between gap-3 px-4 font-semibold hover:bg-surface-2';
 const Chevron: React.FC = () => <ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted rtl:-scale-x-100" />;
@@ -114,6 +113,7 @@ export const TeamHub: React.FC<TeamHubProps> = ({ userId, coins, state, lineups,
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-3 xl:grid xl:max-w-[92rem] xl:grid-cols-[19rem_minmax(0,1fr)_21rem] xl:items-start min-[90rem]:grid-cols-[21rem_minmax(0,1fr)_23rem] xl:gap-5 xl:px-5 xl:py-5">
                 <div className={column}>
                     <div className="order-1 xl:order-none"><PointsCard last={last} locked={locked?.gameweek} next={next} now={now} liveMatches={matches.filter((m) => isInPlay(m.status)).length} /></div>
+                    {locked && <div data-tone="card" className="order-2 overflow-clip rounded-xl bg-surface text-ink empty:hidden xl:order-none"><LivePoints squad={locked.lineup} matches={matches}/></div>}
                     {last && <div className="max-xl:hidden"><PointsDetailCard last={last} /></div>}
                     <Card title={t('myTeam.manage')} className="order-5 xl:order-none">
                         <ul className="divide-y divide-line">
@@ -129,7 +129,7 @@ export const TeamHub: React.FC<TeamHubProps> = ({ userId, coins, state, lineups,
                             <li><Link to={PATHS.fantasyRules} className={ROW}>{t('rules.readAll')}<Chevron /></Link></li>
                         </ul>
                     </Card>
-                    {gameweek && teamPlayers.length > 0 && <div className="order-8 xl:order-none"><PlayerMatchesCard matches={matches.slice(0, MAX_MATCHES)} players={teamPlayers} /></div>}
+                    {gameweek && teamPlayers.length > 0 && <div className="order-8 xl:order-none"><PlayerMatchesCard matches={matches} players={teamPlayers} /></div>}
                     <div className="order-9 empty:hidden xl:order-none"><SeasonRankCard userId={userId} reference={reference} /></div>
                 </div>
 

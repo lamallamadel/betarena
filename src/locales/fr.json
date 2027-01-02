@@ -1020,5 +1020,27 @@
       "network": "Pas de connexion internet. Réessaie.",
       "other": "Connexion impossible. Réessaie."
     }
+  },
+  "finish": {
+    "league": "Pronostics de la ligue",
+    "season": "Fantazia de la ligue",
+    "match": "Match",
+    "pick": "Pronostic",
+    "stake": "Mise",
+    "odd": "Cote",
+    "result": "Résultat",
+    "points": "Points Fantazia",
+    "joker": "Joker",
+    "put": "Activer le Joker",
+    "remove": "Retirer le Joker",
+    "rule": "Transferts illimités sans perte de points pour une journée. Premier Joker gratuit, puis {{price}}. Retirable avant la limite. Débit au verrouillage uniquement. Si le solde est insuffisant, le coût normal en points s’applique.",
+    "normal": "Sans Joker : {{value}} points retirés",
+    "active": "Joker prévu · {{price}} au verrouillage",
+    "refused": "Joker non appliqué : solde insuffisant.",
+    "error": "Joker indisponible. Vérifie le solde et la date limite.",
+    "estimate": "Fantazia · provisoire",
+    "scope": "Buts et cartons identifiés des titulaires uniquement. Hors transferts, minutes et passes.",
+    "confirmed": "Rang confirmé",
+    "unavailable": "Aucun événement attribué à tes titulaires."
   }
 }

@@ -89,6 +89,7 @@ jobs:
       - name: Build de l'app
         env:
           # Configuration web publique, déjà lisible sur le site ; aucune clé secrète ici
+          VITE_FANTAZIA_DEFAULT: ${{ vars.VITE_FANTAZIA_DEFAULT }}
           CONFIG: ${{ toJSON(vars) }}
         run: |
           jq -r 'to_entries[] | select(.key | startswith("VITE_FIREBASE_")) | "\(.key)=\(.value)"' <<< "$CONFIG" > .env

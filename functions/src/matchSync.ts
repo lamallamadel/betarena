@@ -119,7 +119,7 @@ const saveDetails = async (fixture: FixtureDetails) => {
     for (const event of events) {
         const old = before.get(event.id);
         const same = old && old.type === event.type && old.player_main === event.player_main &&
-            old.player_assist === event.player_assist && old.is_cancelled === event.is_cancelled;
+            old.detail === event.detail && old.team === event.team && old.player_assist === event.player_assist && old.is_cancelled === event.is_cancelled;
         if (!same) batch.set(getEventRef(event.id), event);
     }
     batch.set(matchRef, {

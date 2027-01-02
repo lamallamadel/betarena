@@ -1,3 +1,4 @@
+import { Screen } from '../next/ui/Screen';
 import React from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +36,7 @@ export const StandingsPage: React.FC<{ userId: string }> = ({ userId }) => {
     useDocumentTitle(title);
 
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             <h1 className="px-4 pt-8 pb-5 text-5xl leading-none font-extrabold lg:px-6">{title}</h1>
             <div className="border-t border-line">
                 {!isNext && (
@@ -66,6 +67,6 @@ export const StandingsPage: React.FC<{ userId: string }> = ({ userId }) => {
                     <div className="min-w-0"><TeamStandings key={competition.id} competitionId={competition.id} /></div>
                 </div>
             )}
-        </div>
+        </Screen>
     );
 };

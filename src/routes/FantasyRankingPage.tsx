@@ -1,3 +1,5 @@
+import { usesNextInterface } from '../next/interfaceChoice';
+import { Screen } from '../next/ui/Screen';
 import React from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -38,11 +40,11 @@ export const FantasyRankingPage: React.FC<{ userId: string }> = ({ userId }) => 
         </label>
     ) : null;
     const page = (content: React.ReactNode) => (
-        <div className="flex flex-1 flex-col bg-surface">
-            <h1 className="sr-only">{t('fantasy.rankingTitle')}</h1>
+        <Screen>
+            <h1 className={usesNextInterface() ? 'px-4 py-3 text-2xl font-bold' : 'sr-only'}>{t('fantasy.rankingTitle')}</h1>
             <FantasyTabs selected="ranking" />
             {content}
-        </div>
+        </Screen>
     );
 
     if (loading || leaguesLoading || (reference && ranking === undefined)) return page(<p className="px-4 py-10 text-muted">{t('common.loading')}</p>);
@@ -50,7 +52,7 @@ export const FantasyRankingPage: React.FC<{ userId: string }> = ({ userId }) => 
     if (!ranking?.started) {
         return page(
             <>
-                {league && <div className="border-b border-line px-4 py-3 xl:px-6">{board}</div>}
+                {board && <div className="border-b border-line px-4 py-3 xl:px-6">{board}</div>}
                 <Notice title={t(league ? 'fantasy.rankingLeagueSoonTitle' : 'fantasy.rankingSoonTitle')} text={t(league ? 'fantasy.rankingLeagueSoonText' : 'fantasy.rankingSoonText')}>
                     <Link to={PATHS.fantasy} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.seeMyTeam')}</Link>
                 </Notice>
@@ -67,7 +69,7 @@ export const FantasyRankingPage: React.FC<{ userId: string }> = ({ userId }) => 
 
     return page(
         <div className="flex flex-col xl:grid xl:flex-1 xl:grid-cols-[27.5rem_1fr]">
-            <section className="border-line xl:border-e">
+            <section className="border-line xl:border-e xl:sticky xl:top-[var(--bar-top)] xl:self-start">
                 <div className="border-b border-line px-4 py-3 xl:px-6 xl:py-5">
                     <div className="flex items-start justify-between gap-4">
                         <div>
@@ -95,6 +97,9 @@ export const FantasyRankingPage: React.FC<{ userId: string }> = ({ userId }) => 
                 {leagues.length === 0 && <Link to={PATHS.leagues} className={LINK}>{t('league.stripTitle')}<ChevronRight size={20} aria-hidden="true" className="shrink-0 text-muted rtl:-scale-x-100" /></Link>}
             </section>
             <section aria-label={t('fantasy.ranking')}>
+                {usesNextInterface() && me && <div className="sticky top-[var(--bar-top)] z-10 flex justify-between bg-highlight px-4 py-3 font-semibold xl:hidden">
+                    <span>{t('league.rankIs',{rank:me.rank})}</span><span>{t('finish.points')} : {me.points}</span>
+                </div>}
                 <RankingTable top={top} near={near} userId={userId} gameweek={gameweek} />
                 {league && <p className="px-4 py-3 text-sm text-muted xl:px-6">{t('fantasy.rankingLeagueRule')}</p>}
             </section>

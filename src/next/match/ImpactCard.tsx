@@ -1,3 +1,5 @@
+import { SocialImpact } from '../team/LivePoints';
+import type { MatchEvent } from '../../features/match/types';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { coinsChange, holdsWith, promisedGain } from '../../features/match/bet';
@@ -9,6 +11,8 @@ import type { Prediction } from '../../types/types';
 import { Card } from '../ui/Card';
 
 interface ImpactCardProps {
+    userId: string;
+    events: MatchEvent[];
     match: Match;
     /** Pronostics du joueur sur ce match. */
     predictions: Prediction[];
@@ -16,9 +20,9 @@ interface ImpactCardProps {
 
 /**
  * Pendant le match : « Ce que ce but change pour toi », avec la ligne du pronostic (gain promis si le score tient).
- * Après : le résultat, en pièces reçues ou perdues. Les lignes « Mon équipe » et « Mes amis » viendront avec les points provisoires.
+ * Après : le résultat, en pièces reçues ou perdues.
  */
-export const ImpactCard: React.FC<ImpactCardProps> = ({ match, predictions }) => {
+export const ImpactCard: React.FC<ImpactCardProps> = ({ match, predictions, userId, events }) => {
     const { t } = useTranslation();
     const coins = useCoins();
     const signed = useSignedCoins();
@@ -57,6 +61,7 @@ export const ImpactCard: React.FC<ImpactCardProps> = ({ match, predictions }) =>
                         })}
                     </ul>
                 )}
+            {!isOver && <SocialImpact userId={userId} match={match} events={events}/>}
         </Card>
     );
 };

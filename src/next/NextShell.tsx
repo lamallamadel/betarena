@@ -68,7 +68,7 @@ export const NextShell: React.FC<{ userId: string; coins: number }> = ({ userId,
 
             <header data-chrome className="sticky top-0 z-40 border-b border-line bg-app text-ink">
                 <div className="flex h-[calc(var(--bar-top)-1px)] items-center ps-4 pe-1 md:px-3 lg:px-6">
-                    <Link to={PATHS.home} className="me-auto font-display text-3xl font-extrabold md:me-3 lg:me-6 lg:text-4xl">BetArena</Link>
+                    <Link to={PATHS.home} className="me-auto font-display text-3xl font-extrabold md:me-3 lg:me-6 lg:text-4xl">Fantazia</Link>
                     <nav aria-label={t('nav.main')} className="me-auto hidden h-full md:flex">
                         {SECTIONS.map(({ id, label, entries }) => (
                             <Link
@@ -112,7 +112,7 @@ export const NextShell: React.FC<{ userId: string; coins: number }> = ({ userId,
             </main>
 
             <footer data-chrome className="flex flex-wrap items-center justify-between gap-x-7 gap-y-2 border-t border-line bg-app px-4 py-4 text-ink md:px-6 md:py-5">
-                <strong className="font-display text-2xl font-extrabold max-md:hidden">BetArena</strong>
+                <strong className="font-display text-2xl font-extrabold max-md:hidden">Fantazia</strong>
                 <span className="text-sm text-muted max-md:hidden">{t('footer.tagline')}</span>
                 <PhotoCredits />
             </footer>

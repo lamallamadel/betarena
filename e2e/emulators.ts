@@ -112,3 +112,8 @@ export const writeUserDoc = (uid: string, path: string, data: Record<string, Jso
 export const writeShared = (path: string, data: Record<string, Json>) => fetch(`${FIRESTORE}/${ROOT}/public/data/${path}`, {
     method: 'PATCH', headers: OWNER, body: JSON.stringify((encode(data) as { mapValue: unknown }).mapValue),
 }).then(json);
+
+/** Fixture isolée : les deux classements d'une ligue ont volontairement des valeurs différentes. */
+export const fixtureLeague = (id: string, data: Record<string, Json>) => fetch(`${FIRESTORE}/${ROOT}/private_leagues/${id}`, {
+    method: 'PATCH', headers: OWNER, body: JSON.stringify((encode(data) as { mapValue: unknown }).mapValue),
+}).then(json);

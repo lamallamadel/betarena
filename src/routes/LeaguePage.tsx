@@ -1,3 +1,6 @@
+import { Screen } from '../next/ui/Screen';
+import { Friends } from '../next/Friends';
+import { usesNextInterface } from '../next/interfaceChoice';
 import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -77,7 +80,7 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
     };
 
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             <PageHero
                 photo={PHOTOS.derby}
                 title={league.name}
@@ -93,14 +96,15 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
             <div className="flex flex-1 flex-col md:grid md:grid-cols-[1fr_20rem] md:grid-rows-[auto_1fr] xl:grid-cols-[15rem_1fr_21rem] xl:grid-rows-none">
                 <div className="min-w-0 md:row-span-2 xl:order-2 xl:row-span-1 xl:border-x xl:border-line">
                     <section className={only('standings')}>
-                        <SectionTitle>{t('league.standings')}</SectionTitle>
+                        {usesNextInterface() && <Friends league={league} userId={user.uid}/>}
+                        <SectionTitle>{t(usesNextInterface() ? 'finish.league' : 'league.standings')}</SectionTitle>
                         <LeagueTable members={members} userId={user.uid} />
                         <p className="border-t border-line px-4 py-3 text-sm text-muted">{t('league.rule')}</p>
                         <Link to={PATHS.fantasyLeagueRanking(league.id)} className="flex min-h-12 items-center border-t border-line px-4 font-semibold hover:bg-surface-2">{t('league.fantasyRanking')}</Link>
                     </section>
                     <NextMatches userId={user.uid} className={only('matches')} />
                 </div>
-                <aside className="border-line md:border-s xl:order-3 xl:border-s-0">
+                <aside className={`border-line md:border-s xl:order-3 xl:border-s-0 ${usesNextInterface() ? 'xl:sticky xl:top-[var(--bar-top)] xl:self-start' : ''}`}>
                     <div className={`border-line max-md:border-t ${only('standings')}`}>
                         <SectionTitle>{t('league.invite')}</SectionTitle>
                         <InvitePanel league={league} />
@@ -117,7 +121,7 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
                     <button type="button" onClick={leave} disabled={leaving} className="min-h-12 w-full border-y border-line px-4 text-start font-semibold text-live hover:bg-surface-2 disabled:text-muted">{t('league.leave')}</button>
                 </aside>
             </div>
-        </div>
+        </Screen>
     );
 };
 

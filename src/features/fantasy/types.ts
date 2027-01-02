@@ -61,6 +61,8 @@ export interface FantasyTeam {
     players: (LineupPlayer & { price: number })[];
     budget_left: number;
     updated_at: number;
+    joker?: { week: string; price: number };
+    jokerUsed?: boolean;
     /** Équipe du dernier verrouillage et transferts gratuits. Absent avant la première journée de l'utilisateur. */
     transfers?: { gameweek_id: string; free: number; base: (LineupPlayer & { price: number })[] };
 }
@@ -76,6 +78,8 @@ export interface Lineup {
     players: LineupPlayer[];
     /** Points retirés pour les transferts en plus, déjà déduits de `score_total`. */
     transfer_cost?: number;
+    joker_applied?: boolean;
+    joker_price?: number;
     score_total?: number;
     coins_won?: number;
     xp_won?: number;

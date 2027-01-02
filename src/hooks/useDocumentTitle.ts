@@ -1,7 +1,9 @@
+import { usesNextInterface } from '../next/interfaceChoice';
 import { useEffect } from 'react';
 
 export const useDocumentTitle = (title?: string) => {
     useEffect(() => {
-        document.title = title ? `${title} · BetArena` : 'BetArena';
+        const brand = usesNextInterface() ? 'Fantazia' : 'BetArena';
+        document.title = title ? `${title} · ${brand}` : brand;
     }, [title]);
 };
