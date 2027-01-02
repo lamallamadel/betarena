@@ -273,7 +273,8 @@
   [data-theme="jeu"] .bottom-bar {
     isolation: isolate;
     border: 0;
-    background: var(--app);
+    /* Le menu porte data-chrome : sa « surface » est la couleur de la page, son « app » celle de la pilule */
+    background: var(--surface);
     padding: 6px 12px calc(10px + env(safe-area-inset-bottom));
   }
 
@@ -283,7 +284,7 @@
     inset: 6px 12px calc(10px + env(safe-area-inset-bottom));
     z-index: -1;
     border-radius: 999px;
-    background: #08251e;
+    background: var(--app);
     box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
   }
 
