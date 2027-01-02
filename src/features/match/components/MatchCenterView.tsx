@@ -8,9 +8,9 @@ import { ChatPanel } from '../../../components/social/ChatPanel';
 import type { Match, MatchEvent } from '../types';
 import { BetPanel } from './BetPanel';
 import { MatchHero } from './MatchHero';
+import { MatchLineups } from './MatchLineups';
+import { MatchSummary } from './MatchSummary';
 import { PredictionTrends } from './PredictionTrends';
-import { SoccerPitch } from './SoccerPitch';
-import { TimelineEvent } from './TimelineEvent';
 
 interface MatchCenterViewProps {
     match: Match;
@@ -34,61 +34,6 @@ const Section: React.FC<{ title: string; className?: string; children: React.Rea
         {children}
     </section>
 );
-
-const Summary: React.FC<{ match: Match; events: MatchEvent[] }> = ({ match, events }) => {
-    const { t } = useTranslation();
-    if (events.length === 0) return <p className="px-4 py-4 text-muted">{t('match.noEvents')}</p>;
-
-    // Score après chaque but : on compte les buts valables jusqu'à lui (liste du plus récent au plus ancien)
-    const scoreAt = (index: number) => {
-        const goals = events.slice(index).filter((e) => e.type === 'GOAL' && !e.is_cancelled);
-        return `${goals.filter((e) => e.team === 'home').length} - ${goals.filter((e) => e.team === 'away').length}`;
-    };
-    return (
-        <ol className="divide-y divide-line">
-            {events.map((event, i) => (
-                <li key={event.id}>
-                    <TimelineEvent
-                        event={event}
-                        logo={event.team === 'home' ? match.homeLogo : event.team === 'away' ? match.awayLogo : undefined}
-                        score={event.type === 'GOAL' && !event.is_cancelled ? scoreAt(i) : undefined}
-                    />
-                </li>
-            ))}
-        </ol>
-    );
-};
-
-const Lineups: React.FC<{ match: Match }> = ({ match }) => {
-    const { t } = useTranslation();
-    const [side, setSide] = useState<'home' | 'away'>('home');
-    const lineup = match.lineups?.[side];
-    if (!match.lineups) return <p className="px-4 py-4 text-muted">{t('match.noLineups')}</p>;
-
-    return (
-        <>
-            <div role="group" aria-label={t('match.lineups')} className="flex border-b border-line">
-                {(['home', 'away'] as const).map((value) => (
-                    <button
-                        key={value}
-                        type="button"
-                        aria-pressed={side === value}
-                        onClick={() => setSide(value)}
-                        className={`min-h-13 border-e border-line px-5 font-display text-lg font-bold ${side === value ? 'text-ink shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted hover:text-ink'}`}
-                    >
-                        <bdi>{match[value]}</bdi>
-                    </button>
-                ))}
-                {lineup?.formation && <span className="ms-auto self-center px-4 font-display text-lg font-bold text-muted"><bdi dir="ltr">{lineup.formation}</bdi></span>}
-            </div>
-            {!match.lineups.confirmed && <p className="border-b border-line px-4 py-3 text-muted">{t('match.probableLineup')}</p>}
-            {lineup?.starters?.length ? <SoccerPitch starters={lineup.starters} isHome={side === 'home'} /> : <p className="px-4 py-4 text-muted">{t('match.noLineups')}</p>}
-            {lineup?.bench && lineup.bench.length > 0 && (
-                <p className="px-4 py-4"><strong>{t('match.bench')}</strong> <span className="text-muted">{lineup.bench.join(', ')}</span></p>
-            )}
-        </>
-    );
-};
 
 /**
  * Page match. Mobile : un onglet à la fois. À partir de 768 px, tout est visible :
@@ -133,11 +78,11 @@ export const MatchCenterView: React.FC<MatchCenterViewProps> = ({
 
             <div className="flex flex-1 flex-col md:grid md:grid-cols-[1fr_22rem] md:grid-rows-[auto_1fr] xl:grid-cols-[20rem_1fr_22rem] xl:grid-rows-1">
                 <div className="flex flex-col">
-                    <Section title={t('match.summary')} className={only('bet', 'summary') + ' max-md:order-2'}><Summary match={match} events={events} /></Section>
+                    <Section title={t('match.summary')} className={only('bet', 'summary') + ' max-md:order-2'}><MatchSummary match={match} events={events} /></Section>
                     <Section title={t('match.votes')} className={only('bet')}><PredictionTrends match={match} /></Section>
                 </div>
                 <div className="xl:border-s xl:border-line">
-                    <Section title={t('match.lineups')} className={only('lineups')}><Lineups match={match} /></Section>
+                    <Section title={t('match.lineups')} className={only('lineups')}><MatchLineups match={match} /></Section>
                 </div>
                 <div className="max-md:order-first md:col-start-2 md:row-span-2 md:row-start-1 md:border-s md:border-line xl:col-start-3 xl:row-span-1">
                     <Section title={t('bet.title')} className={only('bet')}>

@@ -1,77 +1,21 @@
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock, Minus, Plus } from 'lucide-react';
-import { intlLocale } from '../../../i18n';
-import type { Prediction } from '../../../types/types';
-import { CHOICES, is1N2Open, isExactScoreOpen, multiplierOf, type Choice } from '../status';
-import type { Match } from '../types';
+import { QUICK_STAKES, MAX_STAKE, MIN_STAKE } from '../bet';
+import { useBetForm, type BetFormInput } from '../hooks/useBetForm';
+import { CHOICES, multiplierOf } from '../status';
 import { PredictionLabel } from './PredictionLabel';
 
-type BetType = '1N2' | 'EXACT_SCORE';
-
-const QUICK_STAKES = [50, 100, 200, 500];
-// Mêmes valeurs que functions/src/economy.ts : c'est le serveur qui décide.
-const MIN_STAKE = 10;
-const MAX_STAKE = 10000;
-const EXACT_SCORE_MULTIPLIER = 3.5;
 const MAX_GOALS = 9;
 
-interface BetPanelProps {
-    match: Match;
-    coins: number;
-    /** Pronostics du joueur sur ce match, résolus ou non. */
-    predictions: Prediction[];
-    /** Choix touché dans la liste des matchs (?choix=). */
-    initialChoice?: Choice;
-    onPlaceBet: (type: BetType, selection: string, amount: number) => Promise<void>;
-}
-
-export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, initialChoice, onPlaceBet }) => {
-    const { t, i18n } = useTranslation();
-    const locale = intlLocale(i18n.language);
-    const number = (value: number, digits = 0) => new Intl.NumberFormat(locale, { minimumFractionDigits: 0, maximumFractionDigits: digits }).format(value);
+export const BetPanel: React.FC<BetFormInput> = (props) => {
+    const { match, predictions } = props;
+    const { t } = useTranslation();
     const stakeId = useId();
-
-    const isOpen = { '1N2': is1N2Open(match), EXACT_SCORE: isExactScoreOpen(match) };
-    const [type, setType] = useState<BetType>(isOpen['1N2'] ? '1N2' : 'EXACT_SCORE');
-    // null = pas encore touché : on affiche le pronostic déjà enregistré, sinon la valeur par défaut
-    const [choice, setChoice] = useState<Choice | null>(initialChoice ?? null);
-    const [goals, setGoals] = useState<{ h: number; a: number } | null>(null);
-    const [stakeInput, setStakeInput] = useState<string | null>(null);
-    const [saving, setSaving] = useState(false);
-
-    const existing = predictions.find((p) => p.type === type);
-    const [savedHome, savedAway] = type === 'EXACT_SCORE' && existing ? existing.selection.split('-').map(Number) : [0, 0];
-    const score = goals ?? { h: savedHome, a: savedAway };
-    const selection = type === '1N2' ? choice ?? existing?.selection ?? null : `${score.h}-${score.a}`;
-
-    const stakeText = stakeInput ?? String(existing?.amount ?? 100);
-    const stake = Number(stakeText);
-    const isValidStake = Number.isInteger(stake) && stake >= MIN_STAKE && stake <= MAX_STAKE;
-    // Changer de pronostic rembourse l'ancienne mise (RG-A03)
-    const available = coins + (existing?.status === 'PENDING' ? existing.amount : 0);
-
-    const nameOf = (c: Choice) => (c === 'N' ? t('match.draw') : c === '1' ? match.home : match.away);
-    const multiplier = type === 'EXACT_SCORE' ? EXACT_SCORE_MULTIPLIER : selection ? multiplierOf(match, selection as Choice) : null;
-    const isUnchanged = !!existing && existing.selection === selection && existing.amount === stake;
-
-    const submit = async () => {
-        if (!selection) return;
-        setSaving(true);
-        try {
-            await onPlaceBet(type, selection, stake);
-        } finally {
-            setSaving(false);
-        }
-    };
-
-    const submitLabel = saving ? t('bet.saving')
-        : !selection ? t('bet.pickFirst')
-        : !isValidStake ? t('bet.invalidStake', { min: number(MIN_STAKE), max: number(MAX_STAKE) })
-        : stake > available ? t('bet.notEnough')
-        : isUnchanged ? t('bet.saved')
-        // Isolat Unicode : un nom latin reste lisible dans une phrase arabe
-        : t(existing ? 'bet.update' : 'bet.submit', { choice: type === '1N2' ? `\u2068${nameOf(selection as Choice)}\u2069` : `${score.h} - ${score.a}` });
+    const {
+        number, isOpen, nameOf, type, selectType, selection, setChoice, score, setGoals,
+        stakeText, stake, setStake, multiplier, gain, submit, submitLabel, canSubmit,
+    } = useBetForm(props);
 
     const stepper = (side: 'h' | 'a', team: string) => {
         const set = (value: number) => setGoals({ ...score, [side]: value });
@@ -117,7 +61,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                         type="button"
                         aria-pressed={type === value}
                         disabled={!isOpen[value]}
-                        onClick={() => { setType(value); setStakeInput(null); }}
+                        onClick={() => selectType(value)}
                         className={`flex min-h-12 items-center justify-center gap-2 font-display text-lg font-bold ${type === value ? 'shadow-[inset_0_-4px_0_var(--ink)]' : 'text-muted enabled:hover:text-ink'}`}
                     >
                         {!isOpen[value] && <Lock size={16} aria-hidden="true" />}
@@ -157,7 +101,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                                 key={value}
                                 type="button"
                                 aria-pressed={stake === value}
-                                onClick={() => setStakeInput(String(value))}
+                                onClick={() => setStake(String(value))}
                                 className={`min-h-12 font-display text-lg font-bold ${stake === value ? 'bg-ink text-app' : 'bg-surface-2 hover:bg-line'}`}
                             >
                                 {value}
@@ -170,7 +114,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                             min={MIN_STAKE}
                             max={MAX_STAKE}
                             value={stakeText}
-                            onChange={(e) => setStakeInput(e.target.value)}
+                            onChange={(e) => setStake(e.target.value)}
                             className="min-h-12 w-full min-w-0 border border-line bg-surface text-center font-display text-lg font-bold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
                         />
                     </div>
@@ -178,7 +122,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                 <p className="flex items-baseline justify-between gap-3">
                     <span className="text-muted">{t('bet.gain')}{multiplier !== null && <> <bdi dir="ltr">(× {number(multiplier, 2)})</bdi></>}</span>
                     <span className="font-display text-2xl font-extrabold text-gold">
-                        {multiplier !== null && isValidStake ? t('header.coins', { amount: number(Math.floor(stake * multiplier)) }) : '–'}
+                        {gain !== null ? t('header.coins', { amount: number(gain) }) : '–'}
                     </span>
                 </p>
             </div>
@@ -187,7 +131,7 @@ export const BetPanel: React.FC<BetPanelProps> = ({ match, coins, predictions, i
                 <button
                     type="button"
                     onClick={submit}
-                    disabled={saving || !selection || !isValidStake || stake > available || isUnchanged}
+                    disabled={!canSubmit}
                     className="min-h-12 w-full truncate rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
                 >
                     {submitLabel}

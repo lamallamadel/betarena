@@ -44,6 +44,7 @@ setup('prépare un joueur et des données de test', async ({ page }) => {
     const match = matches.find((m) => m.fields.status?.stringValue?.startsWith('LIVE')) ?? matches[0];
     const players = (await readShared('fantasy/players_mock')).players?.mapValue?.fields ?? {};
     const seed: Seed = {
+        uid,
         matchId: match.id,
         competitionId: Number(match.fields.league_id?.integerValue),
         teamId: Number(match.fields.home_id?.integerValue),

@@ -6,6 +6,8 @@ import { MatchCenterView, useMatchById, useMatchEvents } from '../features/match
 import { SimulatorPanel } from '../features/match/components/SimulatorPanel';
 import { CHOICES } from '../features/match/status';
 import { MessagePage } from '../components/layout/MessagePage';
+import { usesNextInterface } from '../next/interfaceChoice';
+import { MatchScreen } from '../next/match/MatchScreen';
 import { ShareModal } from '../components/social/ShareModal';
 import { useAuth } from '../context/AuthContext';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -33,6 +35,8 @@ const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user,
     useDocumentTitle(`${match.home} – ${match.away}`);
 
     const predictions = history.filter((p) => p.matchId === match.id);
+    // Mêmes données, mêmes actions : seul l'écran change avec l'interface
+    const Screen = usesNextInterface() ? MatchScreen : MatchCenterView;
 
     const handlePlaceBet = async (type: PredictionType, selection: string, amount: number) => {
         try {
@@ -46,7 +50,7 @@ const LoadedMatch: React.FC<MatchPageProps & { match: Match }> = ({ match, user,
 
     return (
         <>
-            <MatchCenterView
+            <Screen
                 match={match}
                 events={events}
                 newGoal={newGoal}

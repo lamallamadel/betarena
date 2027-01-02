@@ -48,6 +48,20 @@
     "noPredictions": "Touche 1, N ou 2 sur un match à venir pour donner ton pronostic.",
     "todoBonusHint": "Offert chaque jour."
   },
+  "matchScreen": {
+    "trend": "Tendance globale",
+    "votes": "Pronostics : {{value}}",
+    "stake": "Mise",
+    "gain": "Gain si c’est juste",
+    "balanceAfter": "Solde après la mise",
+    "impactGoal": "Ce que ce but change pour toi",
+    "impactNow": "Ton pronostic, en ce moment",
+    "result": "Ton résultat",
+    "holds": "{{amount}} si ça tient",
+    "notHolding": "Perdant pour l’instant",
+    "pending": "Résultat en cours de calcul",
+    "noBet": "Tu n’as pas pronostiqué ce match."
+  },
   "header": {
     "search": "Rechercher",
     "notifications": "Notifications",
