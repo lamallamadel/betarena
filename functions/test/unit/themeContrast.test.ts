@@ -48,7 +48,10 @@ for (const theme of THEMES) {
     test(`thème ${theme} : les textes se lisent sur la page, dans les blocs sombres, l'en-tête et les cartes`, () => {
         assert.ok(page, "thème absent de src/index.css");
         const readable = TEXTS.flatMap((text) => GROUNDS.map((ground): [string, string] => [text, ground]));
-        const always: [string, string][] = [["on-accent", "accent"], ["ink", "highlight"], ["muted", "highlight"]];
+        const always: [string, string][] = [["on-accent", "accent"], ["ink", "highlight"], ["muted", "highlight"], ["on-button", "button"], ["on-strong", "strong"]];
+        // Onglet ouvert du thème jeu (segments) : couleurs de la page inversées ; le halo est le fond le plus clair derrière un texte
+        const halo = css.match(new RegExp(`\\[data-theme="${theme}"\\] \\{[^}]*--halo:[^;]*(#[0-9a-f]{6})`, "i"))?.[1];
+        if (halo) check("halo", { ...page, halo }, [["ink", "halo"], ["muted", "halo"]]);
         check("page", page, [...readable, ...always, ["on-action", "action"]]);
         for (const scope of scopes) {
             const own = blocks.get(`[data-theme="${theme}"] ${scope}`);

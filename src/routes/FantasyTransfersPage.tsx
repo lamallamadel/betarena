@@ -48,7 +48,7 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
     if (!season) {
         return page(
             <Notice title={t('fantasy.freeChangesTitle')} text={t('fantasy.freeChangesText')}>
-                <Link to={PATHS.fantasy} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.team')}</Link>
+                <Link to={PATHS.fantasy} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110">{t('fantasy.team')}</Link>
             </Notice>
         );
     }

@@ -48,7 +48,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ user, lastBonusAt, showToast
                 : <button type="button" disabled={equipping} onClick={() => equip(item)} aria-label={`${t('shop.equip')} : ${name}`} className={`${button} bg-surface-2 hover:bg-line`}>{t('shop.equip')}</button>;
         }
         if (user.level < item.minLevel) return <span className="text-end text-muted">{t('shop.locked', { level: item.minLevel })}<span className="block font-semibold">{coins(item.price)}</span></span>;
-        return <button type="button" onClick={() => setBuying(item)} aria-label={`${name}, ${coins(item.price)}`} className={`${button} bg-accent text-on-accent hover:brightness-110`}>{coins(item.price)}</button>;
+        return <button type="button" onClick={() => setBuying(item)} aria-label={`${name}, ${coins(item.price)}`} className={`${button} bg-button text-on-button hover:brightness-110`}>{coins(item.price)}</button>;
     };
 
     return (

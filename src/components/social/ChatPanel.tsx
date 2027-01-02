@@ -87,7 +87,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, leagueId, label, u
                     placeholder={t('chat.placeholder')}
                     className="min-h-13 min-w-0 flex-1 bg-surface-2 px-4 placeholder:text-muted focus-visible:-outline-offset-2"
                 />
-                <button type="submit" disabled={!input.trim()} aria-label={t('chat.send')} className="grid w-14 place-items-center bg-accent text-on-accent disabled:bg-line disabled:text-muted">
+                <button type="submit" disabled={!input.trim()} aria-label={t('chat.send')} className="grid w-14 place-items-center bg-button text-on-button disabled:bg-line disabled:text-muted">
                     <Send size={20} className="rtl:-scale-x-100" />
                 </button>
             </form>

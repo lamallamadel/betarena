@@ -47,7 +47,7 @@ export const FantasyPackPage: React.FC<{ userId: string }> = ({ userId }) => {
         return (
             <div className="flex-1 bg-surface">
                 <Notice title={t('fantasy.packGoneTitle')} text={t('fantasy.packGoneText')}>
-                    <Link to={PATHS.fantasyPacks} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.packs')}</Link>
+                    <Link to={PATHS.fantasyPacks} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110">{t('fantasy.packs')}</Link>
                 </Notice>
             </div>
         );

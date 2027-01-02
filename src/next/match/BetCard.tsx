@@ -75,7 +75,7 @@ export const BetCard: React.FC<BetFormInput> = (props) => {
                                 aria-pressed={type === value}
                                 disabled={!isOpen[value]}
                                 onClick={() => selectType(value)}
-                                className="flex min-h-11 items-center justify-center gap-2 rounded-xs font-semibold text-muted enabled:hover:text-ink aria-pressed:bg-action aria-pressed:text-on-action"
+                                className="flex min-h-11 items-center justify-center gap-2 rounded-xs font-semibold text-muted enabled:hover:text-ink aria-pressed:bg-surface-2 aria-pressed:text-ink"
                             >
                                 {!isOpen[value] && <Lock size={16} aria-hidden="true" />}
                                 {t(value === 'EXACT_SCORE' ? 'bet.exactScore' : isOpen['1N2'] ? 'bet.winner' : 'bet.winnerClosed')}
@@ -112,7 +112,7 @@ export const BetCard: React.FC<BetFormInput> = (props) => {
                                 type="button"
                                 aria-pressed={stake === value}
                                 onClick={() => setStake(String(value))}
-                                className="min-h-12 rounded-lg bg-surface-2 font-display text-lg font-bold tabular-nums hover:bg-line aria-pressed:bg-action aria-pressed:text-on-action"
+                                className="min-h-12 rounded-lg bg-surface-2 font-display text-lg font-bold tabular-nums hover:bg-line aria-pressed:bg-strong aria-pressed:text-on-strong"
                             >
                                 {value}
                             </button>
@@ -145,7 +145,7 @@ export const BetCard: React.FC<BetFormInput> = (props) => {
                             type="button"
                             onClick={submit}
                             disabled={!canSubmit}
-                            className="min-h-12 w-full truncate rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
+                            className="min-h-12 w-full truncate rounded-xs bg-strong px-4 font-display text-lg font-bold text-on-strong hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
                         >
                             {submitLabel}
                         </button>

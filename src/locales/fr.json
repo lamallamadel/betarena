@@ -86,6 +86,11 @@
     "myProfile": "Mon profil",
     "coins": "{{amount}} pièces"
   },
+  "about": {
+    "title": "À propos",
+    "free": "Les pièces n’ont aucune valeur : elles ne s’achètent pas et ne se retirent pas.",
+    "credits": "Crédits photo"
+  },
   "footer": {
     "tagline": "Pronostics de foot entre amis, sans argent réel.",
     "photos": "Photos du derby :",

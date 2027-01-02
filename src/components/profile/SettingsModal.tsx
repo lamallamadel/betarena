@@ -52,7 +52,7 @@ const Choice = <T extends string>({ label, value, options, onChange }: { label: 
                     type="button"
                     aria-pressed={value === option.code}
                     onClick={() => onChange(option.code)}
-                    className={`min-h-11 min-w-20 px-3 font-semibold ${value === option.code ? 'bg-accent text-on-accent' : 'bg-surface text-muted hover:text-ink'}`}
+                    className={`min-h-11 min-w-20 px-3 font-semibold ${value === option.code ? 'bg-button text-on-button' : 'bg-surface text-muted hover:text-ink'}`}
                 >
                     {option.label}
                 </button>

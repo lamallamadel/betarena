@@ -55,7 +55,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, lastBonusAt, sho
             </section>);
     const stats = (<dl className={`grid grid-cols-2 gap-px border-b border-line bg-line ${next ? 'md:max-xl:grid-cols-4' : 'md:grid-cols-4'}`}>
                 {([['total', format(total)], ['winRate', rate(winRate)], ['exactRate', rate(exactRate)], ['rank', myRank === null ? '–' : format(myRank)]] as const).map(([key, value]) => (
-                    <div key={key} className="flex flex-col-reverse justify-end bg-surface px-4 py-4"><dt className="text-muted">{t(`profile.stat.${key}`)}</dt><dd className="font-display text-4xl font-extrabold tabular-nums">{value}</dd></div>
+                    <div key={key} className="flex flex-col-reverse justify-end bg-surface px-4 py-4"><dt className="label-caps text-muted">{t(`profile.stat.${key}`)}</dt><dd className="font-display text-4xl font-extrabold tabular-nums">{value}</dd></div>
                 ))}
             </dl>);
     const links = (<nav aria-label={t('profile.links')} className={`grid grid-cols-2 gap-px border-b border-line bg-line ${next ? 'sm:max-xl:grid-cols-4' : 'sm:grid-cols-4'}`}>
@@ -74,6 +74,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ user, lastBonusAt, sho
             <div className="grid min-w-0 gap-4">
                 <Card>{links}</Card>
                 {user.referralCode && <Card title={t('profile.referral')}><ReferralPanel code={user.referralCode}/></Card>}
+                <Link to={PATHS.about} className="min-h-11 py-2.5 text-center text-sm text-muted hover:text-ink">{t('about.title')}</Link>
             </div>
         </div>
     );

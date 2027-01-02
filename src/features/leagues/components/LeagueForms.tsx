@@ -60,7 +60,7 @@ const LeagueDialog: React.FC<LeagueDialogProps> = ({ kind, initialValue = '', on
                 />
                 <p id={`${id}-hint`} className="text-muted">{t(form.hint)}</p>
                 {error && <p role="alert" className="font-semibold text-live">{error}</p>}
-                <button type="submit" disabled={!isReady || busy} className="mt-2 min-h-13 rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent disabled:bg-line disabled:text-muted">
+                <button type="submit" disabled={!isReady || busy} className="mt-2 min-h-13 rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button disabled:bg-line disabled:text-muted">
                     {t(busy ? 'common.loading' : form.title)}
                 </button>
             </form>
@@ -75,7 +75,7 @@ export const LeagueForms: React.FC<{ inviteCode?: string | null; onInviteClosed?
     const button = 'min-h-12 flex-1 rounded-xs px-4 font-display text-lg font-bold';
     return (
         <div className="flex gap-0.5 p-4">
-            <button type="button" onClick={() => setOpen('create')} className={`${button} bg-accent text-on-accent hover:brightness-110`}>{t('league.createShort')}</button>
+            <button type="button" onClick={() => setOpen('create')} className={`${button} bg-button text-on-button hover:brightness-110`}>{t('league.createShort')}</button>
             <button type="button" onClick={() => setOpen('join')} className={`${button} bg-surface-2 hover:bg-line`}>{t('league.joinShort')}</button>
             {open && (
                 <LeagueDialog

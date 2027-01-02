@@ -30,6 +30,7 @@ export const PATHS = {
     blitzResults: '/blitz?vue=resultats',
     blitzTournament: (id: string) => `/blitz?tournoi=${encodeURIComponent(id)}`,
     profile: '/profil',
+    about: '/a-propos',
     shop: '/boutique',
     market: '/marche',
     inventory: '/inventaire',

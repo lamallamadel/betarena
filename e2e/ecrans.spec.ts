@@ -31,6 +31,7 @@ const SCREENS: Record<string, (seed: Seed) => string> = {
     'Blitz': () => '/blitz',
     'Blitz, résultats': () => '/blitz?vue=resultats',
     'profil': () => '/profil',
+    'à propos': () => '/a-propos',
     'boutique': () => '/boutique',
     'marché des cartes': () => '/marche',
     'mes cartes': () => '/inventaire',

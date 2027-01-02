@@ -39,19 +39,18 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({ match, events, newGoal
     const column = 'max-md:contents md:flex md:min-w-0 md:flex-col md:gap-4';
 
     return (
-        <div className="flex flex-1 flex-col bg-app text-ink">
+        <div className="flex flex-1 flex-col text-ink">
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-3 md:max-w-[92rem] md:gap-4 xl:px-5 xl:py-5">
                 <MatchHeader match={match} events={events} newGoal={newGoal} onBack={onBack} onShare={onShare} />
 
                 <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-4 xl:grid-cols-[23rem_minmax(0,1fr)_21rem] xl:gap-5">
-                    <div role="group" aria-label={t('match.sections')} className="order-2 grid grid-cols-4 gap-1 md:hidden">
+                    <div role="group" aria-label={t('match.sections')} className="segments order-2 md:hidden">
                         {TABS.map((value) => (
                             <button
                                 key={value}
                                 type="button"
                                 aria-pressed={tab === value}
                                 onClick={() => setTab(value)}
-                                className="min-h-11 rounded-xs px-1 font-semibold text-muted aria-pressed:bg-action aria-pressed:text-on-action"
                             >
                                 {t(`match.tab.${value}`)}
                             </button>

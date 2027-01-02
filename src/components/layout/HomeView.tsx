@@ -45,7 +45,7 @@ const FeaturedMatch: React.FC<{ match: Match; hideScore: boolean; myChoice?: str
         <MatchHero match={match} events={events} newGoal={newGoal} hideScore={hideScore} as="h2" compact>
             {is1N2Open(match)
                 ? <div className="w-full max-w-2xl"><ChoiceLinks match={match} selected={myChoice} /></div>
-                : isExactScoreOpen(match) && <Link to={PATHS.match(match.id)} className={`${button} bg-accent text-on-accent hover:brightness-110`}>{t('home.predictScore')}</Link>}
+                : isExactScoreOpen(match) && <Link to={PATHS.match(match.id)} className={`${button} bg-button text-on-button hover:brightness-110`}>{t('home.predictScore')}</Link>}
             {hasScore(match.status) && !isExactScoreOpen(match) && <Link to={PATHS.match(match.id)} className={`${button} bg-white text-[#0a0f14] hover:bg-white/85`}>{t('home.openLive')}</Link>}
         </MatchHero>
     );
@@ -124,7 +124,7 @@ export const HomeView: React.FC<{ userId: string }> = ({ userId }) => {
     }, [selectedKey]);
     const dateInputRef = useRef<HTMLInputElement>(null);
 
-    const emptyAction = 'mt-5 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110';
+    const emptyAction = 'mt-5 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110';
     const iconButton = 'grid size-12 shrink-0 place-items-center text-muted hover:text-ink disabled:opacity-50';
     const leagueButton = (name: string | null, label: string, count: number) => (
         <li key={label}>

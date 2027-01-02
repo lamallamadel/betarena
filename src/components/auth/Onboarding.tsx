@@ -76,7 +76,7 @@ export const Onboarding: React.FC = () => {
                             <span id="code-aide" className="block pt-1.5 text-sm font-normal text-muted">{t('onboarding.referralHint')}</span>
                         </label>
                         {error && <p role="alert" className="font-semibold text-live">{error}</p>}
-                        <button type="submit" disabled={pending || !pseudo.trim()} className="min-h-12 rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100">{t(pending ? 'common.loading' : 'onboarding.submit')}</button>
+                        <button type="submit" disabled={pending || !pseudo.trim()} className="min-h-12 rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100">{t(pending ? 'common.loading' : 'onboarding.submit')}</button>
                     </form>
                     <div className="mt-8 flex flex-wrap items-center gap-x-2 border-t border-line pt-4 text-muted">
                         {user.email && <bdi className="break-all">{user.email}</bdi>}

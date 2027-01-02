@@ -85,7 +85,7 @@ export const DirectPage: React.FC<DirectPageProps> = ({ userId, lastBonusAt, sho
     }, [hideScores]);
     const dateInputRef = useRef<HTMLInputElement>(null);
 
-    const action = 'mt-4 inline-flex min-h-12 items-center rounded-xs bg-action px-5 font-display text-lg font-bold text-on-action hover:brightness-110';
+    const action = 'mt-4 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110';
     const iconButton = 'grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink';
     // Sur ordinateur, chaque bloc reprend sa place dans sa colonne
     const column = 'max-xl:contents xl:flex xl:min-w-0 xl:flex-col xl:gap-4';
@@ -105,7 +105,7 @@ export const DirectPage: React.FC<DirectPageProps> = ({ userId, lastBonusAt, sho
     );
 
     return (
-        <div className="flex flex-1 flex-col bg-app text-ink">
+        <div className="flex flex-1 flex-col text-ink">
             <h1 className="sr-only">{t('home.title')}</h1>
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-3 xl:grid xl:max-w-[92rem] xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:items-start xl:gap-5 xl:px-5 xl:py-5">
                 <div className={column}>
@@ -164,7 +164,7 @@ export const DirectPage: React.FC<DirectPageProps> = ({ userId, lastBonusAt, sho
                                         type="button"
                                         aria-pressed={filter === value}
                                         onClick={() => setParam('filtre', value === 'all' ? null : value)}
-                                        className="min-h-11 rounded-xs px-3.5 font-semibold text-muted hover:text-ink aria-pressed:bg-action aria-pressed:text-on-action"
+                                        className="min-h-11 rounded-xs px-3.5 font-semibold text-muted hover:text-ink aria-pressed:bg-strong aria-pressed:text-on-strong"
                                     >
                                         {t(`home.filter.${value}`)}
                                     </button>

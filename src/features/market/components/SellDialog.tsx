@@ -43,7 +43,7 @@ export const SellDialog: React.FC<{ card: Card; onSold: () => void; onClose: () 
                 {error && <p role="alert" className="pt-3 font-semibold text-live">{error}</p>}
                 <button
                     type="submit" disabled={!isValid || pending}
-                    className="mt-4 min-h-12 w-full rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
+                    className="mt-4 min-h-12 w-full rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
                 >
                     {t(pending ? 'purchase.pending' : 'market.sellConfirm')}
                 </button>

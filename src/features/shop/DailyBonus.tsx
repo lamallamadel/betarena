@@ -39,7 +39,7 @@ export const DailyBonus: React.FC<DailyBonusProps> = ({ lastBonusAt, showToast }
             </div>
             <button
                 type="button" onClick={claim} disabled={pending || wait > 0}
-                className="min-h-12 rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
+                className="min-h-12 rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
             >
                 {t('shop.bonusClaim')}
             </button>

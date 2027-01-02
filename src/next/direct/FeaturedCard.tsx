@@ -27,7 +27,7 @@ export const FeaturedCard: React.FC<FeaturedCardProps> = ({ match, hideScore, pr
     const inPlay = isInPlay(match.status);
     const started = hasScore(match.status);
     const mine = predictions.find((p) => p.type === '1N2');
-    const button = 'flex min-h-12 items-center justify-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110';
+    const button = 'flex min-h-12 items-center justify-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110';
 
     const team = (name: string, logo: string) => (
         <span className="flex min-w-0 flex-col items-center gap-1.5 text-center">

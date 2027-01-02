@@ -84,7 +84,7 @@ export const TodoCard: React.FC<TodoCardProps> = ({ userId, lastBonusAt, showToa
                                     {!item.done && (
                                         <button
                                             type="button" onClick={claim} disabled={pending}
-                                            className="min-h-11 shrink-0 rounded-xs bg-accent px-4 font-display font-bold text-on-accent hover:brightness-110 disabled:opacity-60"
+                                            className="min-h-11 shrink-0 rounded-xs bg-button px-4 font-display font-bold text-on-button hover:brightness-110 disabled:opacity-60"
                                         >
                                             {t('shop.bonusClaim')}
                                         </button>

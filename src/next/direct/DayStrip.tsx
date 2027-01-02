@@ -37,7 +37,7 @@ export const DayStrip: React.FC<DayStripProps> = ({ today, selected, onSelect })
                         aria-label={new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(date)}
                         onClick={() => onSelect(offset === 0 ? null : key)}
                         data-tone="card"
-                        className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-lg border leading-none ${isSelected ? 'border-transparent bg-action text-on-action' : 'border-line bg-surface text-ink hover:bg-surface-2'}`}
+                        className={`flex min-h-14 min-w-0 flex-col items-center justify-center rounded-lg border leading-none ${isSelected ? 'border-transparent bg-strong text-on-strong day-current' : 'border-line bg-surface text-ink hover:bg-surface-2'}`}
                     >
                         <span className={`max-w-full truncate px-0.5 text-xs font-semibold ${isSelected ? '' : 'text-muted'}`}>
                             {near ? t(near) : new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date)}
