@@ -43,15 +43,18 @@ test.describe('nouvelle interface', () => {
         }
     }
 
-    test('les règles du jeu sont à trois touches : Mon équipe, puis l’onglet Règles', async ({ page }) => {
+    test('les règles du jeu sont à trois touches : Mon équipe, puis « Lire toutes les règles »', async ({ page }) => {
         await page.goto('/');
 
         await mainMenu(page).getByRole('link', { name: 'Mon équipe' }).click();
-        await page.getByRole('group', { name: fr.fantasy.sections }).getByRole('button', { name: 'Règles' }).click();
+        await page.locator('#contenu').getByRole('link', { name: fr.rules.readAll, exact: true }).click();
 
         await expect.poll(() => address(page)).toBe('/fantazia/regles');
-        // Le classement Fantazia n'est plus un onglet de l'équipe : il est sous « Classements »
-        await expect(page.getByRole('group', { name: fr.fantasy.sections }).getByRole('button', { name: fr.fantasy.ranking })).toHaveCount(0);
+        // Une seule rangée de rubriques, celle du menu : les onglets de l'ancienne interface ont disparu
+        await expect(page.getByRole('group', { name: fr.fantasy.sections })).toHaveCount(0);
+        // Et la page ramène à l'équipe
+        await page.locator('#contenu').getByRole('link', { name: fr.fantasy.team, exact: true }).click();
+        await expect.poll(() => address(page)).toBe('/fantazia');
     });
 
     test('les paramètres sont à trois touches : Moi, puis la roue', async ({ page }) => {

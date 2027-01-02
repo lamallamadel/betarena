@@ -14,6 +14,7 @@ import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useModule } from '../hooks/useModule';
 import type { Card } from '../types/types';
+import { Screen } from '../next/ui/Screen';
 import { PATHS } from './paths';
 
 interface InventoryPageProps {
@@ -62,7 +63,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ userId, showToast 
     };
 
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             <PageTitle title={t('fantasy.cards')} intro={t('market.cardsIntro')}>
                 {/* Sans carte, le message de la page porte déjà ce lien */}
                 {market.isOpen && cards !== null && cards.length > 0 && <Link to={PATHS.market} className="inline-flex min-h-12 items-center rounded-xs bg-surface-2 px-5 font-display text-lg font-bold hover:bg-line">{t('market.title')}</Link>}
@@ -84,6 +85,6 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ userId, showToast 
                 </>
             )}
             {selling && market.isOpen && <SellDialog card={selling} onClose={() => setSelling(null)} onSold={() => { setSelling(null); showToast(t('market.listed')); }} />}
-        </div>
+        </Screen>
     );
 };

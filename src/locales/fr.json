@@ -62,6 +62,23 @@
     "pending": "Résultat en cours de calcul",
     "noBet": "Tu n’as pas pronostiqué ce match."
   },
+  "myTeam": {
+    "pointsUnit": "points",
+    "editable": "Équipe modifiable",
+    "countedAtEnd": "Les points sont comptés à la fin de la journée.",
+    "liveMatches": "Matchs de tes joueurs en cours : {{value}}",
+    "coinsWon": "Gagné : {{amount}}",
+    "freeTransfers": "Transferts gratuits",
+    "manage": "Gérer mon équipe",
+    "playerMarket": "Marché des joueurs",
+    "closeMarket": "Fermer le marché",
+    "blitzNone": "Aucun tournoi ouvert",
+    "blitzAll": "Tous les tournois",
+    "blitzCompose": "Choisir mes 5 joueurs",
+    "seeAll": "Tout voir",
+    "seeRanking": "Voir le classement",
+    "packLabel": "Pack"
+  },
   "header": {
     "search": "Rechercher",
     "notifications": "Notifications",

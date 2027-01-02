@@ -18,6 +18,9 @@ import { useLineups } from '../features/fantasy/hooks/useLineups';
 import { lockTime } from '../features/fantasy/transfers';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useModule } from '../hooks/useModule';
+import { usesNextInterface } from '../next/interfaceChoice';
+import { TeamHub } from '../next/team/TeamHub';
+import { Screen } from '../next/ui/Screen';
 import { PATHS } from './paths';
 
 interface FantasyPageProps {
@@ -25,9 +28,11 @@ interface FantasyPageProps {
     showToast: (message: string, type?: 'success' | 'error') => void;
     /** Ouvrir directement l'équipe à composer. */
     composing?: boolean;
+    /** Pièces du joueur : la nouvelle interface propose l'inscription à un Blitz depuis l'équipe. */
+    coins?: number;
 }
 
-export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast, composing = false }) => {
+export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast, composing = false, coins = 0 }) => {
     const { t } = useTranslation();
     useDocumentTitle(t('nav.fantasy'));
     const [searchParams, setSearchParams] = useSearchParams();
@@ -39,7 +44,12 @@ export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast, com
 
     const view = searchParams.get('vue');
     const fantasy = useModule('ultimate_fantazia');
-    const page = (content: React.ReactNode, tab: 'team' | 'ranking' = 'team') => <div className="flex flex-1 flex-col bg-surface"><FantasyTabs selected={tab} />{content}</div>;
+    const isNext = usesNextInterface();
+    const page = (content: React.ReactNode, tab: 'team' | 'ranking' = 'team') => <Screen><FantasyTabs selected={tab} />{content}</Screen>;
+    // Nouvelle interface : l'équipe, figée ou à composer, a son propre écran
+    const hub = (locked?: React.ComponentProps<typeof TeamHub>['locked']) => (
+        <TeamHub userId={userId} coins={coins} state={state} lineups={lineups ?? []} gameweeks={gameweeks} locked={locked} market={composing} showToast={showToast} />
+    );
     // En pause : les résultats passés restent consultables
     if (fantasy.isClosed && view !== 'resultats') return page(<ClosedModule module="ultimate_fantazia" />);
     if ((!fantasy.isOpen && !fantasy.isClosed) || loading || state.loading || lineups === null) return page(<p className="px-4 py-10 text-muted">{t('common.loading')}</p>, view === 'resultats' ? 'ranking' : 'team');
@@ -71,13 +81,14 @@ export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast, com
         // Le serveur copie l'équipe peu après l'heure limite : en attendant, on montre celle qui sera figée
         const lineup = lineups.find((l) => l.gameweek_id === live.id)
             ?? (team && team.updated_at <= lockTime(live) ? team : undefined);
-        if (lineup) return page(<LockedTeam gameweek={live} lineup={lineup} state={state} />);
+        if (lineup) return isNext ? hub({ gameweek: live, lineup }) : page(<LockedTeam gameweek={live} lineup={lineup} state={state} />);
         return page(
             <Notice title={t('fantasy.noLineupTitle')} text={t('fantasy.noLineupText')}>
                 <Link to={PATHS.fantasyEdit} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.prepareNext', { number: live.number + 1 })}</Link>
             </Notice>
         );
     }
+    if (isNext) return hub();
     const upcoming = next?.number ?? (live ? live.number + 1 : undefined);
     return page(
         <TeamEditor

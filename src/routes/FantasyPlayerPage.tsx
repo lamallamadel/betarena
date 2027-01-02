@@ -21,6 +21,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useLiveDoc } from '../hooks/useLiveDoc';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { intlLocale } from '../i18n';
+import { Screen } from '../next/ui/Screen';
 import { PATHS } from './paths';
 
 const SHOWN_GAMEWEEKS = 5;
@@ -83,7 +84,7 @@ export const FantasyPlayerPage: React.FC<{ userId: string }> = ({ userId }) => {
     ].filter(Boolean).join(t('fantasy.listSeparator')));
 
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             {isWide && <BudgetStrip {...figures} start={back}>{action}</BudgetStrip>}
             <div className="xl:grid xl:grid-cols-[35rem_1fr]">
                 <section className="border-line xl:border-e">
@@ -127,6 +128,6 @@ export const FantasyPlayerPage: React.FC<{ userId: string }> = ({ userId }) => {
                 </section>
             </div>
             {!isWide && <BudgetBar {...figures}>{action}</BudgetBar>}
-        </div>
+        </Screen>
     );
 };

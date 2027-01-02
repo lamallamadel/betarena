@@ -62,6 +62,23 @@
     "pending": "جارٍ حساب النتيجة",
     "noBet": "لم تتوقع هذه المباراة."
   },
+  "myTeam": {
+    "pointsUnit": "نقطة",
+    "editable": "الفريق قابل للتعديل",
+    "countedAtEnd": "تُحتسب النقاط عند نهاية الجولة.",
+    "liveMatches": "مباريات لاعبيك الجارية: {{value}}",
+    "coinsWon": "ربح: {{amount}}",
+    "freeTransfers": "الانتقالات المجانية",
+    "manage": "إدارة فريقي",
+    "playerMarket": "سوق اللاعبين",
+    "closeMarket": "إغلاق السوق",
+    "blitzNone": "لا توجد بطولة مفتوحة",
+    "blitzAll": "كل البطولات",
+    "blitzCompose": "اختر لاعبيّ الخمسة",
+    "seeAll": "عرض الكل",
+    "seeRanking": "عرض الترتيب",
+    "packLabel": "حزمة"
+  },
   "header": {
     "search": "بحث",
     "notifications": "الإشعارات",

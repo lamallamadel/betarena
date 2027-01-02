@@ -108,8 +108,8 @@ export default function App() {
                     <Route path={PATHS.news} element={<NewsPage />} />
                     <Route path="/actualites/:slug" element={<ArticlePage userId={user.uid} />} />
                     <Route path={PATHS.standings} element={<StandingsPage userId={user.uid} />} />
-                    <Route path={PATHS.fantasy} element={<FantasyPage userId={user.uid} showToast={showToast} />} />
-                    <Route path={PATHS.fantasyMarket} element={<FantasyGate><FantasyMarketPage userId={user.uid} showToast={showToast} /></FantasyGate>} />
+                    <Route path={PATHS.fantasy} element={<FantasyPage userId={user.uid} coins={user.coins} showToast={showToast} />} />
+                    <Route path={PATHS.fantasyMarket} element={<FantasyGate><FantasyMarketPage userId={user.uid} coins={user.coins} showToast={showToast} /></FantasyGate>} />
                     <Route path={PATHS.fantasyTransfers} element={<FantasyGate><FantasyTransfersPage userId={user.uid} showToast={showToast} /></FantasyGate>} />
                     <Route path={PATHS.fantasyRanking} element={<FantasyRankingPage userId={user.uid} />} />
                     <Route path={PATHS.fantasyRules} element={<FantasyRulesPage />} />

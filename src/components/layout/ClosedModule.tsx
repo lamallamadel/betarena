@@ -6,6 +6,7 @@ import { useModule } from '../../hooks/useModule';
 import { PATHS } from '../../routes/paths';
 import type { ModuleKey } from '../../utils/flagRules';
 import { Notice } from '../ui/Notice';
+import { Screen } from '../../next/ui/Screen';
 
 /** Message d'un module mis en pause par un admin. */
 export const ClosedModule: React.FC<{ module: Exclude<ModuleKey, 'social_stories'> }> = ({ module }) => {
@@ -23,9 +24,9 @@ export const FantasyGate: React.FC<{ children: React.ReactNode }> = ({ children 
     const { isOpen, isClosed } = useModule('ultimate_fantazia');
     if (isOpen) return children;
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             <FantasyTabs selected="team" />
             {isClosed ? <ClosedModule module="ultimate_fantazia" /> : <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
-        </div>
+        </Screen>
     );
 };
