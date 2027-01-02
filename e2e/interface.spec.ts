@@ -47,7 +47,7 @@ test('le thème se choisit dans les paramètres et reste après rechargement', a
     await page.goto('/?interface=nouvelle');
     await openSettings(page);
 
-    await page.getByRole('button', { name: 'Nuit', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Nuit', exact: true }).click();
 
     await expect(theme(page)).toHaveAttribute('data-theme', 'nuit');
     await page.reload();

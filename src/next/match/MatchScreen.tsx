@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChatPanel } from '../../components/social/ChatPanel';
-import { MatchLineups } from '../../features/match/components/MatchLineups';
-import { MatchSummary } from '../../features/match/components/MatchSummary';
 import type { BetFormInput } from '../../features/match/hooks/useBetForm';
 import { is1N2Open, isExactScoreOpen } from '../../features/match/status';
 import type { MatchEvent } from '../../features/match/types';
 import type { RichUserProfile } from '../../types/types';
-import { Card } from '../ui/Card';
+import { ChatBubbles } from '../friends/ChatBubbles';
 import { BetCard } from './BetCard';
+import { GoalBanner } from './GoalBanner';
 import { ImpactCard } from './ImpactCard';
+import { LineupsBlock } from './LineupsBlock';
 import { MatchHeader } from './MatchHeader';
+import { SummaryBlock } from './SummaryBlock';
 import { TrendCard } from './TrendCard';
 
 interface MatchScreenProps extends Pick<BetFormInput, 'match' | 'predictions' | 'initialChoice' | 'onPlaceBet'> {
@@ -41,7 +41,7 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({ match, events, newGoal
     return (
         <div className="flex flex-1 flex-col text-ink">
             <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-3 md:max-w-[92rem] md:gap-4 xl:px-5 xl:py-5">
-                <MatchHeader match={match} events={events} newGoal={newGoal} onBack={onBack} onShare={onShare} />
+                <MatchHeader match={match} events={events} onBack={onBack} onShare={onShare} />
 
                 <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-4 xl:grid-cols-[23rem_minmax(0,1fr)_21rem] xl:gap-5">
                     <div role="group" aria-label={t('match.sections')} className="segments order-2 md:hidden">
@@ -58,20 +58,23 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({ match, events, newGoal
                     </div>
 
                     <div className={column}>
-                        <div className="order-1 empty:hidden md:order-none"><ImpactCard userId={user.uid} events={events} match={match} predictions={predictions} /></div>
+                        <div className="order-1 flex flex-col gap-3 md:order-none">
+                            <GoalBanner match={match} events={events} newGoal={newGoal} />
+                            <ImpactCard userId={user.uid} events={events} match={match} predictions={predictions} />
+                        </div>
                         <div className={`order-3 md:order-none ${only('bet')}`}>
                             <BetCard match={match} coins={user.coins} predictions={predictions} initialChoice={initialChoice} onPlaceBet={onPlaceBet} />
                         </div>
                         <div className={`order-4 md:order-none ${only('bet')}`}><TrendCard match={match} /></div>
                     </div>
 
-                    <div className={`${column} xl:grid xl:grid-cols-2 xl:items-start`}>
-                        <Card title={t('match.summary')} className={`order-5 md:order-none ${only('summary')}`}><MatchSummary match={match} events={events} /></Card>
-                        <Card title={t('match.lineups')} className={`order-5 md:order-none ${only('lineups')}`}><MatchLineups match={match} /></Card>
+                    <div className={`${column} xl:grid xl:grid-cols-[3fr_2fr] xl:items-start`}>
+                        <div className={`order-5 md:order-none ${only('lineups')}`}><LineupsBlock match={match} events={events} /></div>
+                        <div className={`order-5 md:order-none ${only('summary')}`}><SummaryBlock match={match} events={events} /></div>
                     </div>
 
                     <div className="order-5 md:order-none md:col-start-2 xl:col-start-3">
-                        <Card title={t('match.chat')} className={only('chat')}><ChatPanel roomId={`match-${match.id}`} label={t('match.chat')} user={user} /></Card>
+                        <div className={only('chat')}><ChatBubbles titled roomId={`match-${match.id}`} label={t('match.chat')} user={user} /></div>
                     </div>
                 </div>
             </div>

@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { db, auth, APP_ID } from '../../config/firebase';
+import { useLogout } from '../../hooks/useLogout';
 import { Dialog } from '../ui/Dialog';
 import { authErrorKey } from '../auth/authErrors';
 import { EmailForm } from '../auth/EmailForm';
@@ -69,6 +70,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const { t, i18n } = useTranslation();
     const theme = useTheme();
     const { user, isAnonymous, continueWithGoogle } = useAuth();
+    const logout = useLogout();
     const [showEmail, setShowEmail] = useState(false);
     if (!isOpen) return null;
 
@@ -94,20 +96,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             } catch (e) {
                 console.error("Erreur lors de la suppression du profil:", e);
                 alert(t('settings.deleteFailed'));
-            }
-        }
-    };
-
-    // Ancien compte anonyme : se déconnecter abandonne ce compte (pas d'identifiant pour y revenir).
-    const handleLogout = async () => {
-        const message = t(isAnonymous ? 'settings.logoutConfirmAnonymous' : 'settings.logoutConfirm');
-        if (window.confirm(message)) {
-            try {
-                await signOut(auth);
-                window.location.reload();
-            } catch (e) {
-                console.error("Erreur lors de la déconnexion:", e);
-                alert(t('settings.logoutFailed'));
             }
         }
     };
@@ -143,7 +131,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         {showEmail && <div className="px-4 py-3"><EmailForm mode="signUp" onDone={() => setShowEmail(false)} /></div>}
                     </>
                     : <Row icon={CheckCircle2} label={user?.email ?? t('settings.linked')} hint={t('settings.linkedHint')} />}
-                <Row icon={LogOut} label={t('settings.logout')} hint={t(isAnonymous ? 'settings.logoutHintAnonymous' : 'settings.logoutHint')} onClick={handleLogout} />
+                <Row icon={LogOut} label={t('settings.logout')} hint={t(isAnonymous ? 'settings.logoutHintAnonymous' : 'settings.logoutHint')} onClick={logout} />
                 <Row icon={Trash2} danger label={t('settings.delete')} hint={t('settings.deleteHint')} onClick={handleDeleteProfile} />
             </Section>
 
