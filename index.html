@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr" dir="ltr" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0f14" />
+    <title>BetArena</title>
+    <meta name="description" content="Scores en direct, classements et pronostics de foot entre amis : Botola Pro et grands championnats européens. Sans argent réel." />
+    <script>
+      // Avant le premier affichage, pour éviter un flash du mauvais thème. Même règle que src/hooks/useTheme.ts.
+      (function () {
+        var current = localStorage.getItem('betarena_theme');
+        var theme = current === 'light' ? 'light' : 'dark';
+        var mode = new URLSearchParams(location.search).get('interface') || localStorage.getItem('fantazia_interface');
+        if (mode === 'nouvelle' || (!mode && '__FANTAZIA_DEFAULT__' === 'true')) {
+          var next = localStorage.getItem('fantazia_theme');
+          theme = next === 'jeu' || next === 'jour' || next === 'nuit' ? next : current === 'light' ? 'jour' : current === 'dark' ? 'nuit' : 'jeu';
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
