@@ -45,7 +45,8 @@
     "friends": "Tes amis",
     "seeLeague": "Voir toute la ligue",
     "friendsAction": "Créer ou rejoindre une ligue",
-    "noPredictions": "Touche 1, N ou 2 sur un match à venir pour donner ton pronostic."
+    "noPredictions": "Touche 1, N ou 2 sur un match à venir pour donner ton pronostic.",
+    "todoBonusHint": "Offert chaque jour."
   },
   "header": {
     "search": "Rechercher",

@@ -40,7 +40,7 @@ export const TodoCard: React.FC<TodoCardProps> = ({ userId, lastBonusAt, showToa
         switch (item.id) {
             case 'bonus': return item.done
                 ? { label: t('direct.todoBonusDone'), hint: t('shop.bonusWait', { delay: countdown(t, item.waitMs) }) }
-                : { label: t('direct.todoBonus'), hint: t('shop.bonusText') };
+                : { label: t('direct.todoBonus'), hint: t('direct.todoBonusHint') };
             case 'team': return {
                 label: t(item.done ? 'direct.todoTeamDone' : 'direct.todoTeam', { number: item.number }),
                 hint: t('fantasy.lockIn', { delay: countdown(t, item.leftMs) }),
