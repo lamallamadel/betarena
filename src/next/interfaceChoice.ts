@@ -16,9 +16,9 @@ export const applyInterfaceChoice = () => {
     const asked = url.searchParams.get(PARAM);
     if (asked !== NEXT && asked !== CURRENT) return;
     if (asked === NEXT) localStorage.setItem(STORAGE_KEY, NEXT);
-    else localStorage.removeItem(STORAGE_KEY);
+    else localStorage.setItem(STORAGE_KEY, CURRENT);
     url.searchParams.delete(PARAM);
     window.history.replaceState(window.history.state, '', url);
 };
 
-export const usesNextInterface = () => localStorage.getItem(STORAGE_KEY) === NEXT;
+export const usesNextInterface = () => (localStorage.getItem(STORAGE_KEY) ?? (import.meta.env.VITE_FANTAZIA_DEFAULT === 'true' ? NEXT : CURRENT)) === NEXT;

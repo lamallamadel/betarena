@@ -59,7 +59,7 @@ export const MatchScreen: React.FC<MatchScreenProps> = ({ match, events, newGoal
                     </div>
 
                     <div className={column}>
-                        <div className="order-1 empty:hidden md:order-none"><ImpactCard match={match} predictions={predictions} /></div>
+                        <div className="order-1 empty:hidden md:order-none"><ImpactCard userId={user.uid} events={events} match={match} predictions={predictions} /></div>
                         <div className={`order-3 md:order-none ${only('bet')}`}>
                             <BetCard match={match} coins={user.coins} predictions={predictions} initialChoice={initialChoice} onPlaceBet={onPlaceBet} />
                         </div>

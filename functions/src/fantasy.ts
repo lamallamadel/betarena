@@ -45,6 +45,8 @@ interface Team {
     budget_left: number;
     updated_at: number;
     transfers?: Transfers;
+    joker?: { week: string; price: number };
+    jokerUsed?: boolean;
 }
 interface Gameweek { number: number; status: string; deadline_at: number; locked_at?: admin.firestore.Timestamp | number; is_mock?: boolean; refill?: boolean }
 
@@ -112,6 +114,54 @@ const frozenLineup = (uid: string, gameweekId: string, gameweek: Gameweek, team:
     players: team.players,
 });
 
+const jokerConfig = () => publicData().collection("fantasy").doc("joker");
+const account = (uid: string) => userRef(uid).collection("data").doc("profile");
+
+/** Le prix accepté est figé. Seule la transaction qui crée la composition débite le solde. */
+export const setJoker = onCall(async (request) => {
+    if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
+    const uid = request.auth.uid;
+    await requireOpen(uid, "ultimate_fantazia");
+    const { week, active, price } = request.data ?? {};
+    if (typeof week !== "string" || !week || week.includes("/") || typeof active !== "boolean") throw invalid("Journée invalide.");
+    const adminUser = await isAdmin(uid);
+    await db.runTransaction(async (t) => {
+        const [snapshot, config, profile] = await t.getAll(gameweeksRef().doc(week), jokerConfig(), account(uid));
+        const gw = snapshot.data() as Gameweek | undefined;
+        if (!gw || gw.status !== "OPEN" || lockTime(gw) <= Date.now() || (gw.is_mock && !adminUser)) {
+            throw new HttpsError("failed-precondition", "Journée fermée.");
+        }
+        const ref = userRef(uid).collection("fantasy_teams").doc(gw.is_mock ? "mock" : "season");
+        const team = (await t.get(ref)).data() as Team | undefined;
+        if (!team || (team.joker && team.joker.week !== week)) throw invalid("Équipe indisponible.");
+        if (!active) {
+            t.update(ref, { joker: FieldValue.delete() });
+            return;
+        }
+        if (team.joker) return;
+        const fee = team.jokerUsed ? config.get("price") ?? 1000 : 0;
+        if (config.get("enabled") !== true || !Number.isSafeInteger(fee) || fee < 0 || price !== fee ||
+            !profile.exists || !(profile.get("coins") >= fee)) throw new HttpsError("failed-precondition", "Joker indisponible.");
+        t.update(ref, { joker: { week, price: fee } });
+    });
+    return { success: true };
+});
+
+/** Même traitement au verrouillage planifié et lors d'une sauvegarde arrivée juste après la limite. */
+const freezeWithJoker = async (t: admin.firestore.Transaction, uid: string, week: string, gw: Gameweek, team: Team, catalogue: Catalogue) => {
+    const frozen = freeze(uid, week, gw, team, catalogue);
+    if (team.joker?.week !== week) return { ...frozen, consumed: false, applied: false };
+    const price = team.joker.price;
+    const profile = await t.get(account(uid));
+    const applied = profile.exists && profile.get("coins") >= price;
+    if (applied && price > 0) t.update(profile.ref, { coins: FieldValue.increment(-price) });
+    if (applied) {
+        frozen.lineup.transfer_cost = 0;
+        frozen.transfers.free = Math.min(MAX_FREE_TRANSFERS, (team.transfers?.free ?? 0) + 1);
+    }
+    return { ...frozen, consumed: true, applied, lineup: { ...frozen.lineup, joker_applied: applied, joker_price: applied ? price : 0 } };
+};
+
 /** Enregistre l'équipe de l'utilisateur, gardée d'une journée à l'autre (US-M1). */
 export const saveFantasyTeam = onCall(async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Connexion requise.");
@@ -138,12 +188,17 @@ export const saveFantasyTeam = onCall(async (request) => {
         const lineups = started.length ? await t.getAll(...started.map((d) => userRef(uid).collection("lineups").doc(d.id))) : [];
 
         let transfers = previous?.transfers;
-        const frozen = lineups.flatMap((snapshot, i) => {
-            if (snapshot.exists) return [];
-            const { lineup, transfers: following } = freeze(uid, snapshot.id, started[i].data() as Gameweek, { ...previous!, transfers }, catalogue);
-            transfers = following;
-            return [{ ref: snapshot.ref, lineup }];
-        });
+        let joker = previous?.joker;
+        let jokerUsed = previous?.jokerUsed;
+        const frozen = [];
+        for (const [i, snapshot] of lineups.entries()) {
+            if (snapshot.exists) continue;
+            const result = await freezeWithJoker(t, uid, snapshot.id, started[i].data() as Gameweek, { ...previous!, transfers, joker }, catalogue);
+            if (result.consumed) joker = undefined;
+            if (result.applied) jokerUsed = true;
+            transfers = result.transfers;
+            frozen.push({ ref: snapshot.ref, lineup: result.lineup });
+        }
 
         const players = team.map(({ id, slot }): TeamPlayer => {
             // Un joueur vendu puis repris avant le verrouillage garde son ancien prix
@@ -163,6 +218,7 @@ export const saveFantasyTeam = onCall(async (request) => {
             is_mock: isMock, formation, captain_id: captainId,
             players: players.sort((x, y) => x.slot - y.slot), budget_left: budgetLeft, updated_at: now,
             ...(transfers && { transfers }),
+            ...(joker && { joker }), ...(jokerUsed && { jokerUsed }),
         };
         t.set(teamRef, saved);
     });
@@ -200,9 +256,10 @@ export const lockLineups = async (gameweekId: string) => {
         const [teamSnap, lineup] = await t.getAll(ref, user.collection("lineups").doc(gameweekId));
         const team = teamSnap.data() as Team | undefined;
         if (!team || lineup.exists || team.updated_at > lockTime(gameweek)) return;
-        const frozen = freeze(user.id, gameweekId, gameweek, team, catalogue);
+        const frozen = await freezeWithJoker(t, user.id, gameweekId, gameweek, team, catalogue);
         t.set(lineup.ref, frozen.lineup);
-        t.update(ref, { transfers: frozen.transfers });
+        t.update(ref, { transfers: frozen.transfers,
+            ...(frozen.consumed && { joker: FieldValue.delete() }), ...(frozen.applied && { jokerUsed: true }) });
     });
 };
 

@@ -1,3 +1,4 @@
+import { Screen } from '../next/ui/Screen';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../components/ui/PageTitle';
@@ -51,7 +52,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({ user, lastBonusAt, showToast
     };
 
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             <PageTitle title={t('nav.shop')} intro={t('shop.intro')} />
             <DailyBonus lastBonusAt={lastBonusAt} showToast={showToast} />
             <div className="md:grid md:grid-cols-2">
@@ -76,6 +77,6 @@ export const ShopPage: React.FC<ShopPageProps> = ({ user, lastBonusAt, showToast
                     onConfirm={async () => { await buyShopItem(buying.id); setBuying(null); showToast(t('shop.bought')); }}
                 />
             )}
-        </div>
+        </Screen>
     );
 };

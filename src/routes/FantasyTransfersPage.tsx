@@ -1,3 +1,4 @@
+import { Joker } from '../next/team/Joker';
 import React from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +41,8 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
     const state = useFantasyTeam(userId, gameweeks);
     const { players, draft, setDraft, rest, season, hasPendingTransfers, saving, canSave } = state;
     // Le choix d'un joueur a déjà son lien de retour, vers les transferts
-    const page = (content: React.ReactNode, isPicker = false) => <Screen>{!(isPicker && usesNextInterface()) && <FantasyTabs selected="transfers" />}{content}</Screen>;
+    const page = (content: React.ReactNode, isPicker = false) => <Screen>{!(isPicker && usesNextInterface()) && <FantasyTabs selected="transfers" />}
+        {!isPicker && usesNextInterface() && season && <Joker team={state.team} next={next} normal={season.normal}/>}{content}</Screen>;
 
     if (gameweeks.loading || state.loading) return page(<p className="px-4 py-10 text-muted">{t('common.loading')}</p>);
     if (!season) {
@@ -108,7 +110,7 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
             <>
                 <div className="xl:grid xl:grid-cols-2">{list.map((transfer, i) => <TransferPair key={transfer.out.id} number={i + 1} transfer={transfer} onUndo={() => undo(transfer)} />)}</div>
                 <Link to={PATHS.fantasyTransferOut('')} className="flex min-h-14 items-center gap-2.5 border-b border-line px-4 font-semibold hover:bg-surface-2">
-                    <ArrowLeftRight size={20} aria-hidden="true" className="text-muted" />{left > 0 ? t('fantasy.replaceAnother') : t('fantasy.replaceAnotherCost', { value: TRANSFER_COST })}
+                    <ArrowLeftRight size={20} aria-hidden="true" className="text-muted" />{left > 0 || (next && state.team?.joker?.week === next.id) ? t('fantasy.replaceAnother') : t('fantasy.replaceAnotherCost', { value: TRANSFER_COST })}
                 </Link>
             </>
         )

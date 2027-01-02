@@ -1,5 +1,5 @@
 import type { PlayerReference } from '../../types/types';
-import type { Match, MatchEvent } from '../match';
+import type { Match, MatchEvent } from '../match/types';
 
 /** Statistiques d'un joueur sur une journée, lues par functions/src/fantasyScoring.ts. */
 export interface PlayerStats {

@@ -61,8 +61,11 @@ export const useFantasyTeam = (userId: string, { live, next, isMock }: { live?: 
     const season = useMemo(() => {
         if (!start) return null;
         const baseIds = start.base.map((p) => p.player.id);
-        return { free: start.free, reserve: start.reserve, baseCost: start.base.reduce((sum, p) => sum + p.price, 0), ...transfersOf(baseIds, start.free, draft, players, isGoneFrom(catalogue?.players)) };
-    }, [start, draft, players, catalogue]);
+        const changes = transfersOf(baseIds, start.free, draft, players, isGoneFrom(catalogue?.players));
+        const active = next && team?.joker?.week === next.id;
+        return { free: start.free, reserve: start.reserve, baseCost: start.base.reduce((sum, p) => sum + p.price, 0),
+            normal: changes.cost, ...changes, ...(active && { cost: 0, left: start.free, list: changes.list.map(pair => ({ ...pair, cost: 0 })) }) };
+    }, [start, draft, players, catalogue, next, team]);
     const isSaved = saved !== null && isSameDraft(draft, saved, players);
     return {
         loading, players, market, team, draft, setDraft, rest, isSaved, saving, save,

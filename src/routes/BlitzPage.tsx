@@ -100,6 +100,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
         <BannerHero title={<bdi>{tournament.name}</bdi>} subtitle={allLink}>
             <dl className="flex flex-wrap gap-x-8 gap-y-3">
                 {phase === 'open' && figure(t('blitz.start'), countdown(t, tournament.start_time - now))}
+                {entry?.settled && figure(t('fantasy.yourRank'), String(entry.rank))}
                 {entry?.settled && figure(t('blitz.myScore'), t('fantasy.points', { value: entry.total_score }))}
                 {figure(t('blitz.pot'), coins(tournament.prize_pool))}
             </dl>

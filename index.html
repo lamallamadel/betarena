@@ -12,7 +12,8 @@
       (function () {
         var current = localStorage.getItem('betarena_theme');
         var theme = current === 'light' ? 'light' : 'dark';
-        if (localStorage.getItem('fantazia_interface') === 'nouvelle') {
+        var mode = new URLSearchParams(location.search).get('interface') || localStorage.getItem('fantazia_interface');
+        if (mode === 'nouvelle' || (!mode && '__FANTAZIA_DEFAULT__' === 'true')) {
           var next = localStorage.getItem('fantazia_theme');
           theme = next === 'jeu' || next === 'jour' || next === 'nuit' ? next : current === 'light' ? 'jour' : current === 'dark' ? 'nuit' : 'jeu';
         }

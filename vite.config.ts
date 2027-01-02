@@ -8,6 +8,10 @@ export default defineConfig(({ mode }) => {
   
   return {
     plugins: [
+      {
+        name: 'fantazia-default',
+        transformIndexHtml: { order: 'pre', handler: (html: string) => html.replace('__FANTAZIA_DEFAULT__', env.VITE_FANTAZIA_DEFAULT === 'true' ? 'true' : 'false') },
+      },
       react(),
       tailwindcss(),
     ],

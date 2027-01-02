@@ -1,3 +1,5 @@
+import { Joker } from '../next/team/Joker';
+import { usesNextInterface } from '../next/interfaceChoice';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../components/ui/PageTitle';
@@ -45,6 +47,7 @@ export const FantasyRulesPage: React.FC = () => {
     return (
         <div className="flex flex-1 flex-col bg-surface">
             <FantasyTabs selected="rules" />
+            {usesNextInterface() && <Joker rules/>}
             <PageTitle title={t('rules.title')} intro={t('rules.intro')} />
             <div className="xl:grid xl:flex-1 xl:grid-cols-2">
                 <div className="border-line xl:border-e">
