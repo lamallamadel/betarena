@@ -59,6 +59,8 @@
  * Toute paire texte/fond est vérifiée par functions/test/unit/themeContrast.test.ts.
  */
 [data-theme="jeu"] {
+  --mint: #8ce6b9;
+  --coral: #ff8b6e;
   --app: #0b2f26;
   --surface: #10392e;
   --surface-2: #1b493c;
@@ -430,6 +432,113 @@
     box-shadow: none;
     color: var(--app);
   }
+
+  /* « Ce que ce but change pour toi » : une carte à lignes (jour, nuit), une pastille de couleur par sujet (jeu) */
+  .impact {
+    overflow: clip;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .impact-title {
+    padding: 0.625rem 1rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .impact-row {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 0.5rem;
+    border-top: 1px solid var(--line);
+    padding: 0.625rem 1rem;
+  }
+
+  .impact-note {
+    border-top: 1px solid var(--line);
+    padding: 0.5rem 1rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  [data-theme="jour"] .impact-title {
+    background: var(--strong);
+    color: var(--on-strong);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  [data-theme="jeu"] .impact {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  [data-theme="jeu"] .impact-title {
+    padding: 0 0.25rem;
+  }
+
+  [data-theme="jeu"] .impact-row {
+    margin-top: 0.5rem;
+    border: 0;
+    border-radius: var(--radius-xl);
+    background: var(--action);
+  }
+
+  [data-theme="jeu"] .impact-row[data-kind="team"] {
+    background: var(--mint);
+  }
+
+  [data-theme="jeu"] .impact-row[data-kind="friends"] {
+    background: var(--coral);
+  }
+
+  [data-theme="jeu"] .impact-note {
+    border: 0;
+    padding: 0.5rem 0.25rem 0;
+  }
+
+  /* Dernier but : ruban incliné (jeu), bandeau entre deux filets (jour, nuit) */
+  .goal-banner {
+    border-block: 1px solid var(--ink);
+    padding: 0.625rem 1rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .goal-banner strong {
+    margin-inline-end: 0.25rem;
+    color: var(--live);
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  [data-theme="jeu"] .goal-banner {
+    border: 0;
+    border-radius: var(--radius-xl);
+    background: var(--action);
+    color: var(--on-action);
+    rotate: -1deg;
+  }
+
+  [data-theme="jeu"] .goal-banner strong {
+    color: inherit;
+  }
+}
+
+/* Hors couche : sur une pastille de couleur, tout le texte est sombre, quel que soit son ton */
+[data-theme="jeu"] .impact-row,
+[data-theme="jeu"] .impact-row * {
+  color: var(--on-action);
 }
 
 /* Jeu : le jour choisi est jaune, alors que mise et filtre choisis sont sombres */

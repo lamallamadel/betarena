@@ -52,6 +52,7 @@ for (const theme of THEMES) {
         // Onglet ouvert du thème jeu (segments) : couleurs de la page inversées ; le halo est le fond le plus clair derrière un texte
         const halo = css.match(new RegExp(`\\[data-theme="${theme}"\\] \\{[^}]*--halo:[^;]*(#[0-9a-f]{6})`, "i"))?.[1];
         if (halo) check("halo", { ...page, halo }, [["ink", "halo"], ["muted", "halo"]]);
+        if (page.mint) check("pastilles du match", page, [["on-action", "mint"], ["on-action", "coral"]]);
         check("page", page, [...readable, ...always, ["on-action", "action"]]);
         for (const scope of scopes) {
             const own = blocks.get(`[data-theme="${theme}"] ${scope}`);

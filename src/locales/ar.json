@@ -63,6 +63,24 @@
     "pending": "جارٍ حساب النتيجة",
     "noBet": "لم تتوقع هذه المباراة."
   },
+  "impact": {
+    "bet": "التوقع",
+    "team": "فريقي",
+    "friends": "أصدقائي",
+    "captain": "قائدك سجّل هدفًا",
+    "captainDetail": "{{name}}: النقاط {{half}}، مضاعفة = {{points}}",
+    "scorer": "{{name}} سجّل هدفًا",
+    "scorerDetail": "نقاط لفريقك: {{points}}",
+    "points": "نقاط لفريقك: {{points}}",
+    "quiet": "لا تغيير",
+    "wouldLead": "ستتصدر الترتيب",
+    "wouldBe": "ستصبح في المركز {{rank}}",
+    "stayFirst": "تبقى في الصدارة",
+    "stay": "تبقى في المركز {{rank}}",
+    "provisional": "مؤقت.",
+    "teamScope": "الفريق: أهداف وبطاقات لاعبيك الأساسيين.",
+    "friendsScope": "الأصدقاء: دون احتساب توقعاتهم."
+  },
   "myTeam": {
     "pointsUnit": "نقطة",
     "editable": "الفريق قابل للتعديل",

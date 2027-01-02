@@ -2,16 +2,17 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flag } from 'lucide-react';
 import { useChatRoom, type ChatRoomProps } from '../../hooks/useChatRoom';
+import { Block } from '../ui/Block';
 
 const Initial: React.FC<{ name: string }> = ({ name }) => (
     <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-sm font-bold">{[...name.trim()][0]?.toUpperCase()}</span>
 );
 
-/** Chat en bulles : les miennes à la fin de la ligne, celles des autres au début, avec leur nom. */
-export const ChatBubbles: React.FC<ChatRoomProps> = ({ roomId, leagueId, label, user }) => {
+/** Chat en bulles : les miennes à la fin de la ligne, celles des autres au début, avec leur nom. `titled` : avec son titre et le nombre de connectés. */
+export const ChatBubbles: React.FC<ChatRoomProps & { titled?: boolean }> = ({ roomId, leagueId, label, user, titled = false }) => {
     const { t } = useTranslation();
-    const { messages, input, setInput, error, reported, listRef, send, report } = useChatRoom({ roomId, leagueId, user });
-    return (
+    const { messages, usersOnline, input, setInput, error, reported, listRef, send, report } = useChatRoom({ roomId, leagueId, user });
+    const room = (
         <div className="flex flex-col gap-3 text-ink">
             {messages.length === 0
                 ? <p className="px-1 py-2 text-muted">{t('chat.empty')}</p>
@@ -59,4 +60,5 @@ export const ChatBubbles: React.FC<ChatRoomProps> = ({ roomId, leagueId, label, 
             </form>
         </div>
     );
+    return titled ? <Block title={label} aside={usersOnline !== null && t('chat.online', { count: usersOnline })}>{room}</Block> : room;
 };

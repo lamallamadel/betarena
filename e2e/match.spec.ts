@@ -65,7 +65,7 @@ test.describe('écran du match, nouvelle interface', () => {
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         const impact = card(page, fr.matchScreen.impactGoal).or(card(page, fr.matchScreen.impactNow)).first();
         await expect(impact).toContainText(/\+210\u2069 pièces si ça tient/);
-        await expect(impact).toContainText('Mise : 100 pièces');
+        await expect(impact).toContainText('mise 100');
         // Le pronostic fermé reste affiché, avec ce qu'il rapportera
         await openBetTab(page);
         await expect(card(page, fr.bet.title)).toContainText(fr.matchScreen.gain);

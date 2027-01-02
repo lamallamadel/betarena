@@ -63,6 +63,24 @@
     "pending": "Résultat en cours de calcul",
     "noBet": "Tu n’as pas pronostiqué ce match."
   },
+  "impact": {
+    "bet": "Pronostic",
+    "team": "Mon équipe",
+    "friends": "Mes amis",
+    "captain": "Ton capitaine a marqué",
+    "captainDetail": "{{name}} : {{half}} points, doublés = {{points}}",
+    "scorer": "{{name}} a marqué",
+    "scorerDetail": "{{points}} points pour ton équipe",
+    "points": "{{points}} points pour ton équipe",
+    "quiet": "Rien de changé",
+    "wouldLead": "Tu passerais en tête",
+    "wouldBe": "Tu passerais {{rank}}e",
+    "stayFirst": "Tu restes en tête",
+    "stay": "Tu restes {{rank}}e",
+    "provisional": "Provisoire.",
+    "teamScope": "Équipe : buts et cartons de tes titulaires.",
+    "friendsScope": "Amis : sans compter leurs propres pronostics."
+  },
   "myTeam": {
     "pointsUnit": "points",
     "editable": "Équipe modifiable",
