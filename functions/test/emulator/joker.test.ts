@@ -49,3 +49,38 @@ test("Joker : retrait, gratuité, prix accepté, verrouillage concurrent et sold
         for (const week of ["one","two","three"]) await pub("gameweeks/"+week).delete();
     }
 });
+
+test("Joker : libéré si sa journée est supprimée ou terminée, gardé tant qu'elle est en cours", async () => {
+    const player = await newPlayer({ coins: 1500 });
+    const team = at(`users/${player.uid}/fantasy_teams/season`);
+    const config = pub("fantasy/joker");
+    const held = pub("gameweeks/held");
+    const next = pub("gameweeks/after");
+    const open = { status: "OPEN", number: 20, deadline_at: Date.now() + 60000 };
+    const toggle = (week: string, active: boolean) => call(player, "setJoker", { week, active, price: 0 });
+    try {
+        await config.set({ enabled: true });
+        await held.set(open);
+        await next.set({ ...open, number: 21 });
+        await team.set({ is_mock: false, updated_at: 1, players: [] });
+        assert.equal((await toggle("held", true)).error, undefined);
+
+        for (const status of ["OPEN", "LIVE"]) {
+            await held.update({ status });
+            assert.ok((await toggle("after", true)).error, status);
+            assert.equal((await read(team))?.joker.week, "held");
+        }
+        await held.update({ status: "FINISHED" });
+        assert.equal((await toggle("after", true)).error, undefined);
+        assert.equal((await read(team))?.joker.week, "after");
+
+        await team.update({ joker: { week: "held", price: 0 } });
+        await held.delete();
+        assert.equal((await toggle("after", true)).error, undefined);
+        assert.deepEqual((await read(team))?.joker, { week: "after", price: 0 });
+        assert.equal((await toggle("after", false)).error, undefined);
+        assert.equal((await read(team))?.joker, undefined);
+    } finally {
+        await Promise.all([team, config, held, next].map((ref) => ref.delete()));
+    }
+});

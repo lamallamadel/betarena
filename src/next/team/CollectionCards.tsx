@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Jersey } from '../../features/fantasy/components/Jersey';
+import { surname } from '../../features/fantasy/team';
 import { SCARCITY_COLORS } from '../../features/market/scarcity';
 import { useListings, useMyCards, usePacks } from '../../features/market/useMarket';
 import { useCoins } from '../../hooks/useCoins';
@@ -14,7 +15,6 @@ const SHOWN_LISTINGS = 3;
 const TITLE = 'px-4 pt-3 text-lg leading-tight font-bold';
 const COUNT = 'px-4 pb-1 font-display text-3xl leading-tight font-extrabold tabular-nums';
 const MORE = 'mt-auto flex min-h-12 items-center border-t border-line px-4 font-semibold text-accent hover:bg-surface-2';
-const surname = (name: string) => name.replace(/^\S+\s+/, '');
 
 /**
  * Mes cartes et le marché des cartes. Téléphone : deux repères côte à côte, chacun ouvre sa page.

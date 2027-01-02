@@ -7,8 +7,8 @@ import { useCoins } from '../../hooks/useCoins';
 import { useLiveDoc } from '../../hooks/useLiveDoc';
 import type { FantasyTeam, Gameweek } from '../../features/fantasy/types';
 
-export function Joker({ team, next, normal = 0, rules = false }: {
-    team?: FantasyTeam | null; next?: Gameweek; normal?: number; rules?: boolean;
+export function Joker({ team, live, next, normal = 0, rules = false }: {
+    team?: FantasyTeam | null; live?: Gameweek; next?: Gameweek; normal?: number; rules?: boolean;
 }) {
     const { t } = useTranslation();
     const coins = useCoins();
@@ -17,9 +17,11 @@ export function Joker({ team, next, normal = 0, rules = false }: {
     const config = useLiveDoc<{enabled:boolean; price?:number}>(() =>
         doc(db,'artifacts',APP_ID,'public','data','fantasy','joker'), 'fantasy/joker');
     const active = !!next && team?.joker?.week === next.id;
-    if ((!config?.enabled && !active) || (!rules && (!team || !next || (team.joker && team.joker.week !== next.id)))) return null;
+    // Posé sur la journée en cours, il attend le verrouillage ; sur une journée supprimée, le serveur accepte de le remplacer
+    const isPending = !!live && team?.joker?.week === live.id;
+    if ((!config?.enabled && !active) || (!rules && (!team || !next || isPending))) return null;
     const fee = config?.price ?? 1000;
-    const price = team?.joker?.price ?? (team?.jokerUsed ? fee : 0);
+    const price = active ? team.joker!.price : team?.jokerUsed ? fee : 0;
     const toggle = async () => {
         setFailed(false);
         setPending(true);

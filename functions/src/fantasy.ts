@@ -133,12 +133,18 @@ export const setJoker = onCall(async (request) => {
         }
         const ref = userRef(uid).collection("fantasy_teams").doc(gw.is_mock ? "mock" : "season");
         const team = (await t.get(ref)).data() as Team | undefined;
-        if (!team || (team.joker && team.joker.week !== week)) throw invalid("Équipe indisponible.");
+        if (!team) throw invalid("Équipe indisponible.");
+        const isHere = team.joker?.week === week;
+        if (team.joker && !isHere) {
+            // Journée supprimée ou terminée : ce Joker ne servira plus. En cours, l'équipe n'est peut-être pas encore figée
+            const held = (await t.get(gameweeksRef().doc(team.joker.week))).data() as Gameweek | undefined;
+            if (held && held.status !== "FINISHED") throw new HttpsError("failed-precondition", "Joker déjà posé sur une autre journée.");
+        }
         if (!active) {
             t.update(ref, { joker: FieldValue.delete() });
             return;
         }
-        if (team.joker) return;
+        if (isHere) return;
         const fee = team.jokerUsed ? config.get("price") ?? 1000 : 0;
         if (config.get("enabled") !== true || !Number.isSafeInteger(fee) || fee < 0 || price !== fee ||
             !profile.exists || !(profile.get("coins") >= fee)) throw new HttpsError("failed-precondition", "Joker indisponible.");

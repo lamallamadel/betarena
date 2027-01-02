@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeftRight, ChevronDown, Plus } from 'lucide-react';
 import { PitchField } from '../../../components/ui/PitchField';
 import { formatPrice } from '../prices';
-import { pitchPlaces } from '../team';
+import { pitchPlaces, surname } from '../team';
 import type { Formation, LineupPlayer, PitchHandlers } from '../types';
 import { Jersey } from './Jersey';
 
@@ -21,9 +21,6 @@ interface FantasyPitchProps {
     /** Proportions du terrain, quand l'écran lui donne une autre place. */
     className?: string;
 }
-
-/** Sans l'initiale ni le prénom, le nom tient sous le maillot. */
-const surname = (name: string) => name.replace(/^\S+\s+/, '');
 
 export const FantasyPitch: React.FC<FantasyPitchProps> = ({ formation, playerAt, captainId, handlers, showPoints = false, showPrices = false, hasOptions, className = 'aspect-[3/4] sm:max-xl:aspect-square xl:aspect-[7/9]' }) => {
     const { t } = useTranslation();
