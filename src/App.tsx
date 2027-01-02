@@ -117,7 +117,7 @@ export default function App() {
                     <Route path="/fantazia/pack/:id" element={<FantasyGate><FantasyPackPage userId={user.uid} /></FantasyGate>} />
                     <Route path="/fantazia/joueur/:id" element={<FantasyGate><FantasyPlayerPage userId={user.uid} /></FantasyGate>} />
                     <Route path={PATHS.blitz} element={<BlitzPage user={user} showToast={showToast} />} />
-                    <Route path={PATHS.leagues} element={<LeaguesPage user={user} />} />
+                    <Route path={PATHS.leagues} element={<LeaguesPage user={user} showToast={showToast} />} />
                     <Route path="/ligues/:id" element={<LeaguePage user={user} showToast={showToast} />} />
                     <Route path={PATHS.profile} element={<ProfilePage user={user} lastBonusAt={lastBonusAt} showToast={showToast} />} />
                     <Route path={PATHS.about} element={<AboutPage />} />

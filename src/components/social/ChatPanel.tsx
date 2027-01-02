@@ -1,53 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flag, Send } from 'lucide-react';
-import { useChat } from '../../hooks/useChat';
-
-interface ChatPanelProps {
-    roomId: string;
-    /** Chat privé d'une ligue : lisible par ses membres seulement. */
-    leagueId?: string;
-    /** Nom de la liste pour les lecteurs d'écran. */
-    label: string;
-    user: { uid: string; username: string };
-}
+import { useChatRoom, type ChatRoomProps } from '../../hooks/useChatRoom';
 
 /** Messages d'un salon (match, ligue, général), avec envoi et signalement. */
-export const ChatPanel: React.FC<ChatPanelProps> = ({ roomId, leagueId, label, user }) => {
+export const ChatPanel: React.FC<ChatRoomProps> = ({ roomId, leagueId, label, user }) => {
     const { t } = useTranslation();
-    const { messages, sendMessage, reportMessage, usersOnline } = useChat({ roomId, leagueId, uid: user.uid, pseudo: user.username });
-    const [input, setInput] = useState('');
-    const [error, setError] = useState<string | null>(null);
-    const [reported, setReported] = useState<string[]>([]);
-
-    // Suivre les nouveaux messages dans la liste, sans faire défiler la page
-    const listRef = useRef<HTMLUListElement>(null);
-    useEffect(() => {
-        const list = listRef.current;
-        if (list) list.scrollTop = list.scrollHeight;
-    }, [messages]);
-
-    const send = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!input.trim()) return;
-        setError(null);
-        try {
-            await sendMessage(input.trim());
-            setInput('');
-        } catch (err) {
-            setError((err as Error).message);
-        }
-    };
-
-    const report = async (id: string) => {
-        if (!window.confirm(t('chat.reportConfirm'))) return;
-        try {
-            await reportMessage(id);
-            setReported((ids) => [...ids, id]);
-        } catch (err) {
-            setError((err as Error).message);
-        }
-    };
+    const { messages, usersOnline, input, setInput, error, reported, listRef, send, report } = useChatRoom({ roomId, leagueId, user });
 
     return (
         <div>
