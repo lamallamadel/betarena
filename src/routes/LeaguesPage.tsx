@@ -1,7 +1,5 @@
 import { usesNextInterface } from '../next/interfaceChoice';
-import { Friends } from '../next/Friends';
-import { Link } from 'react-router';
-import { PATHS } from './paths';
+import { FriendsScreen } from '../next/friends/FriendsScreen';
 import { Screen } from '../next/ui/Screen';
 import React from 'react';
 import { useSearchParams } from 'react-router';
@@ -15,30 +13,30 @@ import { LeagueList } from '../features/leagues/components/LeagueList';
 import { useMyLeagues } from '../features/leagues/hooks/useMyLeagues';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
+interface LeaguesPageProps {
+    user: { uid: string; username: string };
+    showToast: (message: string, type?: 'success' | 'error') => void;
+}
+
 /** Mes ligues privées, et le chat ouvert à tous. `?code=` : lien d'invitation. */
-export const LeaguesPage: React.FC<{ user: { uid: string; username: string } }> = ({ user }) => {
+export const LeaguesPage: React.FC<LeaguesPageProps> = ({ user, showToast }) => {
     const { t } = useTranslation();
     useDocumentTitle(t('nav.leagues'));
     const [searchParams, setSearchParams] = useSearchParams();
     const { leagues, loading } = useMyLeagues(user.uid);
 
-    if (usesNextInterface() && leagues.length && !searchParams.get('code')) {
-        const first = leagues[0];
-        return <div className="mx-auto grid w-full max-w-[92rem] items-start gap-4 p-3 xl:grid-cols-[19rem_minmax(0,1fr)_23rem]">
-            <Screen>
-                <SectionTitle>{t('league.mine')}</SectionTitle>
-                <LeagueList detailed leagues={leagues} userId={user.uid}/>
-                <LeagueForms/>
-            </Screen>
-            <div className="min-w-0">
-                <Link to={PATHS.league(first.id)} className="flex min-h-14 items-center justify-between gap-3 px-3 font-display text-xl font-bold"><bdi className="truncate">{first.name}</bdi><span className="shrink-0 text-accent">{t('league.chat')}</span></Link>
-                <Friends league={first} userId={user.uid}/>
-            </div>
-            <div className="xl:sticky xl:top-[var(--bar-top)]"><Screen>
-                <SectionTitle>{t('chat.global')}</SectionTitle>
-                <ChatPanel roomId="GLOBAL" label={t('chat.global')} user={user}/>
-            </Screen></div>
-        </div>;
+    if (usesNextInterface() && leagues.length) {
+        return (
+            <FriendsScreen
+                key={leagues[0].id}
+                league={leagues[0]}
+                leagues={leagues}
+                user={user}
+                showToast={showToast}
+                inviteCode={searchParams.get('code')}
+                onInviteClosed={() => searchParams.has('code') && setSearchParams({}, { replace: true })}
+            />
+        );
     }
     return (
         <Screen>

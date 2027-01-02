@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { PlayerInitials } from '../../../components/ui/PlayerInitials';
 import type { RankedMember } from '../types';
 
-export const LeagueTable: React.FC<{ members: RankedMember[]; userId: string }> = ({ members, userId }) => {
+interface LeagueTableProps {
+    members: RankedMember[];
+    userId: string;
+    /** Sous un podium : sur téléphone, le tableau commence au quatrième. */
+    afterPodium?: boolean;
+}
+
+export const LeagueTable: React.FC<LeagueTableProps> = ({ members, userId, afterPodium = false }) => {
     const { t } = useTranslation();
     const th = 'px-2 py-3 text-center text-sm font-semibold text-muted';
     return (
@@ -18,8 +25,8 @@ export const LeagueTable: React.FC<{ members: RankedMember[]; userId: string }> 
                 </tr>
             </thead>
             <tbody className="divide-y divide-line">
-                {members.map((member) => (
-                    <tr key={member.uid} className={member.uid === userId ? 'bg-highlight' : ''}>
+                {members.map((member, index) => (
+                    <tr key={member.uid} className={`${member.uid === userId ? 'bg-highlight' : ''} ${afterPodium && index < 3 ? 'max-md:hidden' : ''}`}>
                         <td className={`ps-4 font-display text-2xl font-extrabold tabular-nums ${member.rank === 1 ? 'text-accent' : 'text-muted'}`}>{member.rank}</td>
                         <th scope="row" className="w-full max-w-0 px-2 text-start font-semibold">
                             <span className="flex min-h-15 items-center gap-2.5">

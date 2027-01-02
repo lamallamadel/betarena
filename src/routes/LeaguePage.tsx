@@ -1,8 +1,8 @@
 import { Screen } from '../next/ui/Screen';
-import { Friends } from '../next/Friends';
+import { FriendsScreen } from '../next/friends/FriendsScreen';
 import { usesNextInterface } from '../next/interfaceChoice';
 import React, { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { MessagePage } from '../components/layout/MessagePage';
 import { PageHero } from '../components/layout/PageHero';
@@ -16,7 +16,7 @@ import { LeagueForms } from '../features/leagues/components/LeagueForms';
 import { LeagueList } from '../features/leagues/components/LeagueList';
 import { LeagueTable } from '../features/leagues/components/LeagueTable';
 import { useMyLeagues } from '../features/leagues/hooks/useMyLeagues';
-import { leaveLeague } from '../features/leagues/leagueActions';
+import { useLeaveLeague } from '../features/leagues/hooks/useLeaveLeague';
 import { gapText } from '../features/leagues/gap';
 import { rankMembers } from '../features/leagues/ranking';
 import type { League } from '../features/leagues/types';
@@ -54,8 +54,7 @@ const NextMatches: React.FC<{ userId: string; className: string }> = ({ userId, 
 
 const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League[] }> = ({ league, leagues, user, showToast }) => {
     const { t } = useTranslation();
-    const navigate = useNavigate();
-    const [leaving, setLeaving] = useState(false);
+    const { leave, leaving } = useLeaveLeague(league, showToast);
     // Mobile : un onglet à la fois. À partir de 768 px, tout est visible.
     const [tab, setTab] = useState<typeof TABS[number]>('standings');
     const only = (value: typeof tab) => (tab === value ? '' : 'max-md:hidden');
@@ -64,25 +63,6 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
     const members = rankMembers(league);
     const me = members.find((m) => m.uid === user.uid);
     const isAlone = members.length === 1;
-
-    const leave = async () => {
-        if (!window.confirm(t(isAlone ? 'league.leaveLastConfirm' : 'league.leaveConfirm', { name: league.name }))) return;
-        setLeaving(true);
-        try {
-            await leaveLeague(league.id);
-            navigate(PATHS.leagues, { replace: true });
-            showToast(t('league.left', { name: league.name }));
-        } catch (error) {
-            console.error('Leave league error:', error);
-            showToast(t('league.error.other'), 'error');
-            setLeaving(false);
-        }
-    };
-
-    const standings = <>
-        <LeagueTable members={members} userId={user.uid} />
-        <p className="border-t border-line px-4 py-3 text-sm text-muted">{t('league.rule')}</p>
-    </>;
 
     return (
         <Screen>
@@ -101,15 +81,14 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
             <div className="flex flex-1 flex-col md:grid md:grid-cols-[1fr_20rem] md:grid-rows-[auto_1fr] xl:grid-cols-[15rem_1fr_21rem] xl:grid-rows-none">
                 <div className="min-w-0 md:row-span-2 xl:order-2 xl:row-span-1 xl:border-x xl:border-line">
                     <section className={only('standings')}>
-                        {usesNextInterface() ? <Friends league={league} userId={user.uid}>{standings}</Friends> : <>
                         <SectionTitle>{t('league.standings')}</SectionTitle>
-                        {standings}
+                        <LeagueTable members={members} userId={user.uid} />
+                        <p className="border-t border-line px-4 py-3 text-sm text-muted">{t('league.rule')}</p>
                         <Link to={PATHS.fantasyLeagueRanking(league.id)} className="flex min-h-12 items-center border-t border-line px-4 font-semibold hover:bg-surface-2">{t('league.fantasyRanking')}</Link>
-                        </>}
                     </section>
                     <NextMatches userId={user.uid} className={only('matches')} />
                 </div>
-                <aside className={`border-line md:border-s xl:order-3 xl:border-s-0 ${usesNextInterface() ? 'xl:sticky xl:top-[var(--bar-top)] xl:self-start' : ''}`}>
+                <aside className="border-line md:border-s xl:order-3 xl:border-s-0">
                     <div className={`border-line max-md:border-t ${only('standings')}`}>
                         <SectionTitle>{t('league.invite')}</SectionTitle>
                         <InvitePanel league={league} />
@@ -137,5 +116,6 @@ export const LeaguePage: React.FC<LeaguePageProps> = (props) => {
     const league = leagues.find((l) => l.id === id);
     if (loading) return <p className="p-6 text-muted">{t('common.loading')}</p>;
     if (!league) return <MessagePage title={t('league.notFoundTitle')} text={t('league.notFoundText')} />;
+    if (usesNextInterface()) return <FriendsScreen key={league.id} league={league} leagues={leagues} {...props} />;
     return <LoadedLeague key={league.id} league={league} leagues={leagues} {...props} />;
 };

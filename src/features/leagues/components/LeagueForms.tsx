@@ -10,17 +10,22 @@ const FORMS = {
     join: { submit: joinLeague, title: 'league.join', label: 'league.code', hint: 'league.codeHint', maxLength: 6, minLength: 6 },
 } as const;
 
+export type LeagueFormKind = keyof typeof FORMS;
+
 interface LeagueDialogProps {
-    kind: keyof typeof FORMS;
+    kind: LeagueFormKind;
     initialValue?: string;
     onClose: () => void;
 }
 
-const LeagueDialog: React.FC<LeagueDialogProps> = ({ kind, initialValue = '', onClose }) => {
+/** Nettoie un code tapé ou reçu par lien. */
+const cleanCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+
+export const LeagueDialog: React.FC<LeagueDialogProps> = ({ kind, initialValue = '', onClose }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const form = FORMS[kind];
-    const [value, setValue] = useState(initialValue);
+    const [value, setValue] = useState(() => (kind === 'join' ? cleanCode(initialValue) : initialValue));
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const id = useId();
@@ -53,7 +58,7 @@ const LeagueDialog: React.FC<LeagueDialogProps> = ({ kind, initialValue = '', on
                     value={value}
                     dir={kind === 'join' ? 'ltr' : 'auto'}
                     maxLength={form.maxLength}
-                    onChange={(e) => setValue(kind === 'join' ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') : e.target.value)}
+                    onChange={(e) => setValue(kind === 'join' ? cleanCode(e.target.value) : e.target.value)}
                     aria-describedby={`${id}-hint`}
                     aria-invalid={error !== null}
                     className={`min-h-13 border border-line bg-surface-2 px-4 ${kind === 'join' ? 'font-display text-3xl font-extrabold tracking-widest' : 'text-lg'}`}
@@ -71,7 +76,7 @@ const LeagueDialog: React.FC<LeagueDialogProps> = ({ kind, initialValue = '', on
 /** Boutons « Créer » et « Rejoindre ». `inviteCode` (lien reçu) ouvre directement « Rejoindre ». */
 export const LeagueForms: React.FC<{ inviteCode?: string | null; onInviteClosed?: () => void }> = ({ inviteCode, onInviteClosed }) => {
     const { t } = useTranslation();
-    const [open, setOpen] = useState<keyof typeof FORMS | null>(inviteCode ? 'join' : null);
+    const [open, setOpen] = useState<LeagueFormKind | null>(inviteCode ? 'join' : null);
     const button = 'min-h-12 flex-1 rounded-xs px-4 font-display text-lg font-bold';
     return (
         <div className="flex gap-0.5 p-4">
@@ -81,7 +86,7 @@ export const LeagueForms: React.FC<{ inviteCode?: string | null; onInviteClosed?
                 <LeagueDialog
                     key={open}
                     kind={open}
-                    initialValue={open === 'join' ? inviteCode?.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : ''}
+                    initialValue={open === 'join' ? inviteCode ?? '' : ''}
                     onClose={() => { setOpen(null); onInviteClosed?.(); }}
                 />
             )}
