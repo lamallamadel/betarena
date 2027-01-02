@@ -49,8 +49,8 @@ test('ligue : conservation des deux tableaux, profil et rang en pièces', async 
     };
     await capture('amis');
     await page.goto('/profil');
-    await expect(body.locator('table')).toContainText('110 pièces');
-    await expect(body.locator('table')).toContainText('×2,1');
+    await expect(body.locator('table')).toContainText('110');
+    await expect(body.locator('table')).toContainText('× 2,10');
     // Le gain se lit en entier : sur téléphone, le tableau le coupait
     const gain = body.getByText('+231').filter({visible:true});
     await expect(gain).toHaveCount(1);

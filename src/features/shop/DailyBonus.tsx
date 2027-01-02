@@ -1,35 +1,12 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { closedErrorKey } from '../../utils/closedError';
-import { useCoins } from '../../hooks/useCoins';
 import { countdown } from '../fantasy/countdown';
-import { useNow } from '../fantasy/hooks/useNow';
-import { BONUS_COOLDOWN_MS, claimDailyBonus } from './shop';
-
-interface DailyBonusProps {
-    lastBonusAt: number;
-    showToast: (message: string, type?: 'success' | 'error') => void;
-}
+import { useDailyBonus, type DailyBonusProps } from './useDailyBonus';
 
 /** Bonus du jour (RG-E01) : montant et délai décidés par le serveur. */
 export const DailyBonus: React.FC<DailyBonusProps> = ({ lastBonusAt, showToast }) => {
     const { t } = useTranslation();
-    const coins = useCoins();
-    const now = useNow();
-    const [pending, setPending] = useState(false);
-    const wait = lastBonusAt + BONUS_COOLDOWN_MS - now;
-
-    const claim = async () => {
-        setPending(true);
-        try {
-            showToast(t('shop.bonusDone', { amount: coins(await claimDailyBonus()) }));
-        } catch (error) {
-            console.error('Daily bonus error:', error);
-            showToast(t(closedErrorKey(error) ?? 'shop.bonusFailed'), 'error');
-        } finally {
-            setPending(false);
-        }
-    };
+    const { wait, pending, claim } = useDailyBonus({ lastBonusAt, showToast });
 
     return (
         <section className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-highlight px-4 py-5">
