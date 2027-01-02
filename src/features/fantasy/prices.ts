@@ -8,8 +8,8 @@ export const MIN_PRICE = 4;
 export const MAX_PRICE = 12;
 export const PRICE_STEP = 0.5;
 
-/** 11.5 → « 11,5 ». Sans unité : ce ne sont pas des pièces. */
-export const formatPrice = (price: number) => String(price).replace('.', ',');
+/** 11.5 → « 11,5 ». Sans unité : ce ne sont pas des pièces. Au dixième : une somme de prix peut donner 5,500000000000028. */
+export const formatPrice = (price: number) => String(Math.round(price * 10) / 10).replace('.', ',');
 
 const BASE: Record<PlayerPosition, number> = { GK: 4, DEF: 4, MID: 4.5, FWD: 5 };
 

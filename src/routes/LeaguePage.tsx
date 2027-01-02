@@ -79,6 +79,11 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
         }
     };
 
+    const standings = <>
+        <LeagueTable members={members} userId={user.uid} />
+        <p className="border-t border-line px-4 py-3 text-sm text-muted">{t('league.rule')}</p>
+    </>;
+
     return (
         <Screen>
             <PageHero
@@ -96,11 +101,11 @@ const LoadedLeague: React.FC<LeaguePageProps & { league: League; leagues: League
             <div className="flex flex-1 flex-col md:grid md:grid-cols-[1fr_20rem] md:grid-rows-[auto_1fr] xl:grid-cols-[15rem_1fr_21rem] xl:grid-rows-none">
                 <div className="min-w-0 md:row-span-2 xl:order-2 xl:row-span-1 xl:border-x xl:border-line">
                     <section className={only('standings')}>
-                        {usesNextInterface() && <Friends league={league} userId={user.uid}/>}
-                        <SectionTitle>{t(usesNextInterface() ? 'finish.league' : 'league.standings')}</SectionTitle>
-                        <LeagueTable members={members} userId={user.uid} />
-                        <p className="border-t border-line px-4 py-3 text-sm text-muted">{t('league.rule')}</p>
+                        {usesNextInterface() ? <Friends league={league} userId={user.uid}>{standings}</Friends> : <>
+                        <SectionTitle>{t('league.standings')}</SectionTitle>
+                        {standings}
                         <Link to={PATHS.fantasyLeagueRanking(league.id)} className="flex min-h-12 items-center border-t border-line px-4 font-semibold hover:bg-surface-2">{t('league.fantasyRanking')}</Link>
+                        </>}
                     </section>
                     <NextMatches userId={user.uid} className={only('matches')} />
                 </div>
