@@ -7,6 +7,8 @@ export const PATHS = {
     news: '/actualites',
     article: (slug: string) => `/actualites/${slug}`,
     standings: '/classements',
+    /** Classement des joueurs par solde de pièces. */
+    richest: '/classements?vue=joueurs',
     fantasy: '/fantazia',
     /** Composer son équipe, même pendant une journée en cours ou avant d'avoir choisi un joueur. */
     fantasyEdit: '/fantazia?vue=composer',

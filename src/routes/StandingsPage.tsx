@@ -6,6 +6,7 @@ import { TabStrip } from '../components/ui/TabStrip';
 import { COMPETITIONS, competitionById, MAIN_COMPETITION } from '../features/competition/competitions';
 import { useStandings } from '../features/competition/hooks/useStandings';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { usesNextInterface } from '../next/interfaceChoice';
 import { PATHS } from './paths';
 
 const TeamStandings: React.FC<{ competitionId: number }> = ({ competitionId }) => {
@@ -25,21 +26,26 @@ const TeamStandings: React.FC<{ competitionId: number }> = ({ competitionId }) =
 /** Classements : équipes (par compétition) et joueurs. L'onglet est dans l'adresse. */
 export const StandingsPage: React.FC<{ userId: string }> = ({ userId }) => {
     const { t } = useTranslation();
-    useDocumentTitle(t('nav.standings'));
     const [searchParams, setSearchParams] = useSearchParams();
     const view = searchParams.get('vue') === 'joueurs' ? 'joueurs' : 'equipes';
     const competition = competitionById(searchParams.get('ligue')) ?? MAIN_COMPETITION;
+    // Nouvelle interface : équipes et joueurs sont deux rubriques du menu, et le classement par solde dit son nom
+    const isNext = usesNextInterface();
+    const title = t(isNext && view === 'joueurs' ? 'menu.richest' : 'nav.standings');
+    useDocumentTitle(title);
 
     return (
         <div className="flex flex-1 flex-col bg-surface">
-            <h1 className="px-4 pt-8 pb-5 text-5xl leading-none font-extrabold lg:px-6">{t('nav.standings')}</h1>
+            <h1 className="px-4 pt-8 pb-5 text-5xl leading-none font-extrabold lg:px-6">{title}</h1>
             <div className="border-t border-line">
-                <TabStrip
-                    label={t('standings.kind')}
-                    tabs={[{ value: 'equipes', label: t('standings.teams') }, { value: 'joueurs', label: t('standings.players') }]}
-                    selected={view}
-                    onSelect={(value) => setSearchParams(value === 'joueurs' ? { vue: value } : {}, { replace: true })}
-                />
+                {!isNext && (
+                    <TabStrip
+                        label={t('standings.kind')}
+                        tabs={[{ value: 'equipes', label: t('standings.teams') }, { value: 'joueurs', label: t('standings.players') }]}
+                        selected={view}
+                        onSelect={(value) => setSearchParams(value === 'joueurs' ? { vue: value } : {}, { replace: true })}
+                    />
+                )}
             </div>
             {view === 'joueurs' ? <PlayerRanking userId={userId} /> : (
                 <div className="flex-1 xl:grid xl:grid-cols-[16rem_1fr]">

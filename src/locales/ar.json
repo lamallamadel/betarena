@@ -14,6 +14,16 @@
     "news": "الأخبار",
     "newsShort": "الأخبار"
   },
+  "menu": {
+    "direct": "مباشر",
+    "team": "فريقي",
+    "rankings": "الترتيب",
+    "friends": "أصدقائي",
+    "me": "أنا",
+    "matches": "المباريات",
+    "squad": "الفريق",
+    "richest": "الأغنى"
+  },
   "header": {
     "search": "بحث",
     "notifications": "الإشعارات",
