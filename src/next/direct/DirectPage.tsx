@@ -106,7 +106,7 @@ export const DirectPage: React.FC<DirectPageProps> = ({ userId, lastBonusAt, sho
     return (
         <div className="flex flex-1 flex-col bg-app text-ink">
             <h1 className="sr-only">{t('home.title')}</h1>
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-3 xl:grid xl:max-w-[92rem] xl:grid-cols-[19rem_minmax(0,1fr)_21rem] xl:items-start xl:gap-5 xl:px-5 xl:py-5">
+            <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-3 py-3 xl:grid xl:max-w-[92rem] xl:grid-cols-[21rem_minmax(0,1fr)_21rem] xl:items-start xl:gap-5 xl:px-5 xl:py-5">
                 <div className={column}>
                     <p className={columnTitle}>{t('direct.myDay')}</p>
                     <div className="order-4 xl:order-none"><TodoCard userId={userId} lastBonusAt={lastBonusAt} showToast={showToast} /></div>
