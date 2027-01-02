@@ -57,7 +57,7 @@ export const BlitzDraft: React.FC<BlitzDraftProps> = ({ entry, showToast }) => {
                 <div className="border-b border-line p-4">
                     <button
                         type="button" onClick={save} disabled={saving || missing > 0 || isSaved}
-                        className="min-h-12 w-full rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
+                        className="min-h-12 w-full rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
                     >
                         {t(saving ? 'fantasy.saving' : 'fantasy.save')}
                     </button>

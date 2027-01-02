@@ -93,7 +93,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ match, user, predictions
                 </div>
             </div>
             <div className="space-y-2 px-4 py-4">
-                <button type="button" onClick={handleShare} disabled={state === 'working'} className="min-h-12 w-full rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:opacity-60">
+                <button type="button" onClick={handleShare} disabled={state === 'working'} className="min-h-12 w-full rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:opacity-60">
                     {t(state === 'working' ? 'share.working' : 'share.action')}
                 </button>
                 <p role="status" className="min-h-6 text-center text-muted">{status}</p>

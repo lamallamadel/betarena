@@ -38,7 +38,7 @@ export const MarketRow: React.FC<MarketRowProps> = ({ player, inTeam, refusal, s
             <button
                 type="button" disabled={blocked} onClick={onToggle}
                 aria-label={`${t(inTeam ? (swaps ? 'fantasy.replaceName' : 'fantasy.removeName') : 'fantasy.addName', { name: player.name })}${blocked ? `. ${refusal}` : ''}`}
-                className={`grid size-11 shrink-0 place-items-center rounded-xs ${blocked ? 'bg-surface-2 text-muted opacity-60' : inTeam ? 'bg-surface-2 hover:bg-line' : 'bg-accent text-on-accent hover:brightness-110'}`}
+                className={`grid size-11 shrink-0 place-items-center rounded-xs ${blocked ? 'bg-surface-2 text-muted opacity-60' : inTeam ? 'bg-surface-2 hover:bg-line' : 'bg-button text-on-button hover:brightness-110'}`}
             >
                 <Icon size={22} aria-hidden="true" />
             </button>

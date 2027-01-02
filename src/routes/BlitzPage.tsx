@@ -79,7 +79,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
                     <Notice title={t('blitz.noneTitle')} text={t('blitz.noneText')}>
                         <h3 className="pt-8 text-2xl font-bold">{t('blitz.rulesTitle')}</h3>
                         <Rules />
-                        <Link to={PATHS.home} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.soonAction')}</Link>
+                        <Link to={PATHS.home} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110">{t('fantasy.soonAction')}</Link>
                     </Notice>
                 )
                 : <BlitzList tournaments={tournaments} entries={entries} now={now} phases={['open', 'live']} />
@@ -115,7 +115,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
             <div className="max-w-2xl px-4 py-8 lg:px-6">
                 <h2 className="text-3xl font-extrabold">{t('blitz.rulesTitle')}</h2>
                 <Rules />
-                <button type="button" onClick={() => setJoining(true)} className="mt-6 min-h-12 rounded-xs bg-accent px-6 font-display text-lg font-bold text-on-accent hover:brightness-110">
+                <button type="button" onClick={() => setJoining(true)} className="mt-6 min-h-12 rounded-xs bg-button px-6 font-display text-lg font-bold text-on-button hover:brightness-110">
                     {t('blitz.join', { price: coins(tournament.entry_fee) })}
                 </button>
                 {joining && (

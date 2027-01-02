@@ -48,7 +48,7 @@ export const PurchaseDialog: React.FC<PurchaseDialogProps> = ({ title, price, ba
                 {(error || !isAffordable) && <p role="alert" className="pt-4 font-semibold text-live">{error || t('purchase.notEnough')}</p>}
                 <button
                     type="button" onClick={confirm} disabled={pending || !isAffordable}
-                    className="mt-4 min-h-12 w-full rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
+                    className="mt-4 min-h-12 w-full rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100"
                 >
                     {pending ? t('purchase.pending') : confirmLabel}
                 </button>

@@ -26,7 +26,7 @@ interface MarketPageProps {
     showToast: (message: string, type?: 'success' | 'error') => void;
 }
 
-const BUY = 'min-h-11 rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100';
+const BUY = 'min-h-11 rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100';
 
 const countByScarcity = (pack: Pack) => {
     const counts = new Map<CardScarcity, number>();

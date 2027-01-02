@@ -35,7 +35,7 @@ export function Joker({ team, live, next, normal = 0, rules = false }: {
         {!rules && <>
             {active && <p className="pt-2 font-bold">{t('finish.active',{price:coins(price)})}</p>}
             {active && normal > 0 && <p>{t('finish.normal',{value:normal})}</p>}
-            <button type="button" disabled={pending} onClick={toggle} className="mt-2 min-h-11 rounded-xs bg-accent px-4 font-bold text-on-accent">
+            <button type="button" disabled={pending} onClick={toggle} className="mt-2 min-h-11 rounded-xs bg-button px-4 font-bold text-on-button">
                 {active ? t('finish.remove') : t('finish.put')+' · '+(price ? coins(price) : t('fantasy.free'))}
             </button>
             {failed && <p role="alert">{t('finish.error')}</p>}

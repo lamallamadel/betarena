@@ -72,7 +72,7 @@ export const EmailForm: React.FC<EmailFormProps> = ({ mode, onDone }) => {
                 {isSignUp && <span id="mot-de-passe-aide" className="block pt-1.5 text-sm font-normal text-muted">{t('auth.passwordHint')}</span>}
             </label>
             {message && <p role={message.isError ? 'alert' : 'status'} className={`font-semibold ${message.isError ? 'text-live' : 'text-accent'}`}>{message.text}</p>}
-            <button type="submit" disabled={pending || !email.trim() || !password} className="min-h-12 rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100">
+            <button type="submit" disabled={pending || !email.trim() || !password} className="min-h-12 rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110 disabled:bg-surface-2 disabled:text-muted disabled:brightness-100">
                 {t(pending ? 'common.loading' : isSignUp ? 'auth.signUp' : 'auth.signIn')}
             </button>
             {!isSignUp && <button type="button" onClick={reset} disabled={pending} className="min-h-11 self-start font-semibold text-muted underline hover:text-ink">{t('auth.forgot')}</button>}

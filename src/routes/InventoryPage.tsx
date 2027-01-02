@@ -73,7 +73,7 @@ export const InventoryPage: React.FC<InventoryPageProps> = ({ userId, showToast 
             {cards === null && <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
             {cards?.length === 0 && (
                 <Notice title={t('market.noCardsTitle')} text={t('market.noCardsText')}>
-                    {market.isOpen && <Link to={PATHS.market} className="mt-5 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.getCards')}</Link>}
+                    {market.isOpen && <Link to={PATHS.market} className="mt-5 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110">{t('fantasy.getCards')}</Link>}
                 </Notice>
             )}
             {cards !== null && cards.length > 0 && (

@@ -64,7 +64,7 @@ export const placeOf = (pathname: string, search = ''): Place | null => {
     if (under(pathname, PATHS.inventory)) return { section: 'team', entry: 'cards' };
     if (under(pathname, PATHS.market)) return { section: 'team', entry: 'market' };
     if (under(pathname, PATHS.leagues)) return { section: 'friends', entry: 'leagues' };
-    if (under(pathname, PATHS.profile)) return { section: 'me', entry: 'profile' };
+    if (under(pathname, PATHS.profile) || under(pathname, PATHS.about)) return { section: 'me', entry: 'profile' };
     if (under(pathname, PATHS.shop)) return { section: 'me', entry: 'shop' };
     return null;
 };

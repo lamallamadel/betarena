@@ -54,7 +54,7 @@ export const FantasyRankingPage: React.FC<{ userId: string }> = ({ userId }) => 
             <>
                 {board && <div className="border-b border-line px-4 py-3 xl:px-6">{board}</div>}
                 <Notice title={t(league ? 'fantasy.rankingLeagueSoonTitle' : 'fantasy.rankingSoonTitle')} text={t(league ? 'fantasy.rankingLeagueSoonText' : 'fantasy.rankingSoonText')}>
-                    <Link to={PATHS.fantasy} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.seeMyTeam')}</Link>
+                    <Link to={PATHS.fantasy} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110">{t('fantasy.seeMyTeam')}</Link>
                 </Notice>
             </>
         );

@@ -13,7 +13,7 @@ export const ClosedModule: React.FC<{ module: Exclude<ModuleKey, 'social_stories
     const { t } = useTranslation();
     return (
         <Notice title={t(`closed.${module}.title`)} text={t(`closed.${module}.text`)}>
-            <Link to={PATHS.home} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('common.backHome')}</Link>
+            <Link to={PATHS.home} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110">{t('common.backHome')}</Link>
         </Notice>
     );
 };

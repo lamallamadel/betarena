@@ -35,7 +35,7 @@ export const PlayerDialog: React.FC<{ state: FantasyTeamState; playerId: string;
                 <div className="border-b border-line px-4 py-3">
                     {draft.captainId === playerId
                         ? <p className="font-semibold">{t('fantasy.isCaptain')}</p>
-                        : <button type="button" onClick={() => apply({ ...draft, captainId: playerId })} className="min-h-12 w-full rounded-xs bg-accent font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.makeCaptain')}</button>}
+                        : <button type="button" onClick={() => apply({ ...draft, captainId: playerId })} className="min-h-12 w-full rounded-xs bg-button font-display text-lg font-bold text-on-button hover:brightness-110">{t('fantasy.makeCaptain')}</button>}
                 </div>
             )}
             {swaps.length > 0 && <h3 className="px-4 pt-3 pb-1 font-sans text-sm font-normal text-muted">{t('fantasy.swapWith')}</h3>}

@@ -46,7 +46,7 @@ export const MatchHeader: React.FC<MatchHeaderProps> = ({ match, events, newGoal
         <Card tone="featured" className="pb-3">
             <div className="flex items-center gap-1 px-1 pt-1">
                 <button type="button" onClick={onBack} aria-label={t('match.back')} className={iconButton}><ChevronLeft size={24} className="rtl:-scale-x-100" /></button>
-                <p className="min-w-0 flex-1 truncate text-center text-sm font-semibold">
+                <p className="label-caps min-w-0 flex-1 truncate text-center text-sm font-semibold">
                     <bdi>{competition ? <Link to={PATHS.competition(competition.id)} className="hover:underline">{match.competition}</Link> : match.competition}</bdi>
                     {match.league_round && <span className="text-muted"> · <bdi>{match.league_round}</bdi></span>}
                 </p>
@@ -87,7 +87,7 @@ export const MatchHeader: React.FC<MatchHeaderProps> = ({ match, events, newGoal
 
             <div role="status">
                 {newGoal && (
-                    <p className="animate-slide-up mx-3 mt-3 rounded-lg bg-accent px-4 py-2.5 text-center font-display text-xl font-extrabold text-on-accent">
+                    <p className="animate-slide-up mx-3 mt-3 rounded-lg bg-action px-4 py-2.5 text-center font-display text-xl font-extrabold text-on-action">
                         {t('match.goalFor', { team: newGoal.team === 'home' ? match.home : match.away })}
                         {newGoal.player_main && <> · <bdi>{newGoal.player_main}</bdi></>}
                     </p>

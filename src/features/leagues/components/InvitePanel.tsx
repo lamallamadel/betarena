@@ -36,7 +36,7 @@ export const InvitePanel: React.FC<{ league: League }> = ({ league }) => {
                 <bdi dir="ltr" className="font-display text-4xl font-extrabold tracking-widest">{league.code}</bdi>
                 <button type="button" onClick={() => copy(league.code, t('league.codeCopied'))} aria-label={t('league.copyCode')} className="grid size-15 place-items-center hover:bg-line"><Copy size={20} /></button>
             </div>
-            <button type="button" onClick={share} className="flex min-h-12 items-center justify-center gap-2 rounded-xs bg-accent px-4 font-display text-lg font-bold text-on-accent hover:brightness-110">
+            <button type="button" onClick={share} className="flex min-h-12 items-center justify-center gap-2 rounded-xs bg-button px-4 font-display text-lg font-bold text-on-button hover:brightness-110">
                 <Share size={18} aria-hidden="true" /> {t('league.share')}
             </button>
             <p role="status" className="min-h-6 text-sm break-all text-muted">{message}</p>

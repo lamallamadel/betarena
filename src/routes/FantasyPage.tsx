@@ -84,7 +84,7 @@ export const FantasyPage: React.FC<FantasyPageProps> = ({ userId, showToast, com
         if (lineup) return isNext ? hub({ gameweek: live, lineup }) : page(<LockedTeam gameweek={live} lineup={lineup} state={state} />);
         return page(
             <Notice title={t('fantasy.noLineupTitle')} text={t('fantasy.noLineupText')}>
-                <Link to={PATHS.fantasyEdit} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-accent px-5 font-display text-lg font-bold text-on-accent hover:brightness-110">{t('fantasy.prepareNext', { number: live.number + 1 })}</Link>
+                <Link to={PATHS.fantasyEdit} className="mt-6 inline-flex min-h-12 items-center rounded-xs bg-button px-5 font-display text-lg font-bold text-on-button hover:brightness-110">{t('fantasy.prepareNext', { number: live.number + 1 })}</Link>
             </Notice>
         );
     }

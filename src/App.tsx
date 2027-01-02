@@ -13,6 +13,7 @@ import { DirectPage } from './next/direct/DirectPage';
 import { NextShell } from './next/NextShell';
 import { FantasyGate } from './components/layout/ClosedModule';
 import { MessagePage } from './components/layout/MessagePage';
+import { AboutPage } from './routes/AboutPage';
 import { ArticlePage } from './routes/ArticlePage';
 import { BlitzPage } from './routes/BlitzPage';
 import { CompetitionPage } from './routes/CompetitionPage';
@@ -100,7 +101,7 @@ export default function App() {
     return (
         <>
             <Routes>
-                <Route element={usesNextInterface() ? <NextShell userId={user.uid} coins={user.coins} /> : <AppShell userId={user.uid} coins={user.coins} />}>
+                <Route element={usesNextInterface() ? <NextShell user={user} /> : <AppShell userId={user.uid} coins={user.coins} />}>
                     <Route index element={usesNextInterface() ? <DirectPage userId={user.uid} lastBonusAt={lastBonusAt} showToast={showToast} /> : <HomeView userId={user.uid} />} />
                     <Route path="/match/:id" element={<MatchPage user={user} showToast={showToast} />} />
                     <Route path="/competition/:id" element={<CompetitionPage userId={user.uid} />} />
@@ -119,6 +120,7 @@ export default function App() {
                     <Route path={PATHS.leagues} element={<LeaguesPage user={user} />} />
                     <Route path="/ligues/:id" element={<LeaguePage user={user} showToast={showToast} />} />
                     <Route path={PATHS.profile} element={<ProfilePage user={user} lastBonusAt={lastBonusAt} showToast={showToast} />} />
+                    <Route path={PATHS.about} element={<AboutPage />} />
                     <Route path={PATHS.shop} element={<ShopPage user={user} lastBonusAt={lastBonusAt} showToast={showToast} />} />
                     <Route path={PATHS.market} element={<MarketPage user={user} showToast={showToast} />} />
                     <Route path={PATHS.inventory} element={<InventoryPage userId={user.uid} showToast={showToast} />} />
