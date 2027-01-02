@@ -20,7 +20,7 @@ export const SECTIONS = [
             { id: 'fantasy', label: 'menu.squad', to: PATHS.fantasy },
             { id: 'blitz', label: 'nav.blitz', to: PATHS.blitz },
             { id: 'cards', label: 'fantasy.cards', to: PATHS.inventory },
-            { id: 'market', label: 'market.title', to: PATHS.market },
+            { id: 'market', label: 'menu.market', to: PATHS.market },
         ],
     },
     {

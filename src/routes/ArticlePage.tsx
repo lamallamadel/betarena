@@ -58,7 +58,7 @@ const LoadedArticle: React.FC<{ article: Article; userId: string }> = ({ article
             <ArticleHero
                 image={article.image_url}
                 category={article.category}
-                label={t(`news.category.${article.category}`)}
+                label={t([`news.category.${article.category}`, 'nav.newsShort'])}
                 title={text.title}
                 lang={lang}
                 dir={dir}

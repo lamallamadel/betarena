@@ -8,8 +8,7 @@ export const MIN_PRICE = 4;
 export const MAX_PRICE = 12;
 export const PRICE_STEP = 0.5;
 
-/** 11.5 → « 11,5 ». Sans unité : ce ne sont pas des pièces. */
-export const formatPrice = (price: number) => String(price).replace('.', ',');
+export { formatPrice } from './formatPrice';
 
 const BASE: Record<PlayerPosition, number> = { GK: 4, DEF: 4, MID: 4.5, FWD: 5 };
 

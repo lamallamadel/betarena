@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameweeks } from '../features/fantasy/hooks/useGameweeks';
 import { useSeasonRanking } from '../features/fantasy/hooks/useSeasonRanking';
@@ -7,7 +8,8 @@ import { rankMembers } from '../features/leagues/ranking';
 import type { League } from '../features/leagues/types';
 import { Card } from './ui/Card';
 
-export function Friends({ league, userId }: {league: League; userId: string}) {
+/** Podium des pronostics, puis classement Fantazia. `children` : la suite du classement des pronostics, dans la même carte que le podium. */
+export function Friends({ league, userId, children }: {league: League; userId: string; children?: ReactNode}) {
     const { t } = useTranslation();
     const { reference, loading } = useGameweeks();
     const board = useSeasonRanking(userId, reference ? seasonOf(reference) : null, league);
@@ -22,6 +24,7 @@ export function Friends({ league, userId }: {league: League; userId: string}) {
                     <strong className={`mt-2 block rounded-t-lg pt-2 font-display text-3xl ${m.rank === 1 ? 'h-20 bg-accent text-on-accent' : m.rank === 2 ? 'h-15 bg-surface-2' : 'h-12 bg-surface-2'}`}>{m.rank}</strong>
                 </li>)}
             </ol>
+            {children && <div data-tone="card" className="bg-surface text-ink">{children}</div>}
         </Card>
         <Card title={t('finish.season')}>
             {board?.started ? <RankingTable {...board} gameweek={week} userId={userId}/> :

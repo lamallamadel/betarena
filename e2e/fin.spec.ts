@@ -38,8 +38,10 @@ test('ligue : conservation des deux tableaux, profil et rang en pièces', async 
     expect(fantasy[0][2]).toBe('47');
     await page.goto('/ligues/'+uid+'?interface=nouvelle');
     await expect(body.locator('table')).toHaveCount(2);
-    expect(await values(0)).toEqual(fantasy);
-    expect(await values(1)).toEqual(original);
+    // Le classement des pronostics suit son podium, sous un seul titre ; Fantazia vient après
+    expect(await values(0)).toEqual(original);
+    expect(await values(1)).toEqual(fantasy);
+    await expect(body.getByRole('heading',{name:'Pronostics de la ligue',exact:true})).toHaveCount(1);
     const capture = async (name:string) => {
         await page.evaluate(()=>document.fonts.ready);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBe(0);
@@ -49,6 +51,12 @@ test('ligue : conservation des deux tableaux, profil et rang en pièces', async 
     await page.goto('/profil');
     await expect(body.locator('table')).toContainText('110 pièces');
     await expect(body.locator('table')).toContainText('×2,1');
+    // Le gain se lit en entier : sur téléphone, le tableau le coupait
+    const gain = body.getByText('+231').filter({visible:true});
+    await expect(gain).toHaveCount(1);
+    const box = (await gain.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     await capture('moi');
     await page.goto('/fantazia/classement?ligue='+uid);
     expect(await values(0)).toEqual(fantasy);

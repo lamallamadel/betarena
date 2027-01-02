@@ -19,7 +19,7 @@ export const ArticleTile: React.FC<{ article: Article; large?: boolean }> = ({ a
             <ArticleImage eager src={article.image_url} category={article.category} className="absolute inset-0 -z-20 size-full" />
             <div className="absolute inset-0 -z-10 bg-linear-to-b from-app/5 via-app/30 to-app/95" />
             <div className="w-full p-4 lg:p-5">
-                <CategoryTag>{t(`news.category.${article.category}`)}</CategoryTag>
+                <CategoryTag>{t([`news.category.${article.category}`, 'nav.newsShort'])}</CategoryTag>
                 <h2 lang={lang} className={`pt-2.5 leading-none font-extrabold text-balance group-hover:underline ${large ? 'text-4xl md:text-6xl' : 'text-2xl md:text-3xl'}`}><bdi dir={dir}>{text.title}</bdi></h2>
             </div>
         </Link>
@@ -34,7 +34,7 @@ export const ArticleRow: React.FC<{ article: Article }> = ({ article }) => {
         <Link to={PATHS.article(article.slug)} className="group flex gap-4 p-4 hover:bg-surface-2 md:gap-6 md:p-5">
             <ArticleImage src={article.image_url} category={article.category} className="h-21 w-28 shrink-0 md:h-38 md:w-65" />
             <span className="min-w-0">
-                <span className="block text-sm font-semibold text-accent">{t(`news.category.${article.category}`)}</span>
+                <span className="block text-sm font-semibold text-accent">{t([`news.category.${article.category}`, 'nav.newsShort'])}</span>
                 <span lang={lang} className="block pt-1 font-display text-xl leading-tight font-bold group-hover:underline md:text-3xl"><bdi dir={dir}>{text.title}</bdi></span>
                 <span lang={lang} className="pt-2 text-muted max-md:hidden md:block"><bdi dir={dir}>{text.summary}</bdi></span>
             </span>

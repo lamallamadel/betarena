@@ -16,7 +16,7 @@ const SECTION_ICON: Record<SectionId, LucideIcon> = { direct: Radio, team: Shirt
 const THEME_ICON: Record<NextTheme, LucideIcon> = { jeu: Gamepad2, jour: Sun, nuit: Moon };
 const ICON_BUTTON = 'grid size-11 shrink-0 place-items-center text-muted hover:text-ink';
 
-/** Rubriques de l'entrée ouverte, sous l'en-tête : la rubrique affichée prend la couleur d'action du thème. */
+/** Rubriques de l'entrée ouverte, sous l'en-tête : la rubrique affichée prend la couleur d'action du thème. Sur téléphone, elles se partagent la largeur. */
 const SectionMenu: React.FC<{ section: Section; entry: string }> = ({ section, entry }) => {
     const { t } = useTranslation();
     return (
@@ -26,7 +26,7 @@ const SectionMenu: React.FC<{ section: Section; entry: string }> = ({ section, e
                     key={id}
                     to={to}
                     aria-current={id === entry ? 'page' : undefined}
-                    className="flex min-h-11 shrink-0 items-center rounded-xs px-4 font-semibold whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-action aria-[current=page]:text-on-action"
+                    className="flex min-h-11 shrink-0 grow items-center justify-center rounded-xs px-1.5 font-semibold md:grow-0 md:px-4 whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-action aria-[current=page]:text-on-action"
                 >
                     {t(label)}
                 </Link>
