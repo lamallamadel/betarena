@@ -25,6 +25,7 @@ import { DayStrip } from './DayStrip';
 import { FeaturedCard } from './FeaturedCard';
 import { FriendsCard } from './FriendsCard';
 import { OpenMatchRow } from './OpenMatchRow';
+import { StandingsCard } from './StandingsCard';
 import { TodoCard } from './TodoCard';
 
 const FILTERS = ['all', 'live', 'favorites'] as const;
@@ -39,7 +40,7 @@ interface DirectPageProps {
 /**
  * Écran Direct de la nouvelle interface.
  * Téléphone : les jours, le match à l'affiche, ce qu'il reste à faire, puis les matchs avec ce que rapporte chaque pronostic.
- * Ordinateur : trois colonnes, ta journée, les matchs, tes amis.
+ * Ordinateur : trois colonnes, ta journée, les matchs, tes amis. Le classement de la Botola ferme l'écran.
  */
 export const DirectPage: React.FC<DirectPageProps> = ({ userId, lastBonusAt, showToast }) => {
     const { t, i18n } = useTranslation();
@@ -247,6 +248,7 @@ export const DirectPage: React.FC<DirectPageProps> = ({ userId, lastBonusAt, sho
                     <p className={columnTitle}>{t('direct.friends')}</p>
                     <div className="order-6 empty:hidden xl:order-none"><FriendsCard userId={userId} /></div>
                     <Card className="order-8 empty:hidden xl:order-none"><LatestNews /></Card>
+                    <div className="order-9 xl:order-none"><StandingsCard /></div>
                 </div>
             </div>
         </div>

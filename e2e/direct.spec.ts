@@ -91,5 +91,7 @@ test.describe('écran Direct, nouvelle interface', () => {
         }
         // La ligue du joueur, avec de quoi inviter un ami
         await expect(card(page, 'Les Testeurs').getByRole('link', { name: fr.direct.seeLeague })).toBeVisible();
+        // Le classement de la Botola reste sur l'écran, avec le lien vers tous les classements
+        await expect(card(page, 'Classement Botola Pro').getByRole('link', { name: fr.standings.all })).toHaveAttribute('href', '/classements');
     });
 });
