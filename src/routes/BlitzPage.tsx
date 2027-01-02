@@ -19,6 +19,7 @@ import { useNow } from '../features/fantasy/hooks/useNow';
 import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useModule } from '../hooks/useModule';
+import { Screen } from '../next/ui/Screen';
 import { PATHS } from './paths';
 
 interface BlitzPageProps {
@@ -50,7 +51,7 @@ export const BlitzPage: React.FC<BlitzPageProps> = ({ user, showToast }) => {
     const showsResults = searchParams.get('vue') === 'resultats';
 
     const page = (hero: React.ReactNode, content: React.ReactNode, tab: GameTab = showsResults ? 'results' : 'blitz') => (
-        <div className="flex flex-1 flex-col bg-surface">{hero}<GameTabs selected={tab} />{content}</div>
+        <Screen>{hero}<GameTabs selected={tab} />{content}</Screen>
     );
     if (!tournaments || !entries || (!blitz.isOpen && !blitz.isClosed)) return page(<BannerHero title={t('nav.blitz')} />, <p className="px-4 py-10 text-muted lg:px-6">{t('common.loading')}</p>);
 

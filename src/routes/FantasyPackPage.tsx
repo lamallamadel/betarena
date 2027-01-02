@@ -18,6 +18,7 @@ import { formatPrice } from '../features/fantasy/prices';
 import { arrange, BUDGET, POSITIONS } from '../features/fantasy/team';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { Screen } from '../next/ui/Screen';
 import { PATHS } from './paths';
 
 const Badge: React.FC = () => <span className="grid size-5.5 shrink-0 place-items-center rounded-full bg-white text-[#0a0f14]"><ChevronDown size={15} aria-hidden="true" /></span>;
@@ -76,7 +77,7 @@ export const FantasyPackPage: React.FC<{ userId: string }> = ({ userId }) => {
     const help = pack.options.length > 0 && <p className="flex items-center gap-2.5 border-b border-line px-4 py-3 text-sm"><Badge />{t('fantasy.packHelp')}</p>;
 
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             {isWide ? (
                 <>
                     <BudgetStrip {...figures} start={<div className="flex items-center gap-6">{back}<div><h1 className="text-2xl leading-7 font-extrabold"><bdi>{pack.name}</bdi> <bdi dir="ltr">{pack.formation}</bdi></h1><p className="text-sm text-muted"><bdi>{pack.style}</bdi></p></div></div>}>{action}</BudgetStrip>
@@ -130,6 +131,6 @@ export const FantasyPackPage: React.FC<{ userId: string }> = ({ userId }) => {
                     onPick={(choice) => setPicks({ ...picks, [openId]: choice })} onClose={() => setOpenId(null)}
                 />
             )}
-        </div>
+        </Screen>
     );
 };

@@ -20,6 +20,8 @@ import { BUDGET } from '../features/fantasy/team';
 import { MAX_FREE_TRANSFERS, replacePlayer, replaceRefusal, TRANSFER_COST, type Transfer } from '../features/fantasy/transfers';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { usesNextInterface } from '../next/interfaceChoice';
+import { Screen } from '../next/ui/Screen';
 import { PATHS } from './paths';
 
 interface FantasyTransfersPageProps {
@@ -37,7 +39,8 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
     const { now, live, next } = gameweeks;
     const state = useFantasyTeam(userId, gameweeks);
     const { players, draft, setDraft, rest, season, hasPendingTransfers, saving, canSave } = state;
-    const page = (content: React.ReactNode) => <div className="flex flex-1 flex-col bg-surface"><FantasyTabs selected="transfers" />{content}</div>;
+    // Le choix d'un joueur a déjà son lien de retour, vers les transferts
+    const page = (content: React.ReactNode, isPicker = false) => <Screen>{!(isPicker && usesNextInterface()) && <FantasyTabs selected="transfers" />}{content}</Screen>;
 
     if (gameweeks.loading || state.loading) return page(<p className="px-4 py-10 text-muted">{t('common.loading')}</p>);
     if (!season) {
@@ -51,7 +54,7 @@ export const FantasyTransfersPage: React.FC<FantasyTransfersPageProps> = ({ user
     const outId = params.get('sort');
     const entering = players.get(params.get('entre') ?? '');
     const leaving = outId !== null && draft.ids.includes(outId) ? players.get(outId) : undefined;
-    if (outId !== null || (entering && !draft.ids.includes(entering.id))) return page(<TransferPicker state={state} leaving={leaving} entering={outId === null ? entering : undefined} />);
+    if (outId !== null || (entering && !draft.ids.includes(entering.id))) return page(<TransferPicker state={state} leaving={leaving} entering={outId === null ? entering : undefined} />, true);
 
     const { list, cost, left, free, reserve, baseCost } = season;
     const undo = ({ out, in: added }: Transfer) => {

@@ -78,3 +78,37 @@ export const readPrediction = async (uid: string, id: string) => {
 export const writePrediction = (uid: string, id: string, fields: Record<string, Plain>) => fetch(`${FIRESTORE}/${ROOT}/users/${uid}/predictions/${id}`, {
     method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, toValue(value)])) }),
 }).then(json);
+
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+const encode = (value: Json): unknown => {
+    if (value === null) return { nullValue: null };
+    if (Array.isArray(value)) return { arrayValue: { values: value.map(encode) } };
+    if (typeof value === 'object') return { mapValue: { fields: Object.fromEntries(Object.entries(value).map(([key, item]) => [key, encode(item)])) } };
+    return toValue(value);
+};
+
+const decode = (value: Record<string, unknown>): Json => {
+    if ('arrayValue' in value) return ((value.arrayValue as { values?: Record<string, unknown>[] }).values ?? []).map(decode);
+    if ('mapValue' in value) return Object.fromEntries(Object.entries((value.mapValue as { fields?: Record<string, Record<string, unknown>> }).fields ?? {}).map(([key, item]) => [key, decode(item)]));
+    if ('integerValue' in value) return Number(value.integerValue);
+    if ('nullValue' in value) return null;
+    return Object.values(value)[0] as Json;
+};
+
+/** Document d'un joueur (`users/{uid}/…`), tel que le serveur l'a écrit ; null s'il n'existe pas. */
+export const readUserDoc = async (uid: string, path: string) => {
+    const response = await fetch(`${FIRESTORE}/${ROOT}/users/${uid}/${path}`, { headers: OWNER });
+    if (response.status === 404) return null;
+    return decode({ mapValue: await json(response) }) as Record<string, Json>;
+};
+
+/** Écrit un document d'un joueur à la place du serveur : une journée terminée ou un transfert ne se provoquent pas depuis l'app. */
+export const writeUserDoc = (uid: string, path: string, data: Record<string, Json>) => fetch(`${FIRESTORE}/${ROOT}/users/${uid}/${path}`, {
+    method: 'PATCH', headers: OWNER, body: JSON.stringify((encode(data) as { mapValue: unknown }).mapValue),
+}).then(json);
+
+/** Écrit un document partagé (`public/data/…`) à la place du serveur. */
+export const writeShared = (path: string, data: Record<string, Json>) => fetch(`${FIRESTORE}/${ROOT}/public/data/${path}`, {
+    method: 'PATCH', headers: OWNER, body: JSON.stringify((encode(data) as { mapValue: unknown }).mapValue),
+}).then(json);

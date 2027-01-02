@@ -1,15 +1,13 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import React from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
-import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { PATHS } from '../../../routes/paths';
-import { teamErrorKey } from '../fantasyActions';
 import type { FantasyTeamState } from '../hooks/useFantasyTeam';
-import { ACTION, STRIP_HEIGHT, WIDE } from '../layout';
-import { formatPrice } from '../prices';
-import { arrange, changeFormation, FORMATIONS, SQUAD_SIZE, STARTERS, swapPlayers } from '../team';
-import type { Formation, PitchHandlers } from '../types';
+import { useTeamEditor } from '../hooks/useTeamEditor';
+import { ACTION, STRIP_HEIGHT } from '../layout';
+import { changeFormation, FORMATIONS } from '../team';
+import type { Formation } from '../types';
 import { Bench } from './Bench';
 import { BlitzLink } from './BlitzLink';
 import { BudgetBar, BudgetStrip } from './BudgetBar';
@@ -32,45 +30,8 @@ interface TeamEditorProps {
 /** Composition de l'équipe. Sur grand écran, le marché est à côté du terrain. */
 export const TeamEditor: React.FC<TeamEditorProps> = ({ state, title, subtitle, showToast }) => {
     const { t } = useTranslation();
-    const isWide = useMediaQuery(WIDE);
-    const navigate = useNavigate();
-    const [params, setParams] = useSearchParams();
-    const [openId, setOpenId] = useState<string | null>(null);
     const { players, draft, setDraft, rest, isSaved, saving, canSave, hasPendingTransfers } = state;
-    const { slots, holes } = arrange(draft, players);
-
-    const playerAt = (slot: number) => {
-        const player = players.get(slots.get(slot) ?? '');
-        return player && { slot, player };
-    };
-    const handlers: PitchHandlers = {
-        onOpen: setOpenId,
-        onAdd: (position) => {
-            if (!isWide) return void navigate(`${PATHS.fantasyMarket}?poste=${position}`);
-            const next = new URLSearchParams(params);
-            next.set('poste', position);
-            setParams(next, { replace: true, preventScrollReset: true });
-        },
-    };
-    const save = async () => {
-        try {
-            await state.save();
-            showToast(t('fantasy.saved'));
-        } catch (error) {
-            console.error('Save team error:', error);
-            showToast(t(teamErrorKey(error)), 'error');
-        }
-    };
-
-    const missing = SQUAD_SIZE - draft.ids.length;
-    const missingStarters = [...holes.keys()].filter((slot) => slot <= STARTERS).length;
-    const message = missing > 0
-        ? t('fantasy.missing', { list: [
-            missingStarters > 0 && t('fantasy.missingStarters', { count: missingStarters }),
-            missing > missingStarters && t('fantasy.missingBench', { count: missing - missingStarters }),
-        ].filter(Boolean).join(t('fantasy.and')) })
-        : rest < 0 ? t('fantasy.overBudget', { value: formatPrice(-rest) })
-            : draft.captainId === null ? t('fantasy.chooseCaptain') : hasPendingTransfers ? t('fantasy.pendingTransfers') : '';
+    const { isWide, playerAt, handlers, benchHandlers, save, missing, message, openId, setOpenId } = useTeamEditor(state, showToast);
 
     const action = isSaved
         ? <p role="status" className="flex min-h-12 items-center justify-end gap-2 font-semibold"><Check size={20} aria-hidden="true" className="text-accent" />{t('fantasy.savedShort')}</p>
@@ -103,7 +64,7 @@ export const TeamEditor: React.FC<TeamEditorProps> = ({ state, title, subtitle, 
             <TeamLayout
                 stripHeight={STRIP_HEIGHT}
                 pitch={<FantasyPitch formation={draft.formation} playerAt={playerAt} captainId={draft.captainId} handlers={handlers} />}
-                side={<><Bench playerAt={playerAt} handlers={{ ...handlers, holeAt: (slot) => holes.get(slot), onSwap: (a, b) => setDraft(swapPlayers(draft, a, b, players)) }} />{!state.team && <PacksLink />}</>}
+                side={<><Bench playerAt={playerAt} handlers={benchHandlers} />{!state.team && <PacksLink />}</>}
                 panel={isWide && <Market state={state} />}
             />
             {!isWide && <><RulesLink /><BlitzLink /><BudgetBar {...figures}>{action}</BudgetBar></>}

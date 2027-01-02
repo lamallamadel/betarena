@@ -10,11 +10,13 @@ import { ACTION, QUIET_ACTION, WIDE } from '../features/fantasy/layout';
 import { SQUAD_SIZE } from '../features/fantasy/team';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { Screen } from '../next/ui/Screen';
 import { FantasyPage } from './FantasyPage';
 import { PATHS } from './paths';
 
 interface FantasyMarketPageProps {
     userId: string;
+    coins: number;
     showToast: (message: string, type?: 'success' | 'error') => void;
 }
 
@@ -25,7 +27,7 @@ const MarketScreen: React.FC<{ userId: string }> = ({ userId }) => {
     const state = useFantasyTeam(userId, gameweeks);
     const isFull = state.draft.ids.length === SQUAD_SIZE;
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             <h1 className="sr-only">{t('nav.market')}</h1>
             <FantasyTabs selected="market" />
             {gameweeks.loading || state.loading
@@ -38,10 +40,10 @@ const MarketScreen: React.FC<{ userId: string }> = ({ userId }) => {
                         </BudgetBar>
                     </>
                 )}
-        </div>
+        </Screen>
     );
 };
 
 /** Marché sur mobile et tablette ; sur grand écran, il est à côté de l'équipe. */
-export const FantasyMarketPage: React.FC<FantasyMarketPageProps> = ({ userId, showToast }) =>
-    (useMediaQuery(WIDE) ? <FantasyPage userId={userId} showToast={showToast} composing /> : <MarketScreen userId={userId} />);
+export const FantasyMarketPage: React.FC<FantasyMarketPageProps> = ({ userId, coins, showToast }) =>
+    (useMediaQuery(WIDE) ? <FantasyPage userId={userId} coins={coins} showToast={showToast} composing /> : <MarketScreen userId={userId} />);

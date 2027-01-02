@@ -1,11 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Card, CardScarcity } from '../../../types/types';
+import type { Card } from '../../../types/types';
+import { SCARCITY_COLORS } from '../scarcity';
 import { Jersey } from '../../fantasy/components/Jersey';
-
-const SCARCITY_COLORS: Record<CardScarcity, string> = {
-    COMMON: 'text-muted', RARE: 'text-[#2a7fd4]', EPIC: 'text-[#a35be0]', LEGENDARY: 'text-gold',
-};
 
 /** Grille de cartes à bords collés. */
 export const CardGrid: React.FC<{ children: React.ReactNode }> = ({ children }) => (

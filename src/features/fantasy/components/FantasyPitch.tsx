@@ -18,15 +18,17 @@ interface FantasyPitchProps {
     showPrices?: boolean;
     /** Seuls ces joueurs s'ouvrent, avec un repère sur leur maillot. */
     hasOptions?: (playerId: string) => boolean;
+    /** Proportions du terrain, quand l'écran lui donne une autre place. */
+    className?: string;
 }
 
 /** Sans l'initiale ni le prénom, le nom tient sous le maillot. */
 const surname = (name: string) => name.replace(/^\S+\s+/, '');
 
-export const FantasyPitch: React.FC<FantasyPitchProps> = ({ formation, playerAt, captainId, handlers, showPoints = false, showPrices = false, hasOptions }) => {
+export const FantasyPitch: React.FC<FantasyPitchProps> = ({ formation, playerAt, captainId, handlers, showPoints = false, showPrices = false, hasOptions, className = 'aspect-[3/4] sm:max-xl:aspect-square xl:aspect-[7/9]' }) => {
     const { t } = useTranslation();
     return (
-        <PitchField className="aspect-[3/4] sm:max-xl:aspect-square xl:aspect-[7/9]">
+        <PitchField className={className}>
             <ul>
                 {pitchPlaces(formation).map(({ slot, position, x, y }) => {
                     const entry = playerAt(slot);

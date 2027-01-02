@@ -18,6 +18,7 @@ import { useCoins } from '../hooks/useCoins';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useModule } from '../hooks/useModule';
 import type { Card, CardScarcity, MarketListing, Pack } from '../types/types';
+import { Screen } from '../next/ui/Screen';
 import { PATHS } from './paths';
 
 interface MarketPageProps {
@@ -63,15 +64,15 @@ export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
     );
     if (!market.isOpen) {
         return (
-            <div className="flex flex-1 flex-col bg-surface">
+            <Screen>
                 {header}
                 {market.isClosed ? <ClosedModule module="marketplace" /> : <p className="px-4 py-10 text-muted">{t('common.loading')}</p>}
-            </div>
+            </Screen>
         );
     }
 
     return (
-        <div className="flex flex-1 flex-col bg-surface">
+        <Screen>
             {header}
 
             <section>
@@ -138,6 +139,6 @@ export const MarketPage: React.FC<MarketPageProps> = ({ user, showToast }) => {
                 />
             )}
             {received && <Dialog title={t('market.received')} onClose={() => setReceived(null)}><ul>{received.map((card) => <CardTile key={card.id} card={card} />)}</ul></Dialog>}
-        </div>
+        </Screen>
     );
 };
